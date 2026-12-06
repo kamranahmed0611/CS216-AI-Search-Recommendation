@@ -1,0 +1,37 @@
+# ==============================================================================
+# CS-216 Data Structures — Project #2 (.gitignore)
+# Zero-STL C++17 & SFML 3.0.2 AI-Powered Search and Recommendation System
+# ==============================================================================
+
+# 1. Secrets & Private API Keys (share .env.example instead)
+.env
+.env.local
+.env.*.local
+*.env
+!*.env.example
+
+# 2. Compiled Binaries, Objects & Build Outputs (built locally via build.bat)
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.out
+
+# 3. Runtime User History & Logs
+data/search_history.txt
+*.log
+scratch/
+tmp/
+temp/
+*.tmp
+
+# 4. IDE Workspace & OS Metadata
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
