@@ -20,6 +20,7 @@
 
 # 3. Runtime User History & Logs
 data/search_history.txt
+data/benchmark_log.txt
 *.log
 scratch/
 tmp/

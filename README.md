@@ -89,8 +89,6 @@ User Types Query in SFML
   └─> WeightedGraph (modules/Graph.h)        [BFS (Queue) + Dijkstra (MinHeap) recommendations]
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/COMPLEXITY_ANALYSIS.md](docs/COMPLEXITY_ANALYSIS.md) for detailed justifications, memory ownership rules, and Big-O tables.
-
 ---
 
 ## Folder Structure (Handbook Page 3 Compliant)
@@ -123,12 +121,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/COMPLEXITY_ANALYSIS.m
 │   ├── manifest.txt              # Ordered list of 138 transcript filenames
 │   ├── stopwords.txt             # Conversational AMI & English stopwords
 │   ├── team_roles.txt            # Canonical speaker role map across teams
-│   ├── test_queries.txt          # Structured Bento starters & benchmark queries
-│   └── benchmark_log.txt         # Measured QPC runtime logs
-├── docs/                         # Architecture notes, complexity tables, viva guide & UI captures
-│   ├── ARCHITECTURE.md
-│   ├── COMPLEXITY_ANALYSIS.md
-│   ├── VIVA_GUIDE.md
+│   └── test_queries.txt          # Structured Bento starters & benchmark queries
+├── docs/                         # Interactive UI captures embedded above
 │   ├── gui_bento_hero.png
 │   ├── gui_screenshot.png
 │   ├── gui_brief_mode.png
