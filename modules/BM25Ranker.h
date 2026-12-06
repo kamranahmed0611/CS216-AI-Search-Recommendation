@@ -59,6 +59,7 @@ struct SearchDiagnostics {
     MyString activeTermsStr;
     MyString prunedStopwordsStr;
     MyString postingSummaryStr;
+    MyString meetingScopeStr;
     double hashLookupMs;
     double heapRankMs;
 
@@ -75,6 +76,7 @@ struct SearchDiagnostics {
           activeTermsStr(""),
           prunedStopwordsStr(""),
           postingSummaryStr(""),
+          meetingScopeStr(""),
           hashLookupMs(0.0),
           heapRankMs(0.0) {}
 };
@@ -109,7 +111,42 @@ inline void tokenizeWords(const MyString& text, DynamicArray<MyString>& outToken
 
 class BM25Ranker {
 private:
+    static bool isStageChar(char c) {
+        char lc = myToLowerChar(c);
+        return lc == 'a' || lc == 'b' || lc == 'c' || lc == 'd';
+    }
+
+    // Zero-STL US <-> UK spelling normalizer for AMI corpus queries
+    static MyString usUkVariant(const MyString& w) {
+        static const char* const kPairs[][2] = {
+            {"favorite", "favourite"}, {"favorites", "favourites"},
+            {"color", "colour"},       {"colors", "colours"},
+            {"colored", "coloured"},   {"colorful", "colourful"},
+            {"behavior", "behaviour"}, {"behaviors", "behaviours"},
+            {"humor", "humour"},       {"center", "centre"},
+            {"centers", "centres"},    {"program", "programme"},
+            {"programs", "programmes"},{"realize", "realise"},
+            {"realized", "realised"},  {"organize", "organise"},
+            {"organized", "organised"},{"analyze", "analyse"},
+            {"analyzed", "analysed"},  {"gray", "grey"},
+            {"canceled", "cancelled"}, {"labeled", "labelled"}
+        };
+        const int count = static_cast<int>(sizeof(kPairs) / sizeof(kPairs[0]));
+        for (int i = 0; i < count; ++i) {
+            if (w.equals(kPairs[i][0])) return MyString(kPairs[i][1]);
+            if (w.equals(kPairs[i][1])) return MyString(kPairs[i][0]);
+        }
+        return MyString("");
+    }
+
+    static bool isTargetMeetingToken(const MyString& tok,
+                                     const TeamIndexTable* teamTable) {
+        if (!teamTable || tok.length() != 7 || !isStageChar(tok[6])) return false;
+        return teamTable->lookupTeam(tok.substr(0, 6)) != nullptr;
+    }
+
     static bool passesFilter(const TurnNode* t, const MyString& teamFilter,
+                             const DynamicArray<MyString>& targetMeetings,
                              bool quarantineTS3012d) {
         if (!t) return false;
         if (quarantineTS3012d && t->meetingId.equalsIgnoreCase("TS3012d")) {
@@ -117,6 +154,16 @@ private:
         }
         if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL")) {
             if (!t->teamId.equalsIgnoreCase(teamFilter)) return false;
+        }
+        if (!targetMeetings.isEmpty()) {
+            bool matchM = false;
+            for (int i = 0; i < targetMeetings.size(); ++i) {
+                if (t->meetingId.equalsIgnoreCase(targetMeetings[i])) {
+                    matchM = true;
+                    break;
+                }
+            }
+            if (!matchM) return false;
         }
         return true;
     }
@@ -234,6 +281,22 @@ public:
         tokenizeWords(query, rawToks);
         outDiag.rawTokens = rawToks.size();
 
+        // Detect explicit 7-char AMI meeting IDs (e.g. ES2012a, TS3006d) to scope filtering cleanly
+        DynamicArray<MyString> targetMeetings(4);
+        for (int i = 0; i < rawToks.size(); ++i) {
+            if (isTargetMeetingToken(rawToks[i], teamTable) &&
+                !targetMeetings.contains(rawToks[i])) {
+                targetMeetings.pushBack(rawToks[i]);
+                MyString mLabel = rawToks[i];
+                if (mLabel.length() == 7) {
+                    mLabel[0] = myToUpperChar(mLabel[0]);
+                    mLabel[1] = myToUpperChar(mLabel[1]);
+                    mLabel[6] = myToLowerChar(mLabel[6]);
+                }
+                appendCsvLimited(outDiag.meetingScopeStr, mLabel, 4);
+            }
+        }
+
         DynamicArray<MyString> queryTerms(16);
         for (int i = 0; i < rawToks.size(); ++i) {
             const MyString& tok = rawToks[i];
@@ -249,6 +312,11 @@ public:
             }
             if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL") &&
                 tok.equalsIgnoreCase(teamFilter)) {
+                ++outDiag.prunedStopwords;
+                appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
+                continue;
+            }
+            if (targetMeetings.contains(tok)) {
                 ++outDiag.prunedStopwords;
                 appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
                 continue;
@@ -273,10 +341,23 @@ public:
         }
         if (queryTerms.isEmpty()) return;
 
-        // 1. Fetch exact + stemmed posting lists from active HashTable
+        // 1. Fetch exact + stemmed + US/UK-aligned posting lists from active HashTable
         DynamicArray<const InvertedIndex::Entry*> exactEntries(queryTerms.size());
         DynamicArray<const InvertedIndex::Entry*> stemEntries(queryTerms.size());
+        DynamicArray<const InvertedIndex::Entry*> altExactEntries(queryTerms.size());
+        DynamicArray<const InvertedIndex::Entry*> altStemEntries(queryTerms.size());
         DynamicArray<DynamicArray<TurnNode*>> filteredPerTerm(queryTerms.size());
+
+        auto collectFiltered = [&](const InvertedIndex::Entry* e, DynamicArray<TurnNode*>& dest) {
+            dest.clear();
+            if (!e) return;
+            for (int p = 0; p < e->postings.size(); ++p) {
+                TurnNode* t = e->postings[p].turn;
+                if (passesFilter(t, teamFilter, targetMeetings, quarantineTS3012d)) {
+                    dest.pushBack(t);
+                }
+            }
+        };
 
         for (int i = 0; i < queryTerms.size(); ++i) {
             const InvertedIndex::Entry* exact = activeIndex->lookup(queryTerms[i]);
@@ -284,44 +365,39 @@ public:
             const InvertedIndex::Entry* stemmed =
                 (!stem.equals(queryTerms[i])) ? activeIndex->lookup(stem) : nullptr;
 
+            MyString alt = usUkVariant(queryTerms[i]);
+            const InvertedIndex::Entry* altExact = !alt.isEmpty() ? activeIndex->lookup(alt) : nullptr;
+            MyString altStem = !alt.isEmpty() ? myStemToken(alt) : MyString("");
+            const InvertedIndex::Entry* altStemmed =
+                (!altStem.isEmpty() && !altStem.equals(alt)) ? activeIndex->lookup(altStem) : nullptr;
+
             exactEntries.pushBack(exact);
             stemEntries.pushBack(stemmed);
+            altExactEntries.pushBack(altExact);
+            altStemEntries.pushBack(altStemmed);
 
-            DynamicArray<TurnNode*> exactList(16);
-            if (exact != nullptr) {
-                for (int p = 0; p < exact->postings.size(); ++p) {
-                    TurnNode* t = exact->postings[p].turn;
-                    if (outDiag.usedTeamPartition) {
-                        if (!quarantineTS3012d || !t->meetingId.equalsIgnoreCase("TS3012d")) {
-                            exactList.pushBack(t);
-                        }
-                    } else if (passesFilter(t, teamFilter, quarantineTS3012d)) {
-                        exactList.pushBack(t);
-                    }
+            DynamicArray<TurnNode*> exactList(16), stemList(16), mergedTermList(32), scratchList(32);
+            collectFiltered(exact, exactList);
+            collectFiltered(stemmed, stemList);
+            if (stemList.isEmpty()) mergedTermList = exactList;
+            else if (exactList.isEmpty()) mergedTermList = stemList;
+            else unionTurnLists(exactList, stemList, mergedTermList);
+
+            if (altExact) {
+                collectFiltered(altExact, scratchList);
+                if (!scratchList.isEmpty()) {
+                    DynamicArray<TurnNode*> combined(mergedTermList.size() + scratchList.size());
+                    unionTurnLists(mergedTermList, scratchList, combined);
+                    mergedTermList = combined;
                 }
             }
-
-            DynamicArray<TurnNode*> stemList(16);
-            if (stemmed != nullptr) {
-                for (int p = 0; p < stemmed->postings.size(); ++p) {
-                    TurnNode* t = stemmed->postings[p].turn;
-                    if (outDiag.usedTeamPartition) {
-                        if (!quarantineTS3012d || !t->meetingId.equalsIgnoreCase("TS3012d")) {
-                            stemList.pushBack(t);
-                        }
-                    } else if (passesFilter(t, teamFilter, quarantineTS3012d)) {
-                        stemList.pushBack(t);
-                    }
+            if (altStemmed) {
+                collectFiltered(altStemmed, scratchList);
+                if (!scratchList.isEmpty()) {
+                    DynamicArray<TurnNode*> combined(mergedTermList.size() + scratchList.size());
+                    unionTurnLists(mergedTermList, scratchList, combined);
+                    mergedTermList = combined;
                 }
-            }
-
-            DynamicArray<TurnNode*> mergedTermList(exactList.size() + stemList.size());
-            if (stemList.isEmpty()) {
-                mergedTermList = exactList;
-            } else if (exactList.isEmpty()) {
-                mergedTermList = stemList;
-            } else {
-                unionTurnLists(exactList, stemList, mergedTermList);
             }
 
             if (i < 5) {
@@ -382,7 +458,7 @@ public:
                 MyString cleanQ = query.trim();
                 for (int i = 0; i < scanPool->size(); ++i) {
                     TurnNode* t = (*scanPool)[i];
-                    if (!passesFilter(t, teamFilter, quarantineTS3012d)) continue;
+                    if (!passesFilter(t, teamFilter, targetMeetings, quarantineTS3012d)) continue;
                     bool hit = t->text.containsIgnoreCase(cleanQ.c_str()) ||
                                t->speaker.containsIgnoreCase(cleanQ.c_str()) ||
                                t->timestamp.containsIgnoreCase(cleanQ.c_str()) ||
@@ -421,7 +497,9 @@ public:
 
         DynamicArray<double> idfs(queryTerms.size());
         for (int i = 0; i < queryTerms.size(); ++i) {
-            const InvertedIndex::Entry* e = exactEntries[i] ? exactEntries[i] : stemEntries[i];
+            const InvertedIndex::Entry* e = exactEntries[i] ? exactEntries[i]
+                : (altExactEntries[i] ? altExactEntries[i]
+                : (stemEntries[i] ? stemEntries[i] : altStemEntries[i]));
             int df = (e != nullptr) ? e->postings.size() : 0;
             double idf = std::log((static_cast<double>(scopeTurnCount) - df + 0.5) / (df + 0.5) + 1.0);
             if (idf < 0.15) idf = 0.15;
@@ -439,8 +517,14 @@ public:
             for (int q = 0; q < queryTerms.size(); ++q) {
                 int tfExact = (exactEntries[q] != nullptr)
                     ? findPostingTF(exactEntries[q]->postings, turn->turnId) : 0;
+                if (tfExact == 0 && altExactEntries[q] != nullptr) {
+                    tfExact = findPostingTF(altExactEntries[q]->postings, turn->turnId);
+                }
                 int tfStem = (tfExact == 0 && stemEntries[q] != nullptr)
                     ? findPostingTF(stemEntries[q]->postings, turn->turnId) : 0;
+                if (tfExact == 0 && tfStem == 0 && altStemEntries[q] != nullptr) {
+                    tfStem = findPostingTF(altStemEntries[q]->postings, turn->turnId);
+                }
                 int tf = (tfExact > 0) ? tfExact : tfStem;
                 if (tf > 0) {
                     ++matched;
@@ -462,12 +546,17 @@ public:
             double phraseBonus = 0.0;
             if (matched >= 2 && queryTerms.size() >= 2 && turn->wordCount <= 90) {
                 tokenizeWords(turn->text, turnTokens);
+                auto tokEqTerm = [&](const MyString& tok, int qIdx) -> bool {
+                    if (tok.equals(queryTerms[qIdx])) return true;
+                    MyString alt = usUkVariant(queryTerms[qIdx]);
+                    return !alt.isEmpty() && tok.equals(alt);
+                };
                 for (int q = 0; q + 1 < queryTerms.size(); ++q) {
                     bool pairMatched = false;
                     for (int tIdx = 0; tIdx + 1 < turnTokens.size() && !pairMatched; ++tIdx) {
-                        if (turnTokens[tIdx].equals(queryTerms[q]) &&
-                            (turnTokens[tIdx + 1].equals(queryTerms[q + 1]) ||
-                             (tIdx + 2 < turnTokens.size() && turnTokens[tIdx + 2].equals(queryTerms[q + 1])))) {
+                        if (tokEqTerm(turnTokens[tIdx], q) &&
+                            (tokEqTerm(turnTokens[tIdx + 1], q + 1) ||
+                             (tIdx + 2 < turnTokens.size() && tokEqTerm(turnTokens[tIdx + 2], q + 1)))) {
                             phraseBonus += 1.65;
                             pairMatched = true;
                         }

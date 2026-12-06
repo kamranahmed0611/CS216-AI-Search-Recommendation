@@ -291,22 +291,40 @@ MyString AppController::detectTeamFromQuery(const MyString& query, bool& outDete
     outDetected = false;
     DynamicArray<MyString> toks(16);
     tokenizeWords(query, toks);
+    MyString foundTeam;
     for (int i = 0; i < toks.size(); ++i) {
+        MyString matched;
         for (int t = 0; t < teams.size(); ++t) {
             if (toks[i].equalsIgnoreCase(teams[t])) {
-                outDetected = true;
-                return teams[t];
+                matched = teams[t];
+                break;
             }
         }
-        if (toks[i].length() >= 7) {
-            MyString prefix = toks[i].substr(0, toks[i].length() - 1);
-            for (int t = 0; t < teams.size(); ++t) {
-                if (prefix.equalsIgnoreCase(teams[t])) {
-                    outDetected = true;
-                    return teams[t];
+        if (matched.isEmpty() && toks[i].length() == 7) {
+            char st = myToLowerChar(toks[i][6]);
+            if (st == 'a' || st == 'b' || st == 'c' || st == 'd') {
+                MyString prefix = toks[i].substr(0, 6);
+                for (int t = 0; t < teams.size(); ++t) {
+                    if (prefix.equalsIgnoreCase(teams[t])) {
+                        matched = teams[t];
+                        break;
+                    }
                 }
             }
         }
+        if (!matched.isEmpty()) {
+            if (foundTeam.isEmpty()) {
+                foundTeam = matched;
+            } else if (!foundTeam.equalsIgnoreCase(matched)) {
+                // Multi-team query: stay on Global HashTable across all mentioned teams
+                outDetected = false;
+                return MyString("ALL");
+            }
+        }
+    }
+    if (!foundTeam.isEmpty()) {
+        outDetected = true;
+        return foundTeam;
     }
     return MyString("ALL");
 }

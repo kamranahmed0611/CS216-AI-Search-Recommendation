@@ -988,8 +988,15 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
         + MyString(" | Pruned ") + fmtInt(diag.prunedStopwords) + MyString(" [")
         + (diag.prunedStopwordsStr.isEmpty() ? MyString("-") : diag.prunedStopwordsStr) + MyString("] | Active: ")
         + (diag.activeTermsStr.isEmpty() ? MyString("(raw)") : diag.activeTermsStr);
+    MyString scopeTag = diag.usedTeamPartition
+        ? (MyString("TeamHash[") + app.getEffectiveTeamFilter()
+           + (diag.meetingScopeStr.isEmpty() ? MyString("") : (MyString("->") + diag.meetingScopeStr))
+           + MyString("] O(1)"))
+        : (diag.meetingScopeStr.isEmpty()
+           ? MyString("Global HashTable")
+           : (MyString("Global->") + diag.meetingScopeStr));
     MyString step2 = MyString("2. Index Merge:  ")
-        + (diag.usedTeamPartition ? (MyString("TeamHash[") + app.getEffectiveTeamFilter() + MyString("] O(1)")) : MyString("Global HashTable"))
+        + scopeTag
         + MyString(" | Scanned ") + fmtInt(diag.scannedCorpusTurns) + MyString(" turns | AND=")
         + fmtInt(diag.andCandidateCount) + MyString(", OR=") + fmtInt(diag.unionCandidateCount)
         + MyString(" | ") + (diag.postingSummaryStr.isEmpty() ? MyString("Substring scan") : diag.postingSummaryStr);

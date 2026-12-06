@@ -533,6 +533,12 @@ MyString GeminiClient::synthesize(const MyString& query,
             }
         }
     }
+    // Pass 3: On single-meeting/stage queries, fill up to 10 seeds from remaining top hits
+    for (int i = 0; i < topHits.size() && seedIndices.size() < 10; ++i) {
+        if (!seedIndices.contains(i)) {
+            seedIndices.pushBack(i);
+        }
+    }
 
     DynamicArray<TurnIdWrapper> bridged(48);
     DynamicArray<int> seenIds(48);

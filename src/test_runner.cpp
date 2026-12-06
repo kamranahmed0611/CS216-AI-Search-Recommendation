@@ -258,6 +258,52 @@ void testFullCorpusPipeline() {
     check(app.getEffectiveTeamFilter().equals("TS3012"), "Stack goForward restores TS3012 scope");
     check(app.goBack(false), "Stack goBack returns to TS3006 scope");
 
+    // Verify 35-team complete role table (no "Team Member" fallback & ES2012/ES2004/TS3012 accuracy)
+    int unknownRoleCount = 0;
+    const DynamicArray<TurnNode*>& allTurnPtrs = app.getTurnLookup();
+    bool sawEs2012Pm = false;
+    bool sawEs2012Ui = false;
+    bool sawEs2004PmB = false;
+    bool sawTs3012UiB = false;
+    for (int i = 0; i < allTurnPtrs.size(); ++i) {
+        TurnNode* tn = allTurnPtrs[i];
+        if (!tn) continue;
+        if (tn->speakerRole.equalsIgnoreCase("Team Member")) ++unknownRoleCount;
+        if (tn->meetingId.equals("ES2012a") && tn->speaker.equals("Speaker A") &&
+            tn->speakerRole.equals("Project Manager")) sawEs2012Pm = true;
+        if (tn->meetingId.equals("ES2012a") && tn->speaker.equals("Speaker C") &&
+            tn->speakerRole.equals("User Interface Designer")) sawEs2012Ui = true;
+        if (tn->meetingId.equals("ES2004a") && tn->speaker.equals("Speaker B") &&
+            tn->speakerRole.equals("Project Manager")) sawEs2004PmB = true;
+        if (tn->meetingId.equals("TS3012a") && tn->speaker.equals("Speaker B") &&
+            tn->speakerRole.equals("User Interface Designer")) sawTs3012UiB = true;
+    }
+    check(unknownRoleCount == 0 && sawEs2012Pm && sawEs2012Ui && sawEs2004PmB && sawTs3012UiB,
+          "All 35 teams have verified speaker roles (ES2012/ES2004/TS3012 exact, 0 generic labels)");
+
+    // Verify exact Meeting-ID filtering + US/UK spelling alignment on the user's ES2012a query
+    app.executeSearch(
+        MyString("**ES2012a** **):** During the whiteboard animal intro exercise in Meeting *a*, what unconventional \"favorite animal\" did Speaker A choose, and how did Speaker D complete Speaker A's sentence regarding why they picked it?"),
+        MyString("AUTO"), true, false);
+    const DynamicArray<SearchResult>& es2012Hits = app.getResults();
+    bool allEs2012a = !es2012Hits.isEmpty();
+    bool foundHomoSapien = false;
+    for (int i = 0; i < es2012Hits.size(); ++i) {
+        if (!es2012Hits[i].turn->meetingId.equals("ES2012a")) allEs2012a = false;
+        if (es2012Hits[i].turn->text.containsIgnoreCase("homo sapien")) {
+            foundHomoSapien = true;
+        }
+    }
+    check(allEs2012a && foundHomoSapien,
+          "Meeting-ID scope ES2012a + favorite/favourite matching retrieves homo sapien turn in ES2012a");
+
+    // Verify explicit meeting ID cannot bypass TS3012d quarantine
+    app.setQuarantineTS3012d(true, false);
+    app.executeSearch(MyString("In TS3012d what remote control design was chosen?"),
+                      MyString("AUTO"), true, false);
+    check(app.getResults().isEmpty(),
+          "Explicit TS3012d query still returns 0 hits while Quarantine is active");
+
     // Test TS3012d unblocked
     app.setQuarantineTS3012d(false, false);
     app.executeSearch(MyString("remote control"), MyString("TS3012"), true, false);
