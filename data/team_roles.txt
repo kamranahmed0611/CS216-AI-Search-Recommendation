@@ -6,8 +6,8 @@ ES2003|Speaker A|Industrial Designer
 ES2003|Speaker B|Project Manager
 ES2003|Speaker C|Marketing Expert
 ES2003|Speaker D|User Interface Designer
-ES2004|Speaker A|Project Manager
-ES2004|Speaker B|Industrial Designer
+ES2004|Speaker A|Industrial Designer
+ES2004|Speaker B|Project Manager
 ES2004|Speaker C|User Interface Designer
 ES2004|Speaker D|Marketing Expert
 ES2006|Speaker A|Industrial Designer
@@ -91,6 +91,6 @@ TS3011|Speaker B|User Interface Designer
 TS3011|Speaker C|Industrial Designer
 TS3011|Speaker D|Marketing Expert
 TS3012|Speaker A|Project Manager
-TS3012|Speaker B|Marketing Expert
+TS3012|Speaker B|User Interface Designer
 TS3012|Speaker C|Industrial Designer
-TS3012|Speaker D|User Interface Designer
+TS3012|Speaker D|Marketing Expert
