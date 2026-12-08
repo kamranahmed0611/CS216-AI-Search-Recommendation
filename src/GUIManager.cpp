@@ -545,7 +545,7 @@ void GUIManager::refreshDrawerTranscript(bool autoCenterOnMatch) {
         float drawW = getDrawerWidth();
         float textW = drawW - s(40.0f);
         const sf::Font& f = uiFont;
-        unsigned int bodySz = sf(12);
+        unsigned int bodySz = fontPx(12);
         float bLH = static_cast<float>(bodySz) * 1.38f;
         float yAccum = s(4.0f);
         float targetY = 0.0f;
@@ -632,7 +632,7 @@ void GUIManager::drawTopNavBar(const ThemePalette& p, float mx, float my) {
     float logoY = (barH - logoSz) * 0.5f;
     drawCrispVectorLogo(padX, logoY, logoSz);
 
-    unsigned int brandSz = sf(14);
+    unsigned int brandSz = fontPx(14);
     float brandX = padX + logoSz + s(10.0f);
     float brandW = measureTextWidth(MyString("AI SEARCH"), brandSz, false, true);
     drawText(MyString("AI SEARCH"), brandX, (barH - static_cast<float>(brandSz) * 1.25f) * 0.5f,
@@ -641,7 +641,7 @@ void GUIManager::drawTopNavBar(const ThemePalette& p, float mx, float my) {
     float brandRight = brandX + brandW;
     if (winWf >= s(1340.0f)) {
         MyString sub("MEETING MEMORY ENGINE");
-        unsigned int subSz = sf(10);
+        unsigned int subSz = fontPx(10);
         float subW = measureTextWidth(sub, subSz);
         drawText(sub, brandRight + s(10.0f), (barH - static_cast<float>(subSz) * 1.25f) * 0.5f,
                  subSz, p.muted);
@@ -651,7 +651,7 @@ void GUIManager::drawTopNavBar(const ThemePalette& p, float mx, float my) {
 
     // 2. Clean Minimal Mode Links (only active tab gets soft pill surface — zero border spam!)
     const char* tabLabels[4] = { "Search", "Pre-Brief", "Graph", "History" };
-    unsigned int tabSz = sf(12);
+    unsigned int tabSz = fontPx(12);
     float tabH = s(30.0f);
     float tabY = (barH - tabH) * 0.5f;
     float tabGap = s(4.0f);
@@ -680,7 +680,7 @@ void GUIManager::drawTopNavBar(const ThemePalette& p, float mx, float my) {
     float rx = winWf - s(18.0f);
     float pillH = s(30.0f);
     float pillY = (barH - pillH) * 0.5f;
-    unsigned int ctrlSz = sf(11);
+    unsigned int ctrlSz = fontPx(11);
     float gap = s(8.0f);
 
     // 3a. Evidence Canvas Pill
@@ -783,13 +783,13 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     y += embSz + s(14.0f);
 
     MyString eyebrow("CS-216 PROJECT #2  |  NLP & INFORMATION RETRIEVAL");
-    unsigned int eyeSz = sf(11);
+    unsigned int eyeSz = fontPx(11);
     float ew = measureTextWidth(eyebrow, eyeSz, false, true);
     drawText(eyebrow, cx + (contentW - ew) * 0.5f, y, eyeSz, p.coral, false, true);
     y += s(22.0f);
 
     // 2. Two-line, two-tone Hero display title
-    unsigned int hSz = sf(34);
+    unsigned int hSz = fontPx(34);
     MyString p1("Ask anything across ");
     MyString p2("138 AMI");
     float w1 = measureTextWidth(p1, hSz, false, true);
@@ -807,18 +807,18 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     // 3. Corpus summary line
     MyString sub = fmtInt(app.getTeams().size()) + MyString(" Teams  |  ")
         + fmtInt(st.totalTurns) + MyString(" Spoken Turns  |  O(1) Team Hash + BM25 + WeightedGraph");
-    unsigned int subSz = sf(12);
+    unsigned int subSz = fontPx(12);
     float sw = measureTextWidth(sub, subSz);
     drawText(sub, cx + (contentW - sw) * 0.5f, y, subSz, p.muted);
     y += s(40.0f);
 
     // 4. Section header + quick global scale preset pills (synced with uiScale)
-    drawText(MyString("SAMPLE QUERIES"), cx, y + s(4.0f), sf(11), p.muted, false, true);
+    drawText(MyString("SAMPLE QUERIES"), cx, y + s(4.0f), fontPx(11), p.muted, false, true);
 
     float zx = cx + contentW;
     const float zScales[3] = { 1.25f, 1.15f, 1.00f };
     const char* zNames[3] = { "1.25x", "1.15x", "1.0x" };
-    unsigned int zSz = sf(10);
+    unsigned int zSz = fontPx(10);
     for (int zi = 0; zi < 3; ++zi) {
         int slot = 2 - zi; // store 1.0x=0, 1.15x=1, 1.25x=2
         float pw = measureTextWidth(MyString(zNames[zi]), zSz) + s(18.0f);
@@ -856,14 +856,14 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
                         hov ? p.coral : p.border,
                         1.0f);
 
-        drawText(presets[i].category, bx + s(16.0f), by + s(14.0f), sf(10), p.coral, false, true);
+        drawText(presets[i].category, bx + s(16.0f), by + s(14.0f), fontPx(10), p.coral, false, true);
 
-        float stw = measureTextWidth(presets[i].teamFilter, sf(10), true);
+        float stw = measureTextWidth(presets[i].teamFilter, fontPx(10), true);
         drawText(presets[i].teamFilter, bx + cardW - stw - s(16.0f), by + s(14.0f),
-                 sf(10), p.muted, true);
+                 fontPx(10), p.muted, true);
 
-        MyString wLabel = wrapTextManual(presets[i].label, uiFont, sf(13), cardW - s(32.0f), true);
-        drawText(wLabel, bx + s(16.0f), by + s(38.0f), sf(13), p.text, false, true);
+        MyString wLabel = wrapTextManual(presets[i].label, uiFont, fontPx(13), cardW - s(32.0f), true);
+        drawText(wLabel, bx + s(16.0f), by + s(38.0f), fontPx(13), p.text, false, true);
     }
 
     y += 2.0f * cardH + gap + s(16.0f);
@@ -872,7 +872,7 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     if (presets.size() > 4) {
         float px = cx;
         for (int i = 4; i < presets.size(); ++i) {
-            unsigned int chipSz = sf(10);
+            unsigned int chipSz = fontPx(10);
             MyString lbl = presets[i].label;
             float cw = measureTextWidth(lbl, chipSz) + s(20.0f);
             if (px + cw > cx + contentW) {
@@ -907,7 +907,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
 
     // 1. Quiet Sub-Navigation Row
     float sx = colX;
-    unsigned int toolSz = sf(11);
+    unsigned int toolSz = fontPx(11);
     float btnH = s(26.0f);
 
     MyString homeLbl("<- Hero");
@@ -963,7 +963,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     float startY = y;
 
     // 2. Right-Aligned Conversational User Query Bubble (#282A2C dark / #EDE5D8 light)
-    unsigned int qSz = sf(13);
+    unsigned int qSz = fontPx(13);
     float bubbleMaxW = minF(colW * 0.78f, s(580.0f));
     MyString wrappedQuery = wrapTextManual(app.getCurrentQuery(), uiFont, qSz, bubbleMaxW - s(32.0f), false);
     int qLines = countLines(wrappedQuery);
@@ -980,7 +980,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
         ? MyString("SUBSTR")
         : (diag.usedOrFallback ? MyString("OR Union") : MyString("Exact AND"));
 
-    unsigned int trSz = sf(11);
+    unsigned int trSz = fontPx(11);
     float trLH = static_cast<float>(trSz) * 1.40f;
     float innerW = colW - s(40.0f);
 
@@ -1019,7 +1019,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
         traceBoxH = s(44.0f) + static_cast<float>(lns) * trLH + s(18.0f);
     }
 
-    unsigned int ansSz = sf(13);
+    unsigned int ansSz = fontPx(13);
     float ansLH = static_cast<float>(ansSz) * 1.46f;
     MyString wrappedAns = wrapTextManual(app.getSummaryText(), uiFont, ansSz, innerW, false);
     int ansLines = countLines(wrappedAns);
@@ -1034,17 +1034,17 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     // Card Header inside Unified Response Card
     float cy = y + s(16.0f);
     drawCrispVectorLogo(colX + s(18.0f), cy, s(22.0f));
-    drawText(MyString("AI Search Agent"), colX + s(48.0f), cy + s(3.0f), sf(13), p.text, false, true);
+    drawText(MyString("AI Search Agent"), colX + s(48.0f), cy + s(3.0f), fontPx(13), p.text, false, true);
 
     MyString statusChip = app.isSummaryPending()
         ? MyString("Synthesizing...")
         : (app.didSummaryUseGemini()
                ? (fmtDouble(totalPipelineMs, 2) + MyString(" ms  |  ") + app.getGeminiModelName())
                : (fmtDouble(totalPipelineMs, 2) + MyString(" ms  |  Offline Mode")));
-    float scW = measureTextWidth(statusChip, sf(10)) + s(26.0f);
+    float scW = measureTextWidth(statusChip, fontPx(10)) + s(26.0f);
     drawPill(statusChip, colX + colW - scW - s(18.0f), cy, s(24.0f),
              p.surfaceAlt, p.border, app.didSummaryUseGemini() ? p.green : p.muted,
-             sf(10), s(10.0f), true, app.didSummaryUseGemini() ? p.green : p.amber);
+             fontPx(10), s(10.0f), true, app.didSummaryUseGemini() ? p.green : p.amber);
     cy += s(34.0f);
 
     // Quiet Collapsible Trace Accordion inside Agent Card
@@ -1055,10 +1055,10 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     MyString trHead = MyString("Thinking & Retrieval Trace  |  ")
         + (diag.usedTeamPartition ? app.getEffectiveTeamFilter() : MyString("Global"))
         + MyString("  |  ") + modeTag + MyString("  |  ") + fmtInt(results.size()) + MyString(" hits");
-    drawText(trHead, trX + s(12.0f), cy + s(9.0f), sf(11), p.blue, false, true);
+    drawText(trHead, trX + s(12.0f), cy + s(9.0f), fontPx(11), p.blue, false, true);
     MyString togLbl = traceExpanded ? MyString("Hide ^") : MyString("Expand v");
-    drawText(togLbl, trX + innerW - measureTextWidth(togLbl, sf(10)) - s(12.0f),
-             cy + s(10.0f), sf(10), p.muted);
+    drawText(togLbl, trX + innerW - measureTextWidth(togLbl, fontPx(10)) - s(12.0f),
+             cy + s(10.0f), fontPx(10), p.muted);
 
     if (traceExpanded) {
         float ty = cy + s(36.0f);
@@ -1083,7 +1083,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
             TurnNode* t = results[i].turn;
             if (!t) continue;
             MyString cText = MyString("[") + t->meetingId + MyString(" ") + t->timestamp + MyString("]");
-            float pw = measureTextWidth(cText, sf(10)) + s(16.0f);
+            float pw = measureTextWidth(cText, fontPx(10)) + s(16.0f);
             if (cpx + pw > colX + colW - s(18.0f)) break;
             ClickRect cr(cpx, cy, pw, s(24.0f));
             citationPillRects.pushBack(clipClickRect(cr, contentTop, contentBottom));
@@ -1092,7 +1092,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
                      sel ? p.blueBg : p.surfaceAlt,
                      sel ? p.blue : p.border,
                      sel ? p.blue : p.blue,
-                     sf(10), s(8.0f));
+                     fontPx(10), s(8.0f));
             cpx += pw + s(6.0f);
         }
         cy += citeH;
@@ -1101,7 +1101,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     // Bottom Quiet Card Action Bar: View in Canvas | Listen | Stop
     float actY = y + cardH - s(36.0f);
     float bx = colX + s(18.0f);
-    unsigned int actSz = sf(11);
+    unsigned int actSz = fontPx(11);
     float actH = s(24.0f);
 
     MyString rcLbl("View Full Raw Transcript");
@@ -1128,15 +1128,15 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     int visibleLimit = showAllRawResults ? results.size() : minF(6, results.size());
     MyString rawHeader = MyString("GROUNDED VERBATIM HITS (") + fmtInt(visibleLimit)
         + MyString(" of ") + fmtInt(results.size()) + MyString(")");
-    drawText(rawHeader, colX, y + s(4.0f), sf(11), p.muted, false, true);
+    drawText(rawHeader, colX, y + s(4.0f), fontPx(11), p.muted, false, true);
 
     if (results.size() > 6) {
         MyString togAllLbl = showAllRawResults
             ? MyString("Show Top 6")
             : (MyString("Show all ") + fmtInt(results.size()) + MyString(" hits"));
-        float tw = measureTextWidth(togAllLbl, sf(10)) + s(18.0f);
+        float tw = measureTextWidth(togAllLbl, fontPx(10)) + s(18.0f);
         toggleAllResultsRect = clipClickRect(ClickRect(colX + colW - tw, y, tw, s(22.0f)), contentTop, contentBottom);
-        drawPill(togAllLbl, colX + colW - tw, y, s(22.0f), p.surface, p.border, p.blue, sf(10), s(9.0f));
+        drawPill(togAllLbl, colX + colW - tw, y, s(22.0f), p.surface, p.border, p.blue, fontPx(10), s(9.0f));
     } else {
         toggleAllResultsRect = ClickRect();
     }
@@ -1145,10 +1145,10 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     if (results.isEmpty()) {
         drawRoundedRect(colX, y, colW, s(64.0f), s(12.0f), p.surface, p.border, 1.0f);
         drawText(MyString("No matching turns found. Try switching Team Scope to All Teams or unlocking Quarantine."),
-                 colX + s(16.0f), y + s(22.0f), sf(12), p.muted);
+                 colX + s(16.0f), y + s(22.0f), fontPx(12), p.muted);
         y += s(76.0f);
     } else {
-        unsigned int bodySz = sf(12);
+        unsigned int bodySz = fontPx(12);
         float bodyLH = static_cast<float>(bodySz) * 1.42f;
         for (int i = 0; i < visibleLimit; ++i) {
             const SearchResult& r = results[i];
@@ -1172,13 +1172,13 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
             MyString rankTag = MyString("#") + fmtInt(i + 1) + MyString("  ")
                 + t->meetingId + MyString("  |  ") + t->timestamp + MyString("  |  ")
                 + t->speaker + MyString(" [") + t->speakerRole + MyString("]");
-            drawText(rankTag, colX + s(16.0f), y + s(10.0f), sf(11),
+            drawText(rankTag, colX + s(16.0f), y + s(10.0f), fontPx(11),
                      isSel ? p.coral : p.blue, false, true);
 
             MyString matchKind = r.isSubstringHit ? MyString("SUBSTR") : (r.isAndMatch ? MyString("AND") : MyString("OR"));
             MyString scoreTag = matchKind + MyString("  ") + fmtDouble(r.finalScore, 2);
-            float stw = measureTextWidth(scoreTag, sf(10), true);
-            drawText(scoreTag, colX + colW - stw - s(16.0f), y + s(11.0f), sf(10), p.muted, true);
+            float stw = measureTextWidth(scoreTag, fontPx(10), true);
+            drawText(scoreTag, colX + colW - stw - s(16.0f), y + s(11.0f), fontPx(10), p.muted, true);
 
             drawText(wBody, colX + s(16.0f), y + s(32.0f), bodySz, p.text);
             y += rh + s(8.0f);
@@ -1215,17 +1215,17 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
     drawRoundedRect(colX, y, colW, headH, s(14.0f), p.surface, p.border, 1.0f);
 
     drawText(MyString("PRE-MEETING INTELLIGENCE BRIEF"),
-             colX + s(18.0f), y + s(12.0f), sf(14), p.text, false, true);
+             colX + s(18.0f), y + s(12.0f), fontPx(14), p.text, false, true);
 
     MyString proofLine = MyString("Allowed: ") + app.getBriefAllowedMeetings()
         + MyString("   |   Blocked Final Meeting: ") + app.getBriefBlockedMeeting()
         + MyString(" (0% Leakage)   |   ") + fmtDouble(app.getBriefLatencyMs(), 1) + MyString(" ms");
-    drawText(proofLine, colX + s(18.0f), y + s(44.0f), sf(11), p.green);
+    drawText(proofLine, colX + s(18.0f), y + s(44.0f), fontPx(11), p.green);
 
     // Top-right Controls inside Brief Header
     float rx = colX + colW - s(16.0f);
     float bh = s(26.0f);
-    unsigned int bSz = sf(11);
+    unsigned int bSz = fontPx(11);
 
     MyString stopLbl("Stop");
     float stW = measureTextWidth(stopLbl, bSz) + s(16.0f);
@@ -1261,7 +1261,7 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
     y += headH + s(14.0f);
 
     // 2. Unified 4-Section Executive Brief Card
-    unsigned int brSz = sf(13);
+    unsigned int brSz = fontPx(13);
     float brLH = static_cast<float>(brSz) * 1.46f;
     MyString wrappedBrief = wrapTextManual(app.getBriefText(), uiFont, brSz, colW - s(40.0f), false);
     int brLines = countLines(wrappedBrief);
@@ -1269,21 +1269,21 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
 
     drawRoundedRect(colX, y, colW, briefCardH, s(14.0f), p.surface, p.border, 1.0f);
     drawText(MyString("EXECUTIVE DOSSIER  (STRICTLY PRIOR MEETINGS ONLY)"),
-             colX + s(18.0f), y + s(14.0f), sf(11), p.coral, false, true);
+             colX + s(18.0f), y + s(14.0f), fontPx(11), p.coral, false, true);
     drawText(wrappedBrief, colX + s(18.0f), y + s(38.0f), brSz, p.text);
     y += briefCardH + s(18.0f);
 
     // 3. Clean Prior-Meeting Grounding Quotes
     const DynamicArray<TurnNode*>& evTurns = app.getBriefEvidenceTurns();
     drawText(MyString("PRIOR-MEETING QUOTES (") + fmtInt(evTurns.size()) + MyString(") - CLICK TO OPEN RAW TRANSCRIPT"),
-             colX, y, sf(11), p.muted, false, true);
+             colX, y, fontPx(11), p.muted, false, true);
     y += s(22.0f);
 
     for (int i = 0; i < evTurns.size(); ++i) {
         TurnNode* t = evTurns[i];
         if (!t) continue;
-        MyString wEv = wrapTextManual(t->text, uiFont, sf(12), colW - s(36.0f), false);
-        float eh = s(36.0f) + static_cast<float>(countLines(wEv)) * (static_cast<float>(sf(12)) * 1.40f) + s(10.0f);
+        MyString wEv = wrapTextManual(t->text, uiFont, fontPx(12), colW - s(36.0f), false);
+        float eh = s(36.0f) + static_cast<float>(countLines(wEv)) * (static_cast<float>(fontPx(12)) * 1.40f) + s(10.0f);
         ClickRect er(colX, y, colW, eh);
         briefEvidenceRects.pushBack(clipClickRect(er, contentTop, dockY - s(8.0f)));
         bool hov = er.contains(mx, my) && my >= contentTop && my <= dockY - s(8.0f);
@@ -1293,8 +1293,8 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
                         hov ? p.coral : p.border, 1.0f);
         MyString hdr = t->meetingId + MyString("  |  ") + t->timestamp + MyString("  |  ")
             + t->speaker + MyString(" [") + t->speakerRole + MyString("]");
-        drawText(hdr, colX + s(16.0f), y + s(10.0f), sf(11), p.blue, false, true);
-        drawText(wEv, colX + s(16.0f), y + s(30.0f), sf(12), p.text);
+        drawText(hdr, colX + s(16.0f), y + s(10.0f), fontPx(11), p.blue, false, true);
+        drawText(wEv, colX + s(16.0f), y + s(30.0f), fontPx(12), p.text);
         y += eh + s(8.0f);
     }
 
@@ -1316,7 +1316,7 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
 
         drawRoundedRect(popX, popY, popW, popH, s(14.0f), p.surfaceAlt, p.borderStrong, 1.2f);
         drawText(MyString("SELECT ANY OF THE 35 AMI TEAMS (FINAL STAGE AUTO-BLOCKED):"),
-                 popX + s(12.0f), popY + s(10.0f), sf(10), p.amber, false, true);
+                 popX + s(12.0f), popY + s(10.0f), fontPx(10), p.amber, false, true);
 
         const TeamIndexTable& tTable = app.getTeamTable();
         for (int i = 0; i < allTeams.size(); ++i) {
@@ -1334,7 +1334,7 @@ void GUIManager::drawBriefingMode(const ThemePalette& p, float areaX, float area
             drawRoundedRect(bx, by, cW, cH, s(7.0f),
                             act ? p.amberBg : (hov ? p.surface : p.bg),
                             act ? p.amber : p.border, act ? 1.3f : 1.0f);
-            drawText(lbl, bx + s(8.0f), by + s(6.0f), sf(10), act ? p.amber : p.text, true, act);
+            drawText(lbl, bx + s(8.0f), by + s(6.0f), fontPx(10), act ? p.amber : p.text, true, act);
         }
     }
 }
@@ -1421,20 +1421,20 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
         ? (graph.getNode(centerIdx).meetingId + MyString("  (Team ") + graph.getNode(centerIdx).teamId + MyString(")"))
         : MyString("Corpus Root");
     drawText(MyString("Semantic Graph Explorer  |  ") + startLabel,
-             canvasX + s(18.0f), canvasY + s(12.0f), sf(13), p.text, false, true);
+             canvasX + s(18.0f), canvasY + s(12.0f), fontPx(13), p.text, false, true);
 
     drawText(fmtInt(graph.getNodeCount()) + MyString(" vertices  |  ") + fmtInt(graph.getEdgeCount())
              + MyString(" edges  |  Left-click recenter, Right-click Dijkstra target"),
-             canvasX + s(18.0f), canvasY + s(34.0f), sf(10), p.muted);
+             canvasX + s(18.0f), canvasY + s(34.0f), fontPx(10), p.muted);
 
     const char stChars[4] = { 'a', 'b', 'c', 'd' };
     sf::Color stCols[4] = { p.blue, p.coral, p.green, p.amber };
     float lx = canvasX + canvasW - s(14.0f);
     for (int k = 3; k >= 0; --k) {
         MyString lbl = MyString("Stg ") + fmtChar(stChars[k]);
-        float pw = measureTextWidth(lbl, sf(10)) + s(24.0f);
+        float pw = measureTextWidth(lbl, fontPx(10)) + s(24.0f);
         lx -= pw;
-        drawPill(lbl, lx, canvasY + s(12.0f), s(20.0f), p.surfaceAlt, p.border, stCols[k], sf(10), s(8.0f), true, stCols[k]);
+        drawPill(lbl, lx, canvasY + s(12.0f), s(20.0f), p.surfaceAlt, p.border, stCols[k], fontPx(10), s(8.0f), true, stCols[k]);
         lx -= s(6.0f);
     }
 
@@ -1543,7 +1543,7 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
                 MyString topic1 = firstTopicWord(mNode.adj[e].sharedTopics);
                 MyString eLbl = fmtDouble(mNode.adj[e].weight, 1);
                 if (!topic1.isEmpty()) eLbl = eLbl + MyString(" ") + topic1;
-                unsigned int esz = sf(9);
+                unsigned int esz = fontPx(9);
                 float ew = measureTextWidth(eLbl, esz) + s(10.0f);
                 float eh = s(17.0f);
                 drawRoundedRect(lxMid - ew * 0.5f, lyMid - eh * 0.5f, ew, eh, s(6.0f),
@@ -1592,21 +1592,21 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
         circ.setPosition({nx - nr, ny - nr});
         window.draw(circ);
 
-        unsigned int idSz = (visHop[i] == 0) ? sf(11) : ((visHop[i] == 1) ? sf(10) : sf(9));
+        unsigned int idSz = (visHop[i] == 0) ? fontPx(11) : ((visHop[i] == 1) ? fontPx(10) : fontPx(9));
         float tw = measureTextWidth(mn.meetingId, idSz, true, true);
         drawText(mn.meetingId, nx - tw * 0.5f, ny - static_cast<float>(idSz) * 0.65f,
                  idSz, p.text, true, true);
 
         if (visHop[i] == 0) {
             MyString cTag("CENTER");
-            float cw = measureTextWidth(cTag, sf(8), false, true);
-            drawText(cTag, nx - cw * 0.5f, ny + s(7.0f), sf(8), p.coral, false, true);
+            float cw = measureTextWidth(cTag, fontPx(8), false, true);
+            drawText(cTag, nx - cw * 0.5f, ny + s(7.0f), fontPx(8), p.coral, false, true);
         } else {
             MyString hopLbl = (visHop[i] == 1 ? MyString("1-hop") : MyString("2-hop"))
                 + (isTarget ? MyString(" [TGT]") : MyString(""));
-            float hw2 = measureTextWidth(hopLbl, sf(9));
+            float hw2 = measureTextWidth(hopLbl, fontPx(9));
             drawText(hopLbl, nx - hw2 * 0.5f, ny + nr + (isTarget ? s(7.0f) : s(4.0f)),
-                     sf(9), isTarget ? p.amber : p.muted);
+                     fontPx(9), isTarget ? p.amber : p.muted);
         }
     }
 
@@ -1619,7 +1619,7 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
         drawRoundedRect(tipX, tipY, tipW, tipH, s(10.0f), p.bg, p.borderStrong, 1.1f);
         drawText(hn.meetingId + MyString(" | Team ") + hn.teamId + MyString(" | ")
                  + fmtInt(hn.turnCount) + MyString(" turns"),
-                 tipX + s(12.0f), tipY + s(8.0f), sf(11), p.coral, false, true);
+                 tipX + s(12.0f), tipY + s(8.0f), fontPx(11), p.coral, false, true);
         MyString edgesInfo("Links: ");
         for (int e = 0; e < minF(3, hn.adj.size()); ++e) {
             if (e > 0) edgesInfo.append(" | ");
@@ -1628,16 +1628,16 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
             edgesInfo.append(fmtDouble(hn.adj[e].weight, 1));
             edgesInfo.append(")");
         }
-        drawText(edgesInfo, tipX + s(12.0f), tipY + s(28.0f), sf(10), p.text);
+        drawText(edgesInfo, tipX + s(12.0f), tipY + s(28.0f), fontPx(10), p.text);
         drawText(MyString("Left-click: recenter   |   Right-click: Dijkstra target"),
-                 tipX + s(12.0f), tipY + s(48.0f), sf(9), p.muted);
+                 tipX + s(12.0f), tipY + s(48.0f), fontPx(9), p.muted);
     }
 
     // 2. Right Sidebar Inspector
     drawRoundedRect(sideX, canvasY, sideW, totalH, s(14.0f), p.surface, p.border, 1.0f);
     float sy = canvasY + s(16.0f);
 
-    drawText(MyString("DIJKSTRA SHORTEST PATH"), sideX + s(14.0f), sy, sf(10), p.amber, false, true);
+    drawText(MyString("DIJKSTRA SHORTEST PATH"), sideX + s(14.0f), sy, fontPx(10), p.amber, false, true);
     sy += s(18.0f);
 
     MyString dPathStr;
@@ -1651,22 +1651,22 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
         dPathStr.append("\nCost: ");
         dPathStr.append(fmtDouble(app.getLastDijkstraDist(), 2));
     }
-    MyString wdPath = wrapTextManual(dPathStr, monoFont, sf(11), sideW - s(36.0f), false);
-    float dpH = s(18.0f) + static_cast<float>(countLines(wdPath)) * (static_cast<float>(sf(11)) * 1.4f);
+    MyString wdPath = wrapTextManual(dPathStr, monoFont, fontPx(11), sideW - s(36.0f), false);
+    float dpH = s(18.0f) + static_cast<float>(countLines(wdPath)) * (static_cast<float>(fontPx(11)) * 1.4f);
     drawRoundedRect(sideX + s(12.0f), sy, sideW - s(24.0f), dpH, s(8.0f), p.amberBg, p.border, 1.0f);
-    drawText(wdPath, sideX + s(20.0f), sy + s(8.0f), sf(11), p.amber, true);
+    drawText(wdPath, sideX + s(20.0f), sy + s(8.0f), fontPx(11), p.amber, true);
     sy += dpH + s(14.0f);
 
     if (centerIdx >= 0 && centerIdx < graph.getNodeCount()) {
         const MyString& cTeam = graph.getNode(centerIdx).teamId;
         drawText(MyString("TEAM SESSIONS (") + cTeam + MyString(")"),
-                 sideX + s(14.0f), sy, sf(10), p.muted, false, true);
+                 sideX + s(14.0f), sy, fontPx(10), p.muted, false, true);
         sy += s(18.0f);
         float cxp = sideX + s(12.0f);
         for (int k = 0; k < graph.getNodeCount(); ++k) {
             if (!graph.getNode(k).teamId.equals(cTeam)) continue;
             MyString ml = graph.getNode(k).meetingId;
-            float mw = measureTextWidth(ml, sf(10), true) + s(14.0f);
+            float mw = measureTextWidth(ml, fontPx(10), true) + s(14.0f);
             if (cxp + mw > sideX + sideW - s(12.0f)) break;
             ClickRect mr(cxp, sy, mw, s(22.0f));
             graphMeetingChipRects.pushBack(mr);
@@ -1676,13 +1676,13 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
                      active ? p.coralBg : p.surfaceAlt,
                      active ? p.coral : p.border,
                      active ? p.coral : p.text,
-                     sf(10), s(7.0f));
+                     fontPx(10), s(7.0f));
             cxp += mw + s(5.0f);
         }
         sy += s(32.0f);
     }
 
-    drawText(MyString("BFS RECOMMENDATIONS (QUEUE)"), sideX + s(14.0f), sy, sf(10), p.blue, false, true);
+    drawText(MyString("BFS RECOMMENDATIONS (QUEUE)"), sideX + s(14.0f), sy, fontPx(10), p.blue, false, true);
     sy += s(18.0f);
 
     for (int i = 0; i < recs.size(); ++i) {
@@ -1698,10 +1698,10 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
                         hov ? p.coral : p.border, 1.0f);
         MyString rTitle = MyString("#") + fmtInt(i + 1) + MyString(" ") + gr.meetingId
             + MyString("  (") + fmtInt(gr.hops) + MyString("-hop  w=") + fmtDouble(gr.score, 1) + MyString(")");
-        drawText(rTitle, rr.x + s(10.0f), rr.y + s(6.0f), sf(11), hov ? p.coral : p.text, false, true);
+        drawText(rTitle, rr.x + s(10.0f), rr.y + s(6.0f), fontPx(11), hov ? p.coral : p.text, false, true);
 
         MyString rSub = truncateWithEllipsis(gr.viaTopics, 36);
-        drawText(rSub, rr.x + s(10.0f), rr.y + s(25.0f), sf(10), p.muted);
+        drawText(rSub, rr.x + s(10.0f), rr.y + s(25.0f), fontPx(10), p.muted);
         sy += s(52.0f);
     }
 }
@@ -1723,16 +1723,16 @@ void GUIManager::drawHistoryMode(const ThemePalette& p, float areaX, float areaW
     float sy = contentTop + s(16.0f);
 
     drawText(MyString("SESSION HISTORY  (DOUBLY LINKED LIST + DUAL STACKS)"),
-             colX + s(18.0f), sy, sf(13), p.text, false, true);
+             colX + s(18.0f), sy, fontPx(13), p.text, false, true);
 
     MyString dsLine = MyString("Back Stack: ") + fmtInt(app.getHistoryCount())
         + MyString("   |   Forward Stack: ") + fmtInt(app.getForwardCount())
         + MyString("   |   HistoryLog DLL: ") + fmtInt(app.getHistoryLog().size()) + MyString(" saved records");
-    drawText(dsLine, colX + s(18.0f), sy + s(32.0f), sf(11), p.muted);
+    drawText(dsLine, colX + s(18.0f), sy + s(32.0f), fontPx(11), p.muted);
 
     float ax = colX + colW - s(16.0f);
     float bh = s(24.0f);
-    unsigned int bSz = sf(11);
+    unsigned int bSz = fontPx(11);
 
     MyString clrLbl("Clear Log");
     float clrW = measureTextWidth(clrLbl, bSz) + s(16.0f);
@@ -1768,15 +1768,15 @@ void GUIManager::drawHistoryMode(const ThemePalette& p, float areaX, float areaW
     if (cachedHistoryRecords.isEmpty()) {
         drawRoundedRect(colX, y, colW, s(68.0f), s(12.0f), p.surface, p.border, 1.0f);
         drawText(MyString("No recorded queries yet. Search any meeting or generate a Pre-Brief to log entries."),
-                 colX + s(18.0f), y + s(24.0f), sf(12), p.muted);
+                 colX + s(18.0f), y + s(24.0f), fontPx(12), p.muted);
         y += s(78.0f);
     } else {
         for (int i = 0; i < cachedHistoryRecords.size(); ++i) {
             const HistoryRecord& rec = cachedHistoryRecords[i];
-            MyString wQ = wrapTextManual(rec.query, uiFont, sf(12), colW - s(36.0f), true);
-            MyString wSnip = wrapTextManual(rec.topSnippet, uiFont, sf(11), colW - s(36.0f), false);
-            float rh = s(40.0f) + static_cast<float>(countLines(wQ)) * (static_cast<float>(sf(12)) * 1.35f)
-                       + static_cast<float>(countLines(wSnip)) * (static_cast<float>(sf(11)) * 1.32f) + s(12.0f);
+            MyString wQ = wrapTextManual(rec.query, uiFont, fontPx(12), colW - s(36.0f), true);
+            MyString wSnip = wrapTextManual(rec.topSnippet, uiFont, fontPx(11), colW - s(36.0f), false);
+            float rh = s(40.0f) + static_cast<float>(countLines(wQ)) * (static_cast<float>(fontPx(12)) * 1.35f)
+                       + static_cast<float>(countLines(wSnip)) * (static_cast<float>(fontPx(11)) * 1.32f) + s(12.0f);
 
             ClickRect rr(colX, y, colW, rh);
             histRowRects.pushBack(clipClickRect(rr, listTop, dockY - s(8.0f)));
@@ -1791,18 +1791,18 @@ void GUIManager::drawHistoryMode(const ThemePalette& p, float areaX, float areaW
                             hov ? p.coral : p.border, 1.0f);
 
             MyString mBadge = MyString("#") + fmtInt(rec.seqId) + MyString("  ") + rec.mode;
-            drawPill(mBadge, colX + s(14.0f), y + s(10.0f), s(20.0f), p.surfaceAlt, p.border, mCol, sf(10), s(8.0f));
+            drawPill(mBadge, colX + s(14.0f), y + s(10.0f), s(20.0f), p.surfaceAlt, p.border, mCol, fontPx(10), s(8.0f));
 
             MyString meta = rec.teamScope + MyString("  |  ") + fmtInt(rec.hitCount) + MyString(" hits  |  Top: ")
                 + rec.topMeeting + MyString("  |  ") + fmtDouble(rec.latencyMs, 1) + MyString(" ms");
-            drawText(meta, colX + s(124.0f), y + s(12.0f), sf(10), p.muted);
+            drawText(meta, colX + s(124.0f), y + s(12.0f), fontPx(10), p.muted);
             drawText(MyString("Replay ->"), colX + colW - s(70.0f), y + s(12.0f),
-                     sf(10), hov ? p.coral : p.blue, false, true);
+                     fontPx(10), hov ? p.coral : p.blue, false, true);
 
             float qy = y + s(36.0f);
-            drawText(wQ, colX + s(16.0f), qy, sf(12), p.text, false, true);
-            qy += static_cast<float>(countLines(wQ)) * (static_cast<float>(sf(12)) * 1.35f) + s(4.0f);
-            drawText(wSnip, colX + s(16.0f), qy, sf(11), p.muted);
+            drawText(wQ, colX + s(16.0f), qy, fontPx(12), p.text, false, true);
+            qy += static_cast<float>(countLines(wQ)) * (static_cast<float>(fontPx(12)) * 1.35f) + s(4.0f);
+            drawText(wSnip, colX + s(16.0f), qy, fontPx(11), p.muted);
             y += rh + s(8.0f);
         }
     }
@@ -1822,12 +1822,12 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
 
     drawRoundedRect(dX, dY, dW, dH, s(14.0f), p.drawerBg, p.border, 1.0f);
 
-    drawText(MyString("Evidence Canvas"), dX + s(16.0f), dY + s(12.0f), sf(13), p.text, false, true);
+    drawText(MyString("Evidence Canvas"), dX + s(16.0f), dY + s(12.0f), fontPx(13), p.text, false, true);
     MyString closeLbl("X");
     float clW = s(26.0f);
     drawerCloseRect = ClickRect(dX + dW - clW - s(12.0f), dY + s(10.0f), clW, s(24.0f));
     drawPill(closeLbl, drawerCloseRect.x, drawerCloseRect.y, drawerCloseRect.h,
-             p.surfaceAlt, p.border, p.muted, sf(10), s(9.0f));
+             p.surfaceAlt, p.border, p.muted, fontPx(10), s(9.0f));
 
     // Clean Drawer Tabs
     float tabY = dY + s(42.0f);
@@ -1840,7 +1840,7 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
         drawRoundedRect(tr.x, tr.y, tr.w, tr.h, s(8.0f),
                         act ? p.surfaceAlt : p.drawerBg,
                         act ? p.borderStrong : p.border, 1.0f);
-        drawText(MyString(dTabs[i]), tr.x + s(12.0f), tr.y + s(5.0f), sf(11),
+        drawText(MyString(dTabs[i]), tr.x + s(12.0f), tr.y + s(5.0f), fontPx(11),
                  act ? p.coral : p.muted, false, act);
     }
 
@@ -1857,13 +1857,13 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
         MyString mInfo = loadedRawMeetingId.isEmpty()
             ? MyString("No meeting loaded")
             : (loadedRawMeetingId + MyString("  (") + fmtInt(fullMeetingTurns.size()) + MyString(" turns)"));
-        drawText(mInfo, dX + s(16.0f), subY + s(3.0f), sf(11), p.coral, false, true);
+        drawText(mInfo, dX + s(16.0f), subY + s(3.0f), fontPx(11), p.coral, false, true);
 
         MyString jmpLbl("Jump to Match");
-        float jw = measureTextWidth(jmpLbl, sf(10)) + s(16.0f);
+        float jw = measureTextWidth(jmpLbl, fontPx(10)) + s(16.0f);
         drawerJumpMatchRect = ClickRect(dX + dW - jw - s(14.0f), subY, jw, s(22.0f));
         drawPill(jmpLbl, drawerJumpMatchRect.x, drawerJumpMatchRect.y, drawerJumpMatchRect.h,
-                 p.surfaceAlt, p.border, p.coral, sf(10), s(8.0f));
+                 p.surfaceAlt, p.border, p.coral, fontPx(10), s(8.0f));
 
         const DynamicArray<SearchResult>& results = app.getResults();
         float hx = dX + s(14.0f);
@@ -1871,7 +1871,7 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
             TurnNode* ht = results[i].turn;
             if (!ht) continue;
             MyString hLbl = MyString("#") + fmtInt(i + 1) + MyString(" ") + ht->meetingId;
-            float hw = measureTextWidth(hLbl, sf(9)) + s(14.0f);
+            float hw = measureTextWidth(hLbl, fontPx(9)) + s(14.0f);
             if (hx + hw > dX + dW - s(14.0f)) break;
             ClickRect hr(hx, subY + s(26.0f), hw, s(22.0f));
             drawerHitChipRects.pushBack(hr);
@@ -1880,7 +1880,7 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
                      act ? p.blueBg : p.surfaceAlt,
                      act ? p.blue : p.border,
                      act ? p.blue : p.muted,
-                     sf(9), s(7.0f));
+                     fontPx(9), s(7.0f));
             hx += hw + s(5.0f);
         }
 
@@ -1891,11 +1891,11 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
         float startY = y;
         if (fullMeetingTurns.isEmpty()) {
             drawText(MyString("Run a query or select a hit to read the raw transcript."),
-                     dX + s(16.0f), y + s(12.0f), sf(11), p.muted);
+                     dX + s(16.0f), y + s(12.0f), fontPx(11), p.muted);
             y += s(40.0f);
         } else {
             float textW = dW - s(40.0f);
-            unsigned int bSz = sf(12);
+            unsigned int bSz = fontPx(12);
             float bLH = static_cast<float>(bSz) * 1.38f;
             int selId = sel ? sel->turnId : -1;
 
@@ -1928,7 +1928,7 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
                     MyString hdr = fmtInt(t->turnId) + MyString("  ") + t->timestamp
                         + MyString("  ") + t->speaker + MyString(" [") + t->speakerRole + MyString("]");
                     if (isMatch) hdr.append("  <MATCH>");
-                    drawText(hdr, dX + s(18.0f), y + s(4.0f), sf(10),
+                    drawText(hdr, dX + s(18.0f), y + s(4.0f), fontPx(10),
                              isMatch ? p.coral : p.blue, true, isMatch);
                     drawText(wTxt, dX + s(18.0f), y + s(21.0f), bSz, p.text);
                 }
@@ -1939,10 +1939,10 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
         window.setView(prevView);
     } else {
         MyString runLbl("Run Live Benchmark Suite");
-        float rw = measureTextWidth(runLbl, sf(11)) + s(20.0f);
+        float rw = measureTextWidth(runLbl, fontPx(11)) + s(20.0f);
         drawerRunBenchRect = ClickRect(dX + s(14.0f), subY, rw, s(26.0f));
         drawPill(runLbl, drawerRunBenchRect.x, drawerRunBenchRect.y, drawerRunBenchRect.h,
-                 p.surfaceAlt, p.border, p.green, sf(11), s(10.0f));
+                 p.surfaceAlt, p.border, p.green, fontPx(11), s(10.0f));
 
         sf::View prevView = pushClippedViewport(window, winW, winH, dX, bodyTop, dW, bodyH);
 
@@ -1966,9 +1966,9 @@ void GUIManager::drawEvidenceDrawer(const ThemePalette& p, float mx, float my) {
             statsBlock.append(app.getLastBenchmarkReport());
         }
 
-        MyString wBench = wrapTextManual(statsBlock, monoFont, sf(11), dW - s(36.0f), false);
-        drawText(wBench, dX + s(16.0f), y, sf(11), p.text, true);
-        drawerContentH = static_cast<float>(countLines(wBench)) * (static_cast<float>(sf(11)) * 1.4f) + s(40.0f);
+        MyString wBench = wrapTextManual(statsBlock, monoFont, fontPx(11), dW - s(36.0f), false);
+        drawText(wBench, dX + s(16.0f), y, fontPx(11), p.text, true);
+        drawerContentH = static_cast<float>(countLines(wBench)) * (static_cast<float>(fontPx(11)) * 1.4f) + s(40.0f);
         window.setView(prevView);
     }
     (void)mx;
@@ -1988,7 +1988,7 @@ void GUIManager::drawBottomSearchDock(const ThemePalette& p, float areaX, float 
     MyString teamLbl = selectedTeamMode.equals("AUTO")
         ? MyString("Auto-Detect v")
         : (selectedTeamMode.equals("ALL") ? MyString("All Teams v") : (selectedTeamMode + MyString(" v")));
-    unsigned int dSz = sf(11);
+    unsigned int dSz = fontPx(11);
     float tdW = maxF(s(122.0f), measureTextWidth(teamLbl, dSz) + s(24.0f));
     teamDropRect = ClickRect(dockX + s(7.0f), dockY + s(7.0f), tdW, dockH - s(14.0f));
     drawRoundedRect(teamDropRect.x, teamDropRect.y, teamDropRect.w, teamDropRect.h, (dockH - s(14.0f)) * 0.5f,
@@ -2004,9 +2004,9 @@ void GUIManager::drawBottomSearchDock(const ThemePalette& p, float areaX, float 
     sendCirc.setFillColor(sendHov ? p.coral : (darkTheme ? sf::Color(225, 118, 98) : p.coral));
     sendCirc.setPosition({sendBtnRect.x, sendBtnRect.y});
     window.draw(sendCirc);
-    float goW = measureTextWidth(MyString(">"), sf(14), true, true);
+    float goW = measureTextWidth(MyString(">"), fontPx(14), true, true);
     drawText(MyString(">"), sendBtnRect.x + (btnD - goW) * 0.5f, sendBtnRect.y + s(7.0f),
-             sf(14), sf::Color::White, true, true);
+             fontPx(14), sf::Color::White, true, true);
 
     float clearSpace = inputBuffer.isEmpty() ? 0.0f : s(28.0f);
     float inX = teamDropRect.x + teamDropRect.w + s(12.0f);
@@ -2020,7 +2020,7 @@ void GUIManager::drawBottomSearchDock(const ThemePalette& p, float areaX, float 
         drawRoundedRect(dockClearRect.x, dockClearRect.y, cSz, cSz, cSz * 0.5f,
                         p.surfaceAlt, cHov ? p.coral : p.border, 1.0f);
         drawText(MyString("x"), dockClearRect.x + s(7.0f), dockClearRect.y + s(3.0f),
-                 sf(11), cHov ? p.coral : p.muted, true, true);
+                 fontPx(11), cHov ? p.coral : p.muted, true, true);
     } else {
         dockClearRect = ClickRect();
     }
@@ -2034,16 +2034,16 @@ void GUIManager::drawBottomSearchDock(const ThemePalette& p, float areaX, float 
             window.draw(caret);
         }
         drawText(MyString("Type your question here... (Enter to search, Tab for Trie)"),
-                 inX + s(10.0f), dockY + s(16.0f), sf(12), p.muted);
+                 inX + s(10.0f), dockY + s(16.0f), fontPx(12), p.muted);
     } else {
         MyString vis = inputBuffer;
         float maxTextW = maxF(60.0f, inW - clearSpace - s(16.0f));
-        while (vis.length() > 4 && measureTextWidth(vis, sf(12)) > maxTextW) {
+        while (vis.length() > 4 && measureTextWidth(vis, fontPx(12)) > maxTextW) {
             vis = vis.substr(1, vis.length() - 1);
         }
-        drawText(vis, inX + s(4.0f), dockY + s(16.0f), sf(12), p.text);
+        drawText(vis, inX + s(4.0f), dockY + s(16.0f), fontPx(12), p.text);
         if (searchFocused && caretOn) {
-            float cx = inX + s(4.0f) + measureTextWidth(vis, sf(12)) + s(2.0f);
+            float cx = inX + s(4.0f) + measureTextWidth(vis, fontPx(12)) + s(2.0f);
             sf::RectangleShape caret({s(2.0f), s(16.0f)});
             caret.setPosition({cx, dockY + s(16.0f)});
             caret.setFillColor(p.coral);
@@ -2071,7 +2071,7 @@ void GUIManager::drawPopovers(const ThemePalette& p, float areaX, float areaW, f
 
         drawRoundedRect(popX, popY, popW, popH, s(12.0f), p.surfaceAlt, p.borderStrong, 1.1f);
         drawText(MyString("O(1) TEAM HASH PARTITION OR CORPUS SCOPE:"),
-                 popX + s(12.0f), popY + s(9.0f), sf(10), p.blue, false, true);
+                 popX + s(12.0f), popY + s(9.0f), fontPx(10), p.blue, false, true);
 
         for (int i = 0; i < teamOptions.size(); ++i) {
             int col = i % cols;
@@ -2085,7 +2085,7 @@ void GUIManager::drawPopovers(const ThemePalette& p, float areaX, float areaW, f
             drawRoundedRect(bx, by, btnW, btnH, s(7.0f),
                             act ? p.coralBg : (hov ? p.surface : p.bg),
                             act ? p.coral : p.border, act ? 1.2f : 1.0f);
-            drawText(teamOptions[i], bx + s(10.0f), by + s(5.0f), sf(10),
+            drawText(teamOptions[i], bx + s(10.0f), by + s(5.0f), fontPx(10),
                      act ? p.coral : p.text, true, act);
         }
     }
@@ -2099,7 +2099,7 @@ void GUIManager::drawPopovers(const ThemePalette& p, float areaX, float areaW, f
 
         drawRoundedRect(popX, popY, popW, popH, s(10.0f), p.surfaceAlt, p.borderStrong, 1.1f);
         drawText(MyString("TRIE [Tab]: ") + autocompleteToken,
-                 popX + s(12.0f), popY + s(6.0f), sf(10), p.muted, false, true);
+                 popX + s(12.0f), popY + s(6.0f), fontPx(10), p.muted, false, true);
 
         for (int i = 0; i < suggestions.size(); ++i) {
             ClickRect sr(popX + s(6.0f), popY + s(24.0f) + static_cast<float>(i) * itemH,
@@ -2109,7 +2109,7 @@ void GUIManager::drawPopovers(const ThemePalette& p, float areaX, float areaW, f
             if (active) {
                 drawRoundedRect(sr.x, sr.y, sr.w, sr.h, s(6.0f), p.blueBg, p.blue, 1.0f);
             }
-            drawText(suggestions[i], sr.x + s(10.0f), sr.y + s(4.0f), sf(11),
+            drawText(suggestions[i], sr.x + s(10.0f), sr.y + s(4.0f), fontPx(11),
                      active ? p.blue : p.text, true, active);
         }
     }
@@ -2153,7 +2153,7 @@ void GUIManager::renderFrame() {
     drawPopovers(p, areaX, areaW, mx, my);
 
     if (toastTimer > 0.0f && !toastMessage.isEmpty()) {
-        unsigned int tSz = sf(11);
+        unsigned int tSz = fontPx(11);
         float tw = measureTextWidth(toastMessage, tSz) + s(26.0f);
         float tx = areaX + (areaW - tw) * 0.5f;
         float ty = getTopBarH() + s(12.0f);

@@ -183,7 +183,7 @@ private:
     void populateTeamOptions();
 
     float s(float val) const { return val * uiScale; }
-    unsigned int sf(unsigned int baseSz) const {
+    unsigned int fontPx(unsigned int baseSz) const {
         unsigned int v = static_cast<unsigned int>(static_cast<float>(baseSz) * uiScale + 0.5f);
         if (v < 9u) v = 9u;
         return v;
