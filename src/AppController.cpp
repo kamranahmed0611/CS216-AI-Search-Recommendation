@@ -255,9 +255,24 @@ void AppController::recordHistory(const MyString& mode, const MyString& query,
     rec.quarantineLast = quarantineTS3012d;
     rec.hitCount = hitCount;
     rec.topMeeting = topMeeting.isEmpty() ? MyString("-") : topMeeting;
-    MyString snip = topSnippet;
-    if (snip.length() > 110) snip = snip.substr(0, 107) + "...";
-    rec.topSnippet = snip;
+    MyString snip;
+    bool prevSp = false;
+    for (int i = 0; i < topSnippet.length() && snip.length() < 110; ++i) {
+        char c = topSnippet[i];
+        if (c == '\r' || c == '\n' || c == '\t' || c == ' ') {
+            if (!prevSp && !snip.isEmpty()) {
+                snip.pushBack(' ');
+                prevSp = true;
+            }
+        } else {
+            snip.pushBack(c);
+            prevSp = false;
+        }
+    }
+    if (topSnippet.length() > 110 && snip.length() >= 107) {
+        snip = snip.substr(0, 107) + "...";
+    }
+    rec.topSnippet = snip.trim();
     rec.usedGemini = usedGem;
     rec.latencyMs = latMs;
     historyLog.appendRecord(rec);

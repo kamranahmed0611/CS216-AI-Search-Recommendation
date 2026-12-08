@@ -407,11 +407,19 @@ public:
     }
 
     int find(const char* needle, bool caseInsensitive = false) const {
-        return mySubstrFind(c_str(), needle, caseInsensitive);
+        if (!data || !needle || len == 0) return -1;
+        return mySubstrFind(data, needle, caseInsensitive);
+    }
+
+    int findFrom(const char* needle, int startPos, bool caseInsensitive = false) const {
+        if (!data || !needle || startPos < 0 || startPos >= len) return -1;
+        int rel = mySubstrFind(data + startPos, needle, caseInsensitive);
+        return (rel >= 0) ? (startPos + rel) : -1;
     }
 
     bool containsIgnoreCase(const char* needle) const {
-        return mySubstrFind(c_str(), needle, true) >= 0;
+        if (!data || !needle || len == 0) return false;
+        return mySubstrFind(data, needle, true) >= 0;
     }
 
     char operator[](int index) const {

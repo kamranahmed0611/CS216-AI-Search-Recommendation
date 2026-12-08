@@ -346,11 +346,31 @@ public:
         DynamicArray<const InvertedIndex::Entry*> stemEntries(queryTerms.size());
         DynamicArray<const InvertedIndex::Entry*> altExactEntries(queryTerms.size());
         DynamicArray<const InvertedIndex::Entry*> altStemEntries(queryTerms.size());
+        DynamicArray<MyString> queryAlts(queryTerms.size());
         DynamicArray<DynamicArray<TurnNode*>> filteredPerTerm(queryTerms.size());
+
+        bool fastTeamPass = outDiag.usedTeamPartition && targetMeetings.isEmpty();
+        bool fastTeamSkipQuar = fastTeamPass &&
+            (!quarantineTS3012d || !teamFilter.equalsIgnoreCase("TS3012"));
 
         auto collectFiltered = [&](const InvertedIndex::Entry* e, DynamicArray<TurnNode*>& dest) {
             dest.clear();
             if (!e) return;
+            if (fastTeamSkipQuar) {
+                for (int p = 0; p < e->postings.size(); ++p) {
+                    dest.pushBack(e->postings[p].turn);
+                }
+                return;
+            }
+            if (fastTeamPass) {
+                for (int p = 0; p < e->postings.size(); ++p) {
+                    TurnNode* t = e->postings[p].turn;
+                    if (!t->meetingId.equalsIgnoreCase("TS3012d")) {
+                        dest.pushBack(t);
+                    }
+                }
+                return;
+            }
             for (int p = 0; p < e->postings.size(); ++p) {
                 TurnNode* t = e->postings[p].turn;
                 if (passesFilter(t, teamFilter, targetMeetings, quarantineTS3012d)) {
@@ -366,6 +386,7 @@ public:
                 (!stem.equals(queryTerms[i])) ? activeIndex->lookup(stem) : nullptr;
 
             MyString alt = usUkVariant(queryTerms[i]);
+            queryAlts.pushBack(alt);
             const InvertedIndex::Entry* altExact = !alt.isEmpty() ? activeIndex->lookup(alt) : nullptr;
             MyString altStem = !alt.isEmpty() ? myStemToken(alt) : MyString("");
             const InvertedIndex::Entry* altStemmed =
@@ -548,8 +569,7 @@ public:
                 tokenizeWords(turn->text, turnTokens);
                 auto tokEqTerm = [&](const MyString& tok, int qIdx) -> bool {
                     if (tok.equals(queryTerms[qIdx])) return true;
-                    MyString alt = usUkVariant(queryTerms[qIdx]);
-                    return !alt.isEmpty() && tok.equals(alt);
+                    return !queryAlts[qIdx].isEmpty() && tok.equals(queryAlts[qIdx]);
                 };
                 for (int q = 0; q + 1 < queryTerms.size(); ++q) {
                     bool pairMatched = false;

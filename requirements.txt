@@ -1,27 +1,21 @@
-# CS-216 Data Structures — Project #2 Requirements & Build Guide
-# Project Title: AI-Powered Intelligent Search and Recommendation System
-# Domain: NLP and Information Retrieval (Zero-STL C++17 + SFML 3.0.2 GUI)
+# CS-216 Data Structures - Project #2: Build Requirements
+# AI-Powered Intelligent Search and Recommendation System (C++17 + SFML 3.0.2)
 
-[Compiler & Toolchain]
-- OS: Windows 10 / 11 (x64)
-- Compiler: MSYS2 UCRT64 GCC (g++ >= 13.0, tested on g++ 16.1.0)
-- C++ Standard: C++17 (-std=c++17 -O2)
+Compiler & Environment
+- OS: Windows 10 / 11 (64-bit)
+- Compiler: MSYS2 UCRT64 g++ (C++17, tested with g++ 16.1.0)
 - Build Script: build.bat
 
-[External GUI Library]
-- SFML 3.0.2 (mingw-w64-ucrt-x86_64-sfml 3.0.2-3)
-  Install via MSYS2 UCRT64 shell:
-    pacman -S --noconfirm mingw-w64-ucrt-x86_64-sfml
+GUI Dependency
+- SFML 3.0.2 (mingw-w64-ucrt-x86_64-sfml)
+  Install in MSYS2 UCRT64 shell:
+    pacman -S --noconfirm mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sfml
 
-[Native Windows System Libraries (Zero STL, Pre-installed on Windows SDK / MinGW)]
-- -lsfml-graphics -lsfml-window -lsfml-system   (SFML 3.0.2 Dark Studio GUI)
-- -lsapi -lole32 -luuid                         (Windows SAPI Text-to-Speech via <sapi.h>)
-- -lwinhttp                                     (Optional Gemini API HTTPS client via <winhttp.h>)
+Linked Libraries
+- -lsfml-graphics -lsfml-window -lsfml-system   (SFML 3.0.2 GUI)
+- -lsapi -lole32 -luuid                         (Windows SAPI text-to-speech)
+- -lwinhttp                                     (Optional Gemini API HTTPS client)
 
-[Forbidden STL Headers (Zero Used in /modules or /src)]
-- None of <vector>, <list>, <forward_list>, <deque>, <array>, <stack>, <queue>,
-  <set>, <unordered_set>, <map>, <unordered_map>, <algorithm>, <numeric>,
-  <regex>, <filesystem>, <sstream>, or <string> are used anywhere in the project.
-
-[Optional Runtime Configuration]
-- .env (root directory): GEMINI_API_KEY and GEMINI_MODEL (optional; defaults to offline C++ BM25 synthesis if omitted or offline)
+Optional Configuration
+- Copy .env.example to .env and add GEMINI_API_KEY to enable online synthesis.
+- Without .env, the system runs completely offline using the C++ BM25 engine.

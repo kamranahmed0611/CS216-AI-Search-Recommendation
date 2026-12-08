@@ -144,10 +144,8 @@ bool GeminiClient::extractGeminiText(const MyString& json, MyString& outText) {
 
     // Scan through all "text" fields inside "parts" and concatenate non-thought parts
     while (cursor < len) {
-        int rel = mySubstrFind(json.c_str() + cursor, "\"text\"", false);
-        if (rel < 0) break;
-
-        int keyPos = cursor + rel;
+        int keyPos = json.findFrom("\"text\"", cursor, false);
+        if (keyPos < 0) break;
         // Stop if we entered citationMetadata or subsequent blocks outside content.parts
         int lookBack = (keyPos - 64 > partsPos) ? (keyPos - 64) : partsPos;
         MyString windowBefore = json.substr(lookBack, keyPos - lookBack);

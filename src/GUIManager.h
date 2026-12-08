@@ -7,15 +7,14 @@
 #include "AppController.h"
 
 // ============================================================================
-// GUIManager.h — Full-Featured CS-216 Project #2 SFML 3.0.2 Studio UI
-// Modes:
-//   0 = Search (Bento Hero + Detailed Trace + Synthesized Answer + Raw Ranked Cards)
-//   1 = Pre-Brief (Dedicated Any-Team Pre-Meeting Briefing Panel quarantining last meeting)
-//   2 = Graph Explorer (Spacious 2-Ring BFS + Dijkstra WeightedGraph Canvas)
-//   3 = History Panel (Live DoublyLinkedList + Back/Forward Stack Inspector & Replay)
-// Plus: Global Screen & Dot-Grid Zoom (0.85x..1.25x), Smooth Animated Gemini
-//       Switch, Full-Meeting Raw Evidence Canvas Drawer, and SAPI Voice TTS.
-// Strictly Zero-STL.
+// GUIManager.h — SFML 3.0.2 GUI Controller for CS-216 Project #2
+// Views:
+//   0 = Search (Home starter cards, retrieval trace, answer, ranked hits)
+//   1 = Pre-Brief (Per-team pre-meeting brief excluding the team's final meeting)
+//   2 = Graph Explorer (2-ring BFS + Dijkstra WeightedGraph view)
+//   3 = History Panel (DoublyLinkedList + Back/Forward Stack log & replay)
+// Also handles global UI/grid zoom, Gemini toggle, Evidence Canvas drawer,
+// and Windows SAPI TTS playback. No STL containers used.
 // ============================================================================
 
 struct ClickRect {

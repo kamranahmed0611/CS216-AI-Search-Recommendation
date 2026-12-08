@@ -772,7 +772,7 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     const CorpusStats& st = app.getStats();
     const DynamicArray<PresetQuery>& presets = app.getPresets();
 
-    // Centered ~740px editorial column for balanced Bento starter layout
+    // Centered 740px column for home layout and starter query cards
     float contentW = minF(s(740.0f), areaW - s(64.0f));
     float cx = areaX + (areaW - contentW) * 0.5f;
     float y = getTopBarH() + s(46.0f);
@@ -804,7 +804,7 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     drawText(p3, cx + (contentW - w3) * 0.5f, y, hSz, p.coral, false, true);
     y += s(48.0f);
 
-    // 3. Calm 1-line Subtitle
+    // 3. Corpus summary line
     MyString sub = fmtInt(app.getTeams().size()) + MyString(" Teams  |  ")
         + fmtInt(st.totalTurns) + MyString(" Spoken Turns  |  O(1) Team Hash + BM25 + WeightedGraph");
     unsigned int subSz = sf(12);
@@ -813,7 +813,7 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     y += s(40.0f);
 
     // 4. Section header + quick global scale preset pills (synced with uiScale)
-    drawText(MyString("INTERACTIVE BENTO STARTERS"), cx, y + s(4.0f), sf(11), p.muted, false, true);
+    drawText(MyString("SAMPLE QUERIES"), cx, y + s(4.0f), sf(11), p.muted, false, true);
 
     float zx = cx + contentW;
     const float zScales[3] = { 1.25f, 1.15f, 1.00f };
@@ -836,7 +836,7 @@ void GUIManager::drawHeroBento(const ThemePalette& p, float areaX, float areaW, 
     drawText(MyString("Zoom:"), zx - s(38.0f), y + s(4.0f), zSz, p.muted);
     y += s(34.0f);
 
-    // 5. Calm 2x2 Bento Starter Cards (concise, breathable, crisp)
+    // 5. 2x2 starter query cards
     float gap = s(12.0f);
     float cardW = (contentW - gap) * 0.5f;
     float cardH = s(96.0f);
@@ -901,7 +901,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     float subBarH = s(36.0f);
     float subBarY = topBar + s(6.0f);
 
-    // Centered ~780px editorial reading column for trace, answer, and evidence cards
+    // Centered 780px column for trace, answer, and evidence cards
     float colW = minF(s(780.0f), areaW - s(48.0f));
     float colX = areaX + (areaW - colW) * 0.5f;
 
@@ -974,7 +974,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
     drawText(wrappedQuery, colX + colW - qW + s(16.0f), y + s(11.0f), qSz, p.text);
     y += qH + s(16.0f);
 
-    // 3. Unified Elite Agent Card (Trace + Answer + Citations + Actions all inside ONE calm card!)
+    // 3. Main Answer Card (retrieval trace, answer text, citations, actions)
     double totalPipelineMs = app.getLastTrieMs() + app.getLastSearchMs() + app.getLastGraphMs();
     MyString modeTag = diag.usedSubstringFallback
         ? MyString("SUBSTR")
@@ -1124,7 +1124,7 @@ void GUIManager::drawSearchConversation(const ThemePalette& p, float areaX, floa
 
     y += cardH + s(18.0f);
 
-    // 4. Calm Verbatim Ranked Evidence List (defaults to clean Top 6, 1-click expand all)
+    // 4. Ranked verbatim transcript hits (shows Top 6 by default, expandable)
     int visibleLimit = showAllRawResults ? results.size() : minF(6, results.size());
     MyString rawHeader = MyString("GROUNDED VERBATIM HITS (") + fmtInt(visibleLimit)
         + MyString(" of ") + fmtInt(results.size()) + MyString(")");
@@ -1413,7 +1413,7 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
         }
     }
 
-    // 1. Calm Main Graph Canvas Card
+    // 1. Main Graph Canvas Card
     drawRoundedRect(canvasX, canvasY, canvasW, totalH, s(14.0f), p.surface, p.border, 1.0f);
 
     float headerH = s(56.0f);
@@ -1633,7 +1633,7 @@ void GUIManager::drawGraphExplorerMode(const ThemePalette& p, float areaX, float
                  tipX + s(12.0f), tipY + s(48.0f), sf(9), p.muted);
     }
 
-    // 2. Calm Right Sidebar Inspector
+    // 2. Right Sidebar Inspector
     drawRoundedRect(sideX, canvasY, sideW, totalH, s(14.0f), p.surface, p.border, 1.0f);
     float sy = canvasY + s(16.0f);
 
@@ -1717,7 +1717,7 @@ void GUIManager::drawHistoryMode(const ThemePalette& p, float areaX, float areaW
     float colW = minF(s(800.0f), areaW - s(48.0f));
     float colX = areaX + (areaW - colW) * 0.5f;
 
-    // 1. Calm Single DS Summary Strip
+    // 1. History DS Summary Strip
     float stripH = s(76.0f);
     drawRoundedRect(colX, contentTop + s(4.0f), colW, stripH, s(14.0f), p.surface, p.border, 1.0f);
     float sy = contentTop + s(16.0f);

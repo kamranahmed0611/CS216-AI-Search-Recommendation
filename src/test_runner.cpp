@@ -281,7 +281,7 @@ void testFullCorpusPipeline() {
     check(unknownRoleCount == 0 && sawEs2012Pm && sawEs2012Ui && sawEs2004PmB && sawTs3012UiB,
           "All 35 teams have verified speaker roles (ES2012/ES2004/TS3012 exact, 0 generic labels)");
 
-    // Verify exact Meeting-ID filtering + US/UK spelling alignment on the user's ES2012a query
+    // Test exact Meeting-ID filtering and US/UK spelling alignment on ES2012a
     app.executeSearch(
         MyString("**ES2012a** **):** During the whiteboard animal intro exercise in Meeting *a*, what unconventional \"favorite animal\" did Speaker A choose, and how did Speaker D complete Speaker A's sentence regarding why they picked it?"),
         MyString("AUTO"), true, false);

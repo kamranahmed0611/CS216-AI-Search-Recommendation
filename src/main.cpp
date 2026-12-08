@@ -7,8 +7,8 @@
 // ----------------------------------------------------------------------------
 // 1. Initializes AppController: parses stopwords, roles, presets, and all 138
 //    AMI meeting transcripts (~48,148 turns) into manual C++ data structures.
-// 2. Launches the DPI-aware SFML 3.0.2 GUI on the Search Hero view (or runs
-//    headless --screenshot capture across all 5 studio modes for verification).
+// 2. Launches the DPI-aware SFML 3.0.2 GUI (or runs headless --screenshot
+//    capture across all 5 views for documentation captures).
 // ============================================================================
 
 int main(int argc, char* argv[]) {
