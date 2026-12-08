@@ -30,6 +30,9 @@ temp/
 # 4. IDE Workspace & OS Metadata
 .vscode/
 .idea/
+.clangd
+compile_commands.json
+.cache/
 *.swp
 *.swo
 *~
