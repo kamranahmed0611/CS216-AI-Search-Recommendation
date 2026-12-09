@@ -9,8 +9,8 @@
 // TranscriptParser.cpp — Character-Level Corpus & Configuration Loader
 // ----------------------------------------------------------------------------
 // Parses data/stopwords.txt, data/team_roles.txt, data/test_queries.txt, and
-// all 138 AMI transcripts (HH:MM:SS Speaker X) into interconnected manual
-// linear and non-linear data structures with zero STL usage.
+// the denoised 27 AMI transcripts (HH:MM:SS Speaker X) into interconnected
+// manual linear and non-linear data structures with zero STL usage.
 // ============================================================================
 
 namespace {
@@ -196,7 +196,7 @@ bool TranscriptParser::ingestCorpus(const MyString& manifestPath,
     std::ifstream manifest(manifestPath.c_str());
     if (!manifest.is_open()) return false;
 
-    DynamicArray<MyString> filenames(150);
+    DynamicArray<MyString> filenames(32);
     MyString line;
     while (SysUtil::readStreamLine(manifest, line)) {
         MyString f = line.trim();
@@ -207,7 +207,7 @@ bool TranscriptParser::ingestCorpus(const MyString& manifestPath,
     if (filenames.isEmpty()) return false;
 
     DynamicArray<TeamRoleEntry> roleTable(canonicalRoles);
-    outTurnLookup.reserve(50000);
+    outTurnLookup.reserve(12000);
     DynamicArray<MyString> tokens(64);
 
     for (int fIdx = 0; fIdx < filenames.size(); ++fIdx) {
@@ -218,7 +218,6 @@ bool TranscriptParser::ingestCorpus(const MyString& manifestPath,
         if (!outTeams.contains(teamId)) {
             outTeams.pushBack(teamId);
         }
-        outTeamTable.registerMeetingStage(teamId, stage);
         int meetingIdx = outGraph.addMeeting(meetingId, teamId, stage);
 
         MyString fullPath(transcriptsDir);

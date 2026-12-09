@@ -11,14 +11,14 @@
 // ============================================================================
 // Graph.h — Weighted Semantic Meeting Graph (Non-Linear DS)
 // ----------------------------------------------------------------------------
-// Role in Project: Models all 138 AMI meetings as graph vertices linked by
+// Role in Project: Models AMI meetings as graph vertices linked by
 //   top-K normalized TF-IDF cosine similarity edges + intra-team session edges.
 // Algorithms:
 //   - buildSemanticEdges(): Computes document-weighted IDF dot products ->
 //       normalizes cosine similarity -> extracts Top-K neighbors via MaxHeap.
 //   - bfsRecommend(): Level-order Queue<int> exploration across 1 & 2 hops.
 //   - dijkstraPath(): Shortest semantic cost trail (`100 / (sim + 1)`) via
-//       MinHeap<DijkstraNode>, respecting meeting-level quarantine rules.
+//       MinHeap<DijkstraNode>.
 // ============================================================================
 
 struct GraphEdge {
@@ -92,12 +92,8 @@ private:
     DynamicArray<MeetingNode> nodes;
     int totalEdges;
 
-    static bool isQuarantined(const MyString& meetingId, bool quarantineTS3012d) {
-        return quarantineTS3012d && meetingId.equalsIgnoreCase("TS3012d");
-    }
-
 public:
-    WeightedGraph() : nodes(150), totalEdges(0) {}
+    WeightedGraph() : nodes(32), totalEdges(0) {}
 
     void clear() {
         nodes.clear();
@@ -309,7 +305,7 @@ public:
     }
 
     // BFS Recommendation using manual Queue<int>
-    void bfsRecommend(int startIdx, int maxRecs, bool quarantineTS3012d,
+    void bfsRecommend(int startIdx, int maxRecs,
                       DynamicArray<GraphRec>& outRecs) const {
         outRecs.clear();
         int n = nodes.size();
@@ -341,7 +337,6 @@ public:
             for (int i = 0; i < edges.size(); ++i) {
                 int nxt = edges[i].targetIdx;
                 if (nxt < 0 || nxt >= n) continue;
-                if (isQuarantined(nodes[nxt].meetingId, quarantineTS3012d)) continue;
 
                 if (!visited[nxt]) {
                     visited[nxt] = true;
@@ -378,15 +373,11 @@ public:
     }
 
     // Dijkstra shortest semantic path using manual MinHeap<DijkstraNode>
-    double dijkstraPath(int startIdx, int targetIdx, bool quarantineTS3012d,
+    double dijkstraPath(int startIdx, int targetIdx,
                         DynamicArray<int>& outPath) const {
         outPath.clear();
         int n = nodes.size();
         if (startIdx < 0 || startIdx >= n || targetIdx < 0 || targetIdx >= n) return -1.0;
-        if (isQuarantined(nodes[startIdx].meetingId, quarantineTS3012d) ||
-            isQuarantined(nodes[targetIdx].meetingId, quarantineTS3012d)) {
-            return -1.0;
-        }
 
         const double INF = 1e18;
         double* dist = new double[n];
@@ -413,7 +404,7 @@ public:
             const DynamicArray<GraphEdge>& edges = nodes[u].adj;
             for (int i = 0; i < edges.size(); ++i) {
                 int v = edges[i].targetIdx;
-                if (isQuarantined(nodes[v].meetingId, quarantineTS3012d)) continue;
+                if (v < 0 || v >= n) continue;
                 double nd = dist[u] + edges[i].distance;
                 if (nd < dist[v]) {
                     dist[v] = nd;

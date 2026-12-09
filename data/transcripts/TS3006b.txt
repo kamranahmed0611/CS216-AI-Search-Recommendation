@@ -6,9 +6,6 @@ Times: turn start time from the start of the recording (HH:MM:SS)
 Source: AMI Meeting Corpus, CC BY 4.0
 
 
-00:00:21 Speaker C
-.
-
 00:00:22 Speaker B
 Hello. 'Kay.
 
@@ -19,7 +16,7 @@ You all saw the newsflash? Or you got the same message?
 It's
 
 00:00:34 Speaker D
-Yeah I I just saw it one minute ago. When I uh
+Yeah I just saw it one minute ago. When I
 
 00:00:36 Speaker A
 Yeah sorry.
@@ -27,14 +24,11 @@ Yeah sorry.
 00:00:36 Speaker C
 I don't know. I didn't see it yet I think.
 
-00:00:39 Speaker D
-Yeah.
-
 00:00:39 Speaker B
 Newsflash? D did I miss something?
 
 00:00:40 Speaker A
-Yeah. Yeah I received an email so I thought I I can't mail you so I thought I'd just drop it in the folder, but
+Yeah. Yeah I received an email so I thought I can't mail you so I thought I'd just drop it in the folder, but
 
 00:00:43 Speaker D
 Yeah pretty much.
@@ -42,47 +36,23 @@ Yeah pretty much.
 00:00:48 Speaker C
 Hey what's wrong with my computer?
 
-00:00:50 Speaker B
-Okay.
-
 00:00:51 Speaker A
 Is it unlocked?
 
-00:00:54 Speaker D
-Mm.
-
 00:00:54 Speaker B
 No.
-
-00:00:54 Speaker C
-.
 
 00:01:02 Speaker D
 Yeah that's my presentation.
 
 00:01:04 Speaker A
-Woah. I uh kind of opened it.
+Woah. I kind of opened it.
 
 00:01:05 Speaker C
-Huh?
-
-00:01:05 Speaker B
-Mm.
-
-00:01:07 Speaker D
-Mm? Oh right.
-
-00:01:08 Speaker C
-What the
-
-00:01:08 Speaker A
-Uh
+Huh? What the
 
 00:01:09 Speaker B
-I think you have to uh change your desktop uh
-
-00:01:10 Speaker A
-Okay.
+I think you have to change your desktop
 
 00:01:13 Speaker B
 size.
@@ -100,10 +70,10 @@ Not really. Sorry.
 Well
 
 00:01:18 Speaker B
-computer is uh not functioning?
+computer is not functioning?
 
 00:01:18 Speaker A
-No no no. Yes yes yes.
+No. Yes.
 
 00:01:23 Speaker D
 Alright.
@@ -111,11 +81,8 @@ Alright.
 00:01:24 Speaker C
 Okay. Where do I find this? I'm not so g display huh?
 
-00:01:25 Speaker A
-Okay.
-
 00:01:28 Speaker B
-Uh display. And then uh settings?
+display. And then settings?
 
 00:01:33 Speaker C
 Appearance?
@@ -124,7 +91,7 @@ Appearance?
 Huh.
 
 00:01:38 Speaker B
-Mm I'm not sure I.
+I'm not sure I.
 
 00:01:40 Speaker D
 You read the newsflash?
@@ -136,19 +103,13 @@ No.
 'Kay. Can we get started or is there some pressing issue?
 
 00:01:43 Speaker C
-No what was it about?
-
-00:01:44 Speaker D
-Hmm.
-
-00:01:46 Speaker C
-Yeah my computer is not functioning properly.
+No what was it about? Yeah my computer is not functioning properly.
 
 00:01:48 Speaker A
 Oh no pressing. Did you plug in the power cable when you come back?
 
 00:01:54 Speaker C
-Yeah yeah. No but my screen is reduced in size.
+Yeah. No but my screen is reduced in size.
 
 00:01:58 Speaker A
 Yeah. That's difficult. Yeah.
@@ -159,20 +120,8 @@ What?
 00:02:02 Speaker C
 Yeah. Feedback.
 
-00:02:07 Speaker D
-Hmm.
-
-00:02:09 Speaker B
-Okay.
-
-00:02:11 Speaker C
-Okay.
-
 00:02:14 Speaker D
 alt delete.
-
-00:02:16 Speaker A
-Yeah.
 
 00:02:17 Speaker B
 Format.
@@ -181,16 +130,13 @@ Format.
 Format save.
 
 00:02:20 Speaker D
-. So it doesn't draw the attention away.
+So it doesn't draw the attention away.
 
 00:02:27 Speaker C
 This is dreadful.
 
-00:02:27 Speaker A
-Yeah.
-
 00:02:30 Speaker B
-I made uh uh my own map.
+I made my own map.
 
 00:02:33 Speaker C
 No not this, but the task. Yeah. No that's okay. No I just flapped it, closed it, took it here and then this happened.
@@ -202,40 +148,25 @@ Oh yeah sure. You have Playstation also?
 It's a Yeah.
 
 00:02:53 Speaker C
-Ah. Uh where was it? In settings? Okay. Alright. Thank you. Do you guys like your tasks?
+where was it? In settings? Okay. Alright. Thank you. Do you guys like your tasks?
 
 00:03:08 Speaker A
 Huh.
-
-00:03:11 Speaker B
-Yeah.
-
-00:03:12 Speaker D
-Yeah.
 
 00:03:13 Speaker C
 I spent a lot of time thinking about what I was gonna do and then a couple of minutes before this I get my function you know the information that I need. So frustrating. So
 
 00:03:16 Speaker B
-Yeah wa wa you actually Yeah.
-
-00:03:22 Speaker D
-Yeah.
+Yeah wa you actually Yeah.
 
 00:03:23 Speaker B
-But it it's not clear what you have to to to type uh type in your presentation.
+But it it's not clear what you have to type in your presentation.
 
 00:03:25 Speaker D
-Yeah. I I had a whole idea and then just was typing it and then oh. I have to do that so switch.
+Yeah. I had a whole idea and then just was typing it and then oh. I have to do that so switch.
 
 00:03:28 Speaker C
-Yeah Yeah exactly. This presentation is mainly based on my own ideas 'cause I hadn't time to intergrate tha the information yet so
-
-00:03:38 Speaker D
-Mm.
-
-00:03:38 Speaker B
-Yeah.
+Yeah exactly. This presentation is mainly based on my own ideas 'cause I hadn't time to intergrate tha the information yet so
 
 00:03:40 Speaker C
 Really annoying.
@@ -247,7 +178,7 @@ Okay. So there we are again.
 By your humble P_M_.
 
 00:03:45 Speaker A
-Yeah. Okay this is the agenda. Um we have three presentations, I heard.
+Yeah. Okay this is the agenda. we have three presentations, I heard.
 
 00:03:54 Speaker B
 Really.
@@ -256,16 +187,10 @@ Really.
 Yeah really. So who wants to start?
 
 00:03:58 Speaker D
-Yeah that's fine.
-
-00:04:00 Speaker C
-Yeah.
-
-00:04:01 Speaker D
-We have to start it right away?
+Yeah that's fine. We have to start it right away?
 
 00:04:03 Speaker A
-Yeah. Uh this is you?
+Yeah. this is you?
 
 00:04:04 Speaker D
 Functional? Yeah functional requirements.
@@ -274,16 +199,13 @@ Functional? Yeah functional requirements.
 'Kay.
 
 00:04:08 Speaker D
-Alright. I'm gonna talk about functional requirements. Um Well uh some research has be done uh has been done. Uh observing of one hundred uh subjects in the usability lab using a remote control. Uh and they also filled in a questionnaire. The findings were um, well you can see them for yourself. They disliked the look-and-feel of current remotes controls. Users think they're ugly. Um they do not match the the operating behaviour of the users. So they they d they don't match what they want to have on it. Um they are often lost somewhere in the room. Um it takes too much time to learn how to use a new remote control. And they're bad for R_S_I_. I don't know uh how a user can reach that but okay. Um there is also uh was also some research on uh the most relevant and and and irrelevant uh f functions. Uh most irrelevant and less used were audio settings, mono, stereo, uh pitch, bass. Um screen settings for brightness and colour and stuff like that. Um but they are used. I mean the
+Alright. I'm gonna talk about functional requirements. Well some research has be done has been done. observing of one hundred subjects in the usability lab using a remote control. and they also filled in a questionnaire. The findings were, well you can see them for yourself. They disliked the look-and-feel of current remotes controls. Users think they're ugly. they do not match the operating behaviour of the users. So they d they don't match what they want to have on it. they are often lost somewhere in the room. it takes too much time to learn how to use a new remote control. And they're bad for R_S_I_. I don't know how a user can reach that but okay. there is also was also some research on the most relevant and irrelevant f functions. most irrelevant and less used were audio settings, mono, stereo, pitch, bass. screen settings for brightness and colour and stuff like that. but they are used. I mean the
 
 00:05:02 Speaker C
 Ts So they do need to be in the
 
 00:05:26 Speaker D
-Yeah they do need to be on the on the remote control. I mean if you can't control the the sound settings I mean if you dislike a very uh loud bass or something, you you need to change that. So um yeah we have to. We c we c
-
-00:05:27 Speaker A
-Yeah.
+Yeah they do need to be on the on the remote control. I mean if you can't control the sound settings I mean if you dislike a very loud bass or something, you need to change that. So yeah we have to. We c we c
 
 00:05:29 Speaker C
 Alright.
@@ -295,7 +217,7 @@ often.
 By the way my T_V_ doesn't have an equ equaliser but okay.
 
 00:05:41 Speaker D
-Yeah I mean w we can't my my T_V_ has, but we we can leave them uh away. Uh most relevant, uh most used functions, uh they speak for themselves I guess. Uh power button, uh channel, volume selection. Uh teletext but we can skip that because I saw the newsflash, and teletext is so outdated that it it's i should not be used uh any more in the future. So forget this one. Uh channel settings, so for programming uh your channels in in the right order.
+Yeah I mean w we can't my T_V_ has, but we can leave them away. most relevant, most used functions, they speak for themselves I guess. power button, channel, volume selection. teletext but we can skip that because I saw the newsflash, and teletext is so outdated that it it's i should not be used any more in the future. So forget this one. channel settings, so for programming your channels in the right order.
 
 00:05:42 Speaker A
 Next generation does.
@@ -306,20 +228,14 @@ No. Alright.
 00:06:04 Speaker A
 N not used anymore.
 
-00:06:08 Speaker B
-Okay.
-
-00:06:13 Speaker A
-Yeah.
-
 00:06:13 Speaker C
 By the way where did you guys get that newsflash from? I didn't get anything.
 
 00:06:15 Speaker B
-Yeah. I was wondering uh
+Yeah. I was wondering
 
 00:06:16 Speaker D
-Yeah, on on the project uh
+Yeah, on the project
 
 00:06:17 Speaker A
 Yeah. Not by mail. I receiv the mail but you don't. So
@@ -328,7 +244,7 @@ Yeah. Not by mail. I receiv the mail but you don't. So
 No so it's a text file n in the project folder. So teletext can be skipped.
 
 00:06:22 Speaker B
-But you you've got more information than uh.
+But you you've got more information than.
 
 00:06:26 Speaker A
 That's in the presentation, so
@@ -337,16 +253,13 @@ That's in the presentation, so
 Alright.
 
 00:06:29 Speaker D
-Um there was some research on new features in a remote control. Uh about an L_C_D_ screen uh and speech recognition. Well we got an update for the for the audience. Or the the the targeted group. So it's above forty I guess.
+there was some research on new features in a remote control. about an L_C_D_ screen and speech recognition. Well we got an update for the for the audience. Or the targeted group. So it's above forty I guess.
 
 00:06:46 Speaker A
-Uh below I believe. Yeah below forty.
+below I believe. Yeah below forty.
 
 00:06:47 Speaker D
 The new product? Or below because that's pretty relevant.
-
-00:06:51 Speaker A
-Mm-hmm.
 
 00:06:53 Speaker D
 I thought I read a
@@ -355,40 +268,34 @@ I thought I read a
 Our current customers are in the age group forty plus. And the new product should reach new markets, which is the customers below forty.
 
 00:06:57 Speaker D
-Yeah? Below? Okay well that's that's in the newsfla okay that's a good to know. Um because you see see a clear distinction between the age groups, concerning the features. I mean uh above forty people are not so interested uh not so interested in a screen or speech recognition. Uh but below that age they uh they pretty much are. So I think we can build that in. Um
+Yeah? Below? Okay well that's that's in the newsfla okay that's a good to know. because you see a clear distinction between the age groups, concerning the features. I mean above forty people are not so interested not so interested in a screen or speech recognition. but below that age they pretty much are. So I think we can build that in.
 
 00:07:03 Speaker B
-But where did you get uh that information?
+But where did you get that information?
 
 00:07:04 Speaker A
 That's in a newsflash.
 
-00:07:06 Speaker B
-Okay. Yeah.
-
 00:07:30 Speaker D
-Yeah well we can skip this part as well, because I thought I read above forty so we could skip the features, but we just have to build them in because uh they find it very interesting. Um well we have to keep all the classic functions but make the buttons as user-friendly as possible. Um and and also there's so not only the design of the bus uh buttons but o how you can push them, and stuff like that. So the physical uh aspect of it. Um And I think and certainly for for the for the lower age groups, uh nice design, which uh does not make the remote control in your room. It's it's actually a part of your interior, of of your design in your room. So it's the people can say, well what's that, well that's my remote control, so it's d it has to look nice and feel nice, and and have all the functions that uh
-
-00:08:09 Speaker B
-Yeah.
+Yeah well we can skip this part as well, because I thought I read above forty so we could skip the features, but we just have to build them in because they find it very interesting. well we have to keep all the classic functions but make the buttons as user-friendly as possible. and also there's so not only the design of the bus buttons but o how you can push them, and stuff like that. So the physical aspect of it. And I think and certainly for the for the lower age groups, nice design, which does not make the remote control in your room. It's it's actually a part of your interior, of your design in your room. So it's the people can say, well what's that, well that's my remote control, so it's d it has to look nice and feel nice, and have all the functions that
 
 00:08:18 Speaker A
 Yeah. But it also needs to have corporate identity.
 
 00:08:25 Speaker D
-Yeah so the the logo has to be uh present yeah, and the colours as well.
+Yeah so the logo has to be present yeah, and the colours as well.
 
 00:08:27 Speaker A
 Present and the colours. So we can't change much of that.
 
 00:08:31 Speaker C
-Do we have uh yeah.
+Do we have yeah.
 
 00:08:32 Speaker D
-Yeah so but I I don't think that's that's a problem because the thing has to have a colour anyway, and most of the times there is a brand present on it. So I think that's not gonna gonna affect it very uh very much. Well that are the the consequences uh on a marketing uh part.
+Yeah so but I don't think that's that's a problem because the thing has to have a colour anyway, and most of the times there is a brand present on it. So I think that's not gonna affect it very much. Well that are the consequences on a marketing part.
 
 00:08:35 Speaker A
-Mm-hmm. Mm-hmm. Yeah. Yeah. Okay.
+Yeah. Yeah. Okay.
 
 00:08:50 Speaker C
 Alright.
@@ -397,19 +304,7 @@ Alright.
 Yes.
 
 00:08:51 Speaker A
-'Kay.
-
-00:08:51 Speaker B
-Okay.
-
-00:08:53 Speaker A
-It's open already so you can use to
-
-00:08:55 Speaker D
-.
-
-00:08:59 Speaker B
-Mm.
+'Kay. It's open already so you can use to
 
 00:08:59 Speaker A
 find yours.
@@ -427,7 +322,7 @@ F_ five. Okay.
 Go Jurgen. You pressed alt F_ four?
 
 00:09:09 Speaker B
-Oh. What is this? Oh no. How do I uh No no no. I pressed the mouse button.
+Oh. What is this? Oh no. How do I No. I pressed the mouse button.
 
 00:09:21 Speaker A
 Oh great.
@@ -436,28 +331,19 @@ Oh great.
 It's th that's the self-destruct button.
 
 00:09:24 Speaker A
-Yeah. Uh maybe you can do it from your computer so talk us through it.
+Yeah. maybe you can do it from your computer so talk us through it.
 
 00:09:24 Speaker B
-Yeah. Okay. Okay. Um if you all go stand around uh
+Yeah. Okay. Okay. if you all go stand around
 
 00:09:27 Speaker D
 Yeah. Just yeah.
-
-00:09:30 Speaker A
-Yeah.
-
-00:09:31 Speaker D
-Sure.
 
 00:09:31 Speaker B
 Computer
 
 00:09:32 Speaker C
 Alright.
-
-00:09:33 Speaker B
-Um
 
 00:09:34 Speaker A
 That's nice.
@@ -472,124 +358,67 @@ F_ five. Yeah.
 Yeah. Alright.
 
 00:09:39 Speaker B
-Okay. I uh had uh two examples. Um this one is the the yeah the advanced one with a lot of options and functions and buttons. This the easy one I think we have to to combine them. And uh yeah merge the best functions of all examples.
-
-00:09:43 Speaker A
-Mm-hmm. Mm-hmm.
-
-00:09:50 Speaker D
-Yeah. Yeah.
-
-00:09:53 Speaker A
-Mm-hmm.
-
-00:09:54 Speaker C
-Mm-hmm.
-
-00:09:56 Speaker A
-Yeah.
+Okay. I had two examples. this one is the yeah the advanced one with a lot of options and functions and buttons. This the easy one I think we have to combine them. And yeah merge the best functions of all examples.
 
 00:09:58 Speaker B
-Um but yeah the the age is uh under forty? So we
+but yeah the age is under forty? So we
 
 00:10:02 Speaker A
-The mm yeah.
+The yeah.
 
 00:10:02 Speaker D
-Yeah and and and marketing research stated that that that kind of users are not afraid of of a lot of functions. So not not too much but yeah.
+Yeah and marketing research stated that kind of users are not afraid of a lot of functions. So not too much but yeah.
 
 00:10:08 Speaker B
-Okay so so we have the option for more functions. Um yeah.
+Okay so we have the option for more functions. yeah.
 
 00:10:14 Speaker C
-And we do have to integrate the screen and the the speech alright.
+And we do have to integrate the screen and the speech alright.
 
 00:10:17 Speaker D
 And the speech recognition yeah.
 
-00:10:19 Speaker B
-Yeah.
-
-00:10:19 Speaker A
-Yeah.
-
 00:10:21 Speaker B
-Uh yeah this this one we can remove for kids. It's just only for adults so uh we can uh use some advanced options. But
+yeah this one we can remove for kids. It's just only for adults so we can use some advanced options. But
 
 00:10:28 Speaker D
 Yeah from age of sixteen so yeah.
 
 00:10:29 Speaker B
-Yeah but I prefer we we uh use the the basic options uh yeah. We have to to make them very easy so for just uh zapping around the channels you can just push one button. But if you want to to use your your video recorder or something else, you should use use an uh an advanced option.
-
-00:10:35 Speaker D
-Mm.
-
-00:10:36 Speaker C
-Mm-hmm.
-
-00:10:39 Speaker A
-Mm-hmm.
+Yeah but I prefer we use the basic options yeah. We have to make them very easy so for just zapping around the channels you can just push one button. But if you want to use your video recorder or something else, you should use an advanced option.
 
 00:10:46 Speaker D
-Yeah but uh the the newsflash also stated that it should control only one device, only your television. So w
+Yeah but the newsflash also stated that it should control only one device, only your television. So w
 
 00:10:50 Speaker B
-Okay one device. Okay. I didn't see. Okay and I also uh yeah. W yeah. We have to make it fashionable. Like you uh said uh before.
+Okay one device. Okay. I didn't see. Okay and I also yeah. W yeah. We have to make it fashionable. Like you said before.
 
 00:10:52 Speaker A
 Yeah. So n it's very easy. Now yeah it's okay.
 
 00:10:54 Speaker D
-So there are not extra options in this case, but uh
-
-00:10:56 Speaker A
-Okay.
-
-00:11:00 Speaker D
-Yeah.
-
-00:11:00 Speaker A
-Yeah.
+So there are not extra options in this case, but
 
 00:11:03 Speaker B
-Uh yeah the basic functions. Um yeah only use a extra function if they are really needed.
+yeah the basic functions. yeah only use a extra function if they are really needed.
 
 00:11:08 Speaker A
 Yeah so maybe you can hide them or something.
 
-00:11:08 Speaker D
-Yeah.
-
-00:11:10 Speaker B
-Yeah.
-
 00:11:10 Speaker D
-Yeah well what what we can do with the screen is is all the the configuration options, you can put that in the screen. And the and the yeah screen menu to to to uh to do that, and then the basic function just on the device itself. So it looks very simple and all the advanced features are hidden in the screen, uh with a clear menu.
+Yeah well what we can do with the screen is all the configuration options, you can put that in the screen. And the and the yeah screen menu to do that, and then the basic function just on the device itself. So it looks very simple and all the advanced features are hidden in the screen, with a clear menu.
 
 00:11:16 Speaker A
 Yeah you make a screen menu or something.
 
-00:11:18 Speaker C
-Yeah.
-
-00:11:20 Speaker B
-Yeah.
-
-00:11:24 Speaker A
-Mm-hmm.
-
-00:11:27 Speaker B
-Yeah.
-
 00:11:27 Speaker A
-Yeah and the other oth other uh functionality is the screen. What does the screen do?
+Yeah and the other oth other functionality is the screen. What does the screen do?
 
 00:11:35 Speaker B
-Did I uh did I break it?
+Did I did I break it?
 
 00:11:35 Speaker D
-Uh. What are wh
+What are wh
 
 00:11:35 Speaker C
 Alright.
@@ -604,13 +433,13 @@ What.
 So what does the screen do? They said they needed it but what does it do? What do they want with the screen?
 
 00:11:46 Speaker B
-For for the advanced functions I think.
+For the advanced functions I think.
 
 00:11:48 Speaker D
-Yeah well it yeah it didn't it didn't say what they want to do with the screen. Well I, my guess is it's it's pretty handy for advanced uh advanced functions.
+Yeah well it yeah it didn't it didn't say what they want to do with the screen. Well I, my guess is it's it's pretty handy for advanced functions.
 
 00:11:48 Speaker A
-Yeah that's what we make it up. So but what did the marketing No. Yeah okay it's handy. With no predefined uh
+Yeah that's what we make it up. So but what did the marketing No. Yeah okay it's handy. With no predefined
 
 00:11:58 Speaker B
 Like searching for channels and
@@ -619,55 +448,40 @@ Like searching for channels and
 Yeah searching for channels, programming them.
 
 00:12:00 Speaker C
-Ah look. We have your uh oh never mind.
-
-00:12:01 Speaker B
-Yeah.
+look. We have your oh never mind.
 
 00:12:03 Speaker A
 We're back online.
 
 00:12:03 Speaker B
-Okay. That's uh I'm al I'm almost finished so
-
-00:12:08 Speaker A
-Okay.
+Okay. That's I'm al I'm almost finished so
 
 00:12:08 Speaker B
-Um the we have to to to watch out for the i if we make it f very fashionable, it it the functional functionality will go down. So we have to make uh a compromise between functionality and fashional fashionable yeah content and form. Now that that was uh was the end. Yes.
+the we have to watch out for the i if we make it f very fashionable, it the functional functionality will go down. So we have to make a compromise between functionality and fashional fashionable yeah content and form. Now that was the end. Yes.
 
 00:12:21 Speaker A
-Mm-hmm. Content and form.
-
-00:12:23 Speaker D
-Yeah.
-
-00:12:24 Speaker C
-.
+Content and form.
 
 00:12:25 Speaker A
 Yeah. That was the end. Okay.
 
-00:12:28 Speaker D
-Yeah.
-
 00:12:28 Speaker C
-Okay. Well my presentation is a bit uh sucky.
+Okay. Well my presentation is a bit sucky.
 
 00:12:35 Speaker D
 Well you can improvise right?
 
 00:12:35 Speaker A
-Uh which one is it? Technical functions?
+which one is it? Technical functions?
 
 00:12:36 Speaker C
-Yeah a little bit. Uh no.
+Yeah a little bit. no.
 
 00:12:38 Speaker A
 This one?
 
 00:12:41 Speaker C
-No no.
+No.
 
 00:12:45 Speaker A
 Functional requirements?
@@ -679,7 +493,7 @@ Yeah I think that would be it then.
 No.
 
 00:12:49 Speaker D
-So we we can go for
+So we can go for
 
 00:12:50 Speaker C
 I have no idea.
@@ -697,43 +511,28 @@ it's not really English.
 I know.
 
 00:12:59 Speaker A
-Uh kick off. Oh working design I got it.
-
-00:13:03 Speaker C
-Yeah.
+kick off. Oh working design I got it.
 
 00:13:04 Speaker D
-So we can go for the look-and-feel of the the left example, and then a screen on top of it.
+So we can go for the look-and-feel of the left example, and then a screen on top of it.
 
 00:13:12 Speaker A
 Here you go.
 
 00:13:13 Speaker C
-Alright how do I uh skip pages?
+Alright how do I skip pages?
 
 00:13:15 Speaker A
-Just uh press uh yeah. Yeah.
+Just press yeah. Yeah.
 
 00:13:17 Speaker C
-The keys yeah? Alright. Um yeah well I was working on this before I got my information. So I was just working off the top of my head and using my colin common knowledge about uh remote controls.
-
-00:13:18 Speaker D
-Yeah.
-
-00:13:27 Speaker A
-Mm-hmm.
+The keys yeah? Alright. yeah well I was working on this before I got my information. So I was just working off the top of my head and using my colin common knowledge about remote controls.
 
 00:13:33 Speaker C
-And well the info on the website which came too late. Um so I didn't really know what kind of functions we had to put into it yet. So uh uh this is basically an overview of what we discussed in our last uh meeting. Those were my uh starting points.
-
-00:13:35 Speaker A
-Mm-hmm. Mm-hmm. Mm-hmm.
+And well the info on the website which came too late. so I didn't really know what kind of functions we had to put into it yet. So this is basically an overview of what we discussed in our last meeting. Those were my starting points.
 
 00:13:53 Speaker C
-Uh I was working on a s yeah on a schedule, and I was supposed to do it like this. But um yeah then uh the information came and it was kind of exact with all the steps in the remote control that I had to follow, so I was trying to organise them for myself. And then make the the design, a the actual design, but I never came around to do that. So I'm not really sure what I'm supposed to say about it.
-
-00:14:11 Speaker A
-Mm.
+I was working on a s yeah on a schedule, and I was supposed to do it like this. But yeah then the information came and it was kind of exact with all the steps in the remote control that I had to follow, so I was trying to organise them for myself. And then make the design, a the actual design, but I never came around to do that. So I'm not really sure what I'm supposed to say about it.
 
 00:14:16 Speaker D
 Design? Yeah.
@@ -741,164 +540,113 @@ Design? Yeah.
 00:14:17 Speaker A
 Design yeah.
 
-00:14:22 Speaker D
-Okay.
-
 00:14:26 Speaker C
-I mean everything speaks for itself I guess. Mean you press a button um the it tru goes, it sends a signal to a chip, which uh translates it into infrared signal of certin spatial frequencies. And uh or temporal fr frequencies actually. And then uh through a uh transformer, it the signal gets boosted and then sent to the to the receiver on the T_V_ and the T_V_ will translate it into a function. Um
-
-00:14:30 Speaker A
-Mm-hmm.
+I mean everything speaks for itself I guess. Mean you press a button the it tru goes, it sends a signal to a chip, which translates it into infrared signal of certin spatial frequencies. And or temporal fr frequencies actually. And then through a transformer, it the signal gets boosted and then sent to the to the receiver on the T_V_ and the T_V_ will translate it into a function.
 
 00:14:40 Speaker D
 Yeah frequency. Yeah.
 
 00:14:40 Speaker A
-Mm-hmm. Yeah decoder.
+Yeah decoder.
 
 00:15:03 Speaker C
-Yeah well this was actually all I got around to do. I mean I dunno if I'm too slow for this stuff, but uh
+Yeah well this was actually all I got around to do. I mean I dunno if I'm too slow for this stuff, but
 
 00:15:05 Speaker A
 Blank. Yeah okay.
-
-00:15:06 Speaker B
-Yeah.
-
-00:15:07 Speaker D
-Yeah.
 
 00:15:10 Speaker A
 Work harder.
 
 00:15:12 Speaker B
-Okay shou should we make a list of the of all the functions we want uh
+Okay shou should we make a list of the of all the functions we want
 
 00:15:13 Speaker C
 Yeah. Whatever.
 
-00:15:15 Speaker A
-Yeah.
-
 00:15:16 Speaker D
-Yeah we want to incorporate in uh into it.
-
-00:15:17 Speaker A
-Uh
-
-00:15:18 Speaker B
-Yeah.
+Yeah we want to incorporate in into it.
 
 00:15:21 Speaker A
-'Kay. Um for those that didn't see yet um the basic new requirements of the management were no teletext, only for T_V_. Uh it should be designed for a use g uh group below forty, but I don't think it's w wrong if we can uh target the current customer group as well.
-
-00:15:43 Speaker D
-Mm.
+'Kay. for those that didn't see yet the basic new requirements of the management were no teletext, only for T_V_. it should be designed for a use g group below forty, but I don't think it's w wrong if we can target the current customer group as well.
 
 00:15:44 Speaker A
-And uh the corporate identity should be clear in the design of the remote control. And we have to decide on the functions, and on the, let's see what was it, uh the target group. We have to make be clear what that is.
+And the corporate identity should be clear in the design of the remote control. And we have to decide on the functions, and on the, let's see what was it, the target group. We have to make be clear what that is.
 
 00:16:04 Speaker D
-group of users, or because it says below forty I mean. I guess that's that's the tar yeah uh or male and female
+group of users, or because it says below forty I mean. I guess that's that's the tar yeah or male and female
 
 00:16:05 Speaker A
 Yeah users. Yeah so I think it's easy but
 
 00:16:11 Speaker B
-But uh it's it's also for children or just uh
+But it's it's also for children or just
 
 00:16:14 Speaker D
-Uh six the marketing research started on s on the age of sixteen. Sixteen to twenty five, twenty five to thirty five, thirty five to forty five, something like that. So um
+six the marketing research started on s on the age of sixteen. Sixteen to twenty five, twenty five to thirty five, thirty five to forty five, something like that. So
 
 00:16:14 Speaker A
 Yeah it's below forty so we can decide where to
 
-00:16:17 Speaker B
-Okay. Okay.
-
 00:16:22 Speaker A
-Okay. So below forty is okay. But we need an lower level which to s uh focus. So is it from sixteen to forty? Is it from twenty to forty? Is it from thirty? Yeah? 'Kay.
+Okay. So below forty is okay. But we need an lower level which to s focus. So is it from sixteen to forty? Is it from twenty to forty? Is it from thirty? Yeah? 'Kay.
 
 00:16:33 Speaker D
-How do you mean? Uh sixteen to forty. Well I I guess people of sixteen are are quite used to technology. So they they adapt to it pretty soon I guess.
+How do you mean? sixteen to forty. Well I guess people of sixteen are quite used to technology. So they adapt to it pretty soon I guess.
 
 00:16:39 Speaker B
-Yeah. We we have to
-
-00:16:45 Speaker A
-Yeah.
+Yeah. We have to
 
 00:16:47 Speaker B
-And if we have a larger public we have uh yeah more options to to uh sell our product.
-
-00:16:51 Speaker D
-Yeah.
+And if we have a larger public we have yeah more options to sell our product.
 
 00:16:53 Speaker C
-Yeah so what we might wanna do is uh yeah cust I have customised the screen functions, if you know what I mean. The uh younger users are more acquainted with these kind of machines so they can use more advanced functions. But maybe elderly people don't understand it so well, so they need a simpler remote. And yeah that you can choose what the design displays, or wha whatever.
+Yeah so what we might wanna do is yeah cust I have customised the screen functions, if you know what I mean. The younger users are more acquainted with these kind of machines so they can use more advanced functions. But maybe elderly people don't understand it so well, so they need a simpler remote. And yeah that you can choose what the design displays, or wha whatever.
 
 00:17:00 Speaker A
-Mm-hmm. Design. Mm.
+Design.
 
 00:17:19 Speaker B
-Yeah that's that's why uh I wanted to to make yeah two uh different uh yeah groups of functions. The the simple functions for for the the whole public, and the the advanced options for the younger people yeah who are more yeah experienced with uh
-
-00:17:29 Speaker C
-Yeah.
+Yeah that's that's why I wanted to make yeah two different yeah groups of functions. The simple functions for the whole public, and the advanced options for the younger people yeah who are more yeah experienced with
 
 00:17:32 Speaker A
-Mm-hmm. And maybe y
+And maybe y
 
 00:17:34 Speaker C
 Experienced yeah.
 
 00:17:34 Speaker D
-But uh all incorporated in the screen or or just on the remote itself?
+But all incorporated in the screen or just on the remote itself?
 
 00:17:38 Speaker B
-Na I w I should uh put uh the the yeah the extra advanced options on the onto the onscreen display.
+Na I w I should put the yeah the extra advanced options on the onto the onscreen display.
 
 00:17:45 Speaker D
-Yeah like like you have a visual of the of the brightness with with a kind of sliding bar and a bus and and stuff like that for sound and and vis and and visuals?
-
-00:17:46 Speaker A
-Yeah.
-
-00:17:49 Speaker B
-Yeah.
+Yeah like you have a visual of the of the brightness with a kind of sliding bar and a bus and stuff like that for sound and vis and visuals?
 
 00:17:49 Speaker A
-Yeah. Yeah. So is you should have a menu for all the the functions you don't use regular and which are
+Yeah. Yeah. So is you should have a menu for all the functions you don't use regular and which are
 
 00:17:57 Speaker D
-Uh you can make a if you make a drawing. Uh
-
-00:17:59 Speaker B
-Yeah.
+you can make a if you make a drawing.
 
 00:18:01 Speaker A
 Yeah. Aye yeah.
 
-00:18:05 Speaker D
-Uh.
-
 00:18:06 Speaker A
-Shall I uh
+Shall I
 
 00:18:09 Speaker D
-Uh black's okay. And draw it very big. Oh. Yeah.
+black's okay. And draw it very big. Oh. Yeah.
 
 00:18:17 Speaker A
 Yeah. It's okay. no, it doesn't have line control, so
-
-00:18:22 Speaker D
-Yeah.
 
 00:18:25 Speaker A
 Yeah we get the
 
 00:18:26 Speaker D
-Yeah well, this is basically uh it's alright the remote? Um well usually the power button is on top I guess.
+Yeah well, this is basically it's alright the remote? well usually the power button is on top I guess.
 
 00:18:30 Speaker C
 The remote?
@@ -910,88 +658,52 @@ The remote, yeah? Basic. Is on top. Which should be easy, easily reached with th
 Yeah so it should fit right in into your hand.
 
 00:18:42 Speaker B
-Yeah. L left top or right uh top?
+Yeah. L left top or right top?
 
 00:18:46 Speaker A
 T I s should said right. Because yeah.
 
 00:18:46 Speaker D
-Right. Right. I most people are right-handed so maybe left-handed special addition, but okay. If you put it like like here. Or something. I dunno.
+Right. Right. I most people are right-handed so maybe left-handed special addition, but okay. If you put it like here. Or something. I dunno.
 
 00:18:47 Speaker C
-Right top.
-
-00:18:47 Speaker B
-Yeah, right.
-
-00:18:49 Speaker C
-Yeah definitely.
-
-00:18:49 Speaker B
-Okay.
+Right top. Yeah definitely.
 
 00:18:59 Speaker D
-Um then you could put a screen, like on a mobile phone, also on top I guess.
-
-00:19:05 Speaker A
-Mm-hmm.
+then you could put a screen, like on a mobile phone, also on top I guess.
 
 00:19:05 Speaker B
-Yeah but if you are using the the normal functions, the the basic functions, you normally press them on the u yeah.
+Yeah but if you are using the normal functions, the basic functions, you normally press them on the u yeah.
 
 00:19:10 Speaker A
-Do the also with the thumb. So it should be a little bit longer so that you can put your uh thumb, also reach the middle. Or you should screen at the bottom and then you can see it very clearly.
+Do the also with the thumb. So it should be a little bit longer so that you can put your thumb, also reach the middle. Or you should screen at the bottom and then you can see it very clearly.
 
 00:19:23 Speaker D
 Okay so y yeah you have you have it in your hand, and the screen is below, and the buttons are in the middle. Okay for example if you put the screen here, it's more about the functions now than the than the layout.
 
 00:19:25 Speaker A
-You you need to be able to hold it so
-
-00:19:27 Speaker B
-Yeah.
+You need to be able to hold it so
 
 00:19:29 Speaker A
 Yeah. Yeah okay that's true. Layout. That's for the
 
 00:19:36 Speaker D
-Doesn't work too well. It's uh it's bent.
+Doesn't work too well. It's it's bent.
 
 00:19:39 Speaker A
 I can't help it.
 
-00:19:41 Speaker D
-.
-
 00:19:41 Speaker B
 You broke it.
-
-00:19:43 Speaker A
-Yeah.
-
-00:19:46 Speaker D
-Yeah.
-
-00:19:47 Speaker C
-.
 
 00:19:48 Speaker A
 Man.
 
-00:19:48 Speaker D
-Right.
-
-00:19:51 Speaker A
-Yeah okay.
-
 00:19:52 Speaker D
-Okay you get it. Uh for example if y if you put all the Right.
+Okay you get it. for example if y if you put all the Right.
 
 00:20:04 Speaker A
 You want the normal piece of paper? And you have a pen?
-
-00:20:07 Speaker D
-Yeah.
 
 00:20:08 Speaker C
 And might be easier huh?
@@ -999,26 +711,20 @@ And might be easier huh?
 00:20:09 Speaker D
 Maybe this. kind of works.
 
-00:20:13 Speaker A
-Yeah?
-
 00:20:14 Speaker D
-Like if you have like uh ten buttons for for all the for all the channels, um and here one for for
+Like if you have like ten buttons for all the for all the channels, and here one for
 
 00:20:19 Speaker A
-Mm-hmm. Uh. And the for flipping up and down.
+And the for flipping up and down.
 
 00:20:24 Speaker B
-Yeah yeah. And volume control.
+Yeah. And volume control.
 
 00:20:26 Speaker D
-Yeah that that usually uh like here, here, here, here. So you have up and down for the for the channels, and left and right for the volume uh
+Yeah that usually like here, here, here, here. So you have up and down for the for the channels, and left and right for the volume
 
 00:20:29 Speaker C
 Yeah I
-
-00:20:33 Speaker B
-Yeah.
 
 00:20:33 Speaker A
 Yeah. And left to right. And those can also be used for the menu.
@@ -1026,86 +732,56 @@ Yeah. And left to right. And those can also be used for the menu.
 00:20:41 Speaker C
 Yeah exactly. I thought but this is really your department, that we need just the functional display and four cursors.
 
-00:20:43 Speaker D
-Yeah.
-
-00:20:45 Speaker A
-Yeah.
-
-00:20:47 Speaker D
-Yeah.
-
 00:20:48 Speaker A
 Yeah okay but this is function so if you can use them for multiple things
 
 00:20:49 Speaker D
-And you you have most of the time you have one button in the middle. It says menu, and then if you press it you the screen gets activated and then you can use these buttons to scroll up and down and left and right to go into functon and then just mo most of the time this menu button is also like okay, to to confirm a a kind of action. So you scroll into it, okay. You select a function like v like uh bass.
+And you have most of the time you have one button in the middle. It says menu, and then if you press it you the screen gets activated and then you can use these buttons to scroll up and down and left and right to go into functon and then just mo most of the time this menu button is also like okay, to confirm a kind of action. So you scroll into it, okay. You select a function like v like bass.
 
 00:20:50 Speaker C
 And Yeah okay.
 
 00:20:54 Speaker A
-For the menu. Yeah. Mm-hmm.
-
-00:21:00 Speaker C
-Yeah.
-
-00:21:05 Speaker A
-Yeah. Yeah.
+For the menu. Yeah.
 
 00:21:17 Speaker D
-You just adjust it with these two buttons. Then okay to confirm, and then uh on on each on each screen there's there should be an option to go back to a to a upper level. And then finally say okay, exit. Or or one button to exit it.
-
-00:21:19 Speaker A
-Yeah.
-
-00:21:30 Speaker C
-Mm-hmm.
-
-00:21:33 Speaker B
-Yeah.
+You just adjust it with these two buttons. Then okay to confirm, and then on each on each screen there's there should be an option to go back to a to a upper level. And then finally say okay, exit. Or one button to exit it.
 
 00:21:34 Speaker D
-Uh in one time I dunno, that's not really my department. That's more your uh your department to to uh to
+in one time I dunno, that's not really my department. That's more your department to
 
 00:21:38 Speaker B
-And do we need a a logo on our uh remote control, or
+And do we need a logo on our remote control, or
 
 00:21:43 Speaker D
-Yeah. But it should be if the screen is here then the logo should be like on on top, yeah. I mean it's uh
-
-00:21:44 Speaker A
-Yeah.
+Yeah. But it should be if the screen is here then the logo should be like on top, yeah. I mean it's
 
 00:21:48 Speaker B
-On the left uh top yeah. Okay.
+On the left top yeah. Okay.
 
 00:21:51 Speaker A
 Yeah but that depends on where you put the screen. But it's essential that there is a screen.
 
 00:21:54 Speaker D
-Yeah. Yeah I mean the position of the screen is also more essential than I mean we we look where we have space left and then put the logo over there. But um
+Yeah. Yeah I mean the position of the screen is also more essential than I mean we look where we have space left and then put the logo over there. But
 
 00:22:03 Speaker A
-Yeah. And for the speech uh recognition part, if we want to incorporate that, we need a microphone.
+Yeah. And for the speech recognition part, if we want to incorporate that, we need a microphone.
 
 00:22:10 Speaker D
 Yeah so it should be I mean if you have it in your hand here, should be on top somewhere, maybe. I mean i
 
 00:22:15 Speaker A
-Yeah. This would be uh
+Yeah. This would be
 
 00:22:17 Speaker C
 Why did we wanna put the display in the bottom?
 
 00:22:19 Speaker A
-No that's not s sure so uh we need a display.
+No that's not s sure so we need a display.
 
 00:22:21 Speaker D
 That's not sure but it's
-
-00:22:21 Speaker C
-Okay.
 
 00:22:22 Speaker B
 Yeah may maybe because you're
@@ -1114,16 +790,13 @@ Yeah may maybe because you're
 Because yeah if you use the functions your hand will block the display.
 
 00:22:28 Speaker B
-Yeah okay but only for the basic functi if you're going to use the advanced option, you're going to press the the menu button and then yeah.
+Yeah okay but only for the basic functi if you're going to use the advanced option, you're going to press the menu button and then yeah.
 
 00:22:36 Speaker D
-Yeah I mean a screen on top looks more lo logical to me. Also because people use m mobile phones and they also have the screen on top. So you you just have to reach a little bit for the power button. I mean if you grab it. But most most of the times if a if if a T_V_'s on standby people just press a channel to put it on. So we put this on top, and then make the corporate logo
+Yeah I mean a screen on top looks more lo logical to me. Also because people use m mobile phones and they also have the screen on top. So you just have to reach a little bit for the power button. I mean if you grab it. But most of the times if a if a T_V_'s on standby people just press a channel to put it on. So we put this on top, and then make the corporate logo
 
 00:22:39 Speaker C
 Normal for logical t
-
-00:22:40 Speaker B
-Yeah.
 
 00:22:40 Speaker A
 Yeah. Yeah they're used to it.
@@ -1138,13 +811,7 @@ Yeah. On once it's on it's on. You don't need the power button.
 Yeah, okay. Okay we put it on top. Yeah.
 
 00:23:05 Speaker D
-like over here. R_R_. And j and the microphone, I mean it can be very small. If you look at your mobile phones are some stripes, little little holes.
-
-00:23:11 Speaker C
-Yeah.
-
-00:23:15 Speaker A
-Mm-hmm.
+like over here. R_R_. And j and the microphone, I mean it can be very small. If you look at your mobile phones are some stripes, little holes.
 
 00:23:15 Speaker C
 Maybe on the top or even on the side.
@@ -1158,9 +825,6 @@ Yeah but then it's possible that you cover it with your hand so
 00:23:22 Speaker C
 True.
 
-00:23:23 Speaker B
-Yeah.
-
 00:23:23 Speaker D
 Yeah okay. So on the on the top is better.
 
@@ -1168,13 +832,7 @@ Yeah okay. So on the on the top is better.
 I think that top is the best option.
 
 00:23:25 Speaker C
-But if you uh if you hold the ma the remote like this, if you put it on the top on the side I dunno. Should be able to work. Never mind.
-
-00:23:31 Speaker A
-Yeah okay.
-
-00:23:33 Speaker D
-Yeah..
+But if you if you hold the ma the remote like this, if you put it on the top on the side I dunno. Should be able to work. Never mind.
 
 00:23:34 Speaker A
 Depends on the sensitivity of the microphone, but I think that's okay.
@@ -1183,7 +841,7 @@ Depends on the sensitivity of the microphone, but I think that's okay.
 Can we leave this up to you?
 
 00:23:37 Speaker D
-Yeah it doesn't matter that much. So but um the screen is on top? Which functions did we have left? I mean this is basically numbers, volume, uh channel up and down. Screen is over there.
+Yeah it doesn't matter that much. So but the screen is on top? Which functions did we have left? I mean this is basically numbers, volume, channel up and down. Screen is over there.
 
 00:23:48 Speaker A
 Volume. Up. Channel up and down, and the control of the advanced options.
@@ -1191,20 +849,14 @@ Volume. Up. Channel up and down, and the control of the advanced options.
 00:23:55 Speaker B
 Yeah. If we
 
-00:23:55 Speaker D
-Yeah.
-
 00:23:56 Speaker A
 So maybe it, we should decide what advanced options we want to put in the L_C_D_ screen.
 
 00:24:00 Speaker D
-Yeah. That's uh that's a good one.
+Yeah. That's that's a good one.
 
 00:24:02 Speaker C
-Yeah so we we needed to integrate the sound and uh and image options right? Like uh bass uh so we need kind of an equaliser. If you
-
-00:24:09 Speaker D
-Yeah.
+Yeah so we needed to integrate the sound and image options right? Like bass so we need kind of an equaliser. If you
 
 00:24:09 Speaker A
 Yeah so sounds?
@@ -1224,38 +876,23 @@ Yeah treble, middl middle, bass or something.
 00:24:25 Speaker A
 They're not used often so
 
-00:24:27 Speaker B
-Yeah.
-
 00:24:27 Speaker D
-Yeah. It's uh pretty hard to write. Mm. Okay but you have sound?
+Yeah. It's pretty hard to write. Okay but you have sound?
 
 00:24:31 Speaker C
-Ah as
+as
 
 00:24:32 Speaker A
-Yeah just
-
-00:24:32 Speaker C
-.
-
-00:24:34 Speaker A
-Yeah sounds.
+Yeah just Yeah sounds.
 
 00:24:35 Speaker D
-Yeah just oh y you have digital uh better write it down over there yeah. So you have sound.
-
-00:24:36 Speaker A
-Yeah.
-
-00:24:38 Speaker C
-.
+Yeah just oh y you have digital better write it down over there yeah. So you have sound.
 
 00:24:40 Speaker A
 Of course. I'm just a secretary.
 
 00:24:42 Speaker D
-Yeah. Uh yeah sound and then within sound I guess treble and bass?
+Yeah. yeah sound and then within sound I guess treble and bass?
 
 00:24:43 Speaker A
 Coffee?
@@ -1267,34 +904,31 @@ Yes please.
 Treble bass.
 
 00:24:51 Speaker C
-the mono stereo option? And there there was something else also. And then pitch.
+the mono stereo option? And there was something else also. And then pitch.
 
 00:24:54 Speaker D
 Yeah. Also.
 
 00:24:55 Speaker A
-Uh Pitch I believe, yeah.
+Pitch I believe, yeah.
 
 00:24:59 Speaker D
-Pitch. Yeah. But pitch, isn't that yeah that's the the height of the tone.
-
-00:25:04 Speaker A
-Yeah.
+Pitch. Yeah. But pitch, isn't that yeah that's the height of the tone.
 
 00:25:04 Speaker C
 The fr yeah the frequency of the tones, yeah.
 
 00:25:06 Speaker D
-Yeah okay, wh why would you use that? If people like talk like uh
+Yeah okay, wh why would you use that? If people like talk like
 
 00:25:06 Speaker A
 Yeah and mono stereo.
 
 00:25:08 Speaker C
-Yeah isn't that that depends on the on the signal of the of what program you're watching.
+Yeah isn't that depends on the on the signal of the of what program you're watching.
 
 00:25:14 Speaker A
-Mm. And also the tuning part?
+And also the tuning part?
 
 00:25:14 Speaker D
 Yeah. Programming part.
@@ -1303,37 +937,28 @@ Yeah. Programming part.
 Yeah programming. So channel programming?
 
 00:25:21 Speaker D
-Uh so we have sound, yeah? Channel programming.
+so we have sound, yeah? Channel programming.
 
 00:25:25 Speaker C
 And yeah in the functionality of the
 
 00:25:28 Speaker B
-Television uh itself uh
+Television itself
 
 00:25:30 Speaker C
-no no of the remote uh do do we want uh the buttons to make sound when you press them? As a confirmation or whatever you know? I dunno.
-
-00:25:38 Speaker B
-Mm.
+no of the remote do we want the buttons to make sound when you press them? As a confirmation or whatever you know? I dunno.
 
 00:25:38 Speaker D
-Mm. I think it g it gets annoying. I mean most mobile phones used that in the beginning but
-
-00:25:39 Speaker A
-Mm. Yeah.
+I think it g it gets annoying. I mean most mobile phones used that in the beginning but
 
 00:25:42 Speaker B
-We we could make an option for it, but uh you can disable s
+We could make an option for it, but you can disable s
 
 00:25:45 Speaker C
 Under the a yeah advanced option menu you can put those things.
 
 00:25:47 Speaker B
-Yeah. But uh the the television itself has also the the options brightness and uh screen colour etcetera. So yeah.
-
-00:25:49 Speaker D
-Yeah.
+Yeah. But the television itself has also the options brightness and screen colour etcetera. So yeah.
 
 00:25:57 Speaker A
 Contrast yeah.
@@ -1342,10 +967,7 @@ Contrast yeah.
 Yeah but people don't want to sit on their knees on their knees in front of their television with only three buttons then it's very hard to y yeah contrast and brightness?
 
 00:26:02 Speaker A
-Mm. No. Uh, so contrast,
-
-00:26:07 Speaker C
-Yeah.
+No. so contrast,
 
 00:26:10 Speaker A
 bright,
@@ -1354,7 +976,7 @@ bright,
 Yeah those are the most used I guess. If you look at your monitor.
 
 00:26:12 Speaker A
-uh And the others were in your presentation right? So I can just copy those?
+And the others were in your presentation right? So I can just copy those?
 
 00:26:16 Speaker D
 Well yeah well I guess that these were the only ones, I guess.
@@ -1366,13 +988,10 @@ Okay. It's easy.
 Yeah. I will look it up.
 
 00:26:22 Speaker C
-But so we have we have T_V_ options, which is all this. The sound, sound and image. And you have in that uh the indeed the remote control options. So we need two menus kind of thing.
+But so we have we have T_V_ options, which is all this. The sound, sound and image. And you have in that the indeed the remote control options. So we need two menus kind of thing.
 
 00:26:25 Speaker A
-Yeah the button options and the L_C_D_ options. Indeed. Yeah. Yeah you have basically a button menu, which you can use directly, uh according to the old principle. And the L_C_D_ options are activated by some some software options, thats communicates with the infrared uh decoder yeah.
-
-00:26:41 Speaker C
-Uh-huh.
+Yeah the button options and the L_C_D_ options. Indeed. Yeah. Yeah you have basically a button menu, which you can use directly, according to the old principle. And the L_C_D_ options are activated by some software options, thats communicates with the infrared decoder yeah.
 
 00:26:52 Speaker D
 Yeah with the chip and then I mean
@@ -1381,25 +1000,25 @@ Yeah with the chip and then I mean
 So you
 
 00:26:57 Speaker D
-Uh yeah. Well yeah we have power button, whether that's present. Channel volume selection present. Uh numbers present. Yeah a audio settings, mono, stereo, pitch, bass, treble. Screen settings, brightness and colour.
+yeah. Well yeah we have power button, whether that's present. Channel volume selection present. numbers present. Yeah a audio settings, mono, stereo, pitch, bass, treble. Screen settings, brightness and colour.
 
 00:26:57 Speaker A
-You have an additional processor and and software part.
+You have an additional processor and software part.
 
 00:27:02 Speaker C
 Alright.
 
 00:27:02 Speaker A
-Compared to o Mm-hmm. L_ s Yeah. Colour. Yeah I I call it contrast. Yeah I make it c colour.
+Compared to o. L_ s Yeah. Colour. Yeah I call it contrast. Yeah I make it c colour.
 
 00:27:16 Speaker D
-Yeah con contrast is Yeah okay, colour and brightness. Um and what you say, channel settings or channel programming? So you you have an option to to start scanning all the frequencies, and when it encounters one, well it shows on your T_V_. And then you can um
+Yeah con contrast is Yeah okay, colour and brightness. and what you say, channel settings or channel programming? So you have an option to start scanning all the frequencies, and when it encounters one, well it shows on your T_V_. And then you can
 
 00:27:22 Speaker A
-Yeah. Yeah and automatically um Mm-hmm.
+Yeah. Yeah and automatically.
 
 00:27:39 Speaker D
-Uh and then you can select uh a number in your remote on which you want to save it.
+and then you can select a number in your remote on which you want to save it.
 
 00:27:43 Speaker A
 Yeah so I've g channel program is autoseek?
@@ -1408,7 +1027,7 @@ Yeah so I've g channel program is autoseek?
 Yeah, autoseek.
 
 00:27:48 Speaker A
-Uh name a channel, or
+name a channel, or
 
 00:27:53 Speaker D
 Well most T_V_s automatically display the name, which they get through the cable.
@@ -1419,26 +1038,23 @@ Oh they get automatic names, okay.
 00:27:59 Speaker D
 Yeah. So you only have to choose the position on your
 
-00:28:04 Speaker A
-.
-
 00:28:04 Speaker D
-It only has to match the the channel frequency on your T_V_, with with the with the position on your T_V_ and and so your remote.
+It only has to match the channel frequency on your T_V_, with the with the position on your T_V_ and so your remote.
 
 00:28:08 Speaker A
-Yeah. Yeah but can you also say I want f uh Veronica on the channel number uh five or
+Yeah. Yeah but can you also say I want f Veronica on the channel number five or
 
 00:28:13 Speaker C
 Help.
 
 00:28:18 Speaker D
-If you already programmed it. If you want to move it. Yeah that should be possible too. Yeah how do you call that? Mm?
+If you already programmed it. If you want to move it. Yeah that should be possible too. Yeah how do you call that?
 
 00:28:20 Speaker A
 Yeah. Yeah. How do you call that?
 
 00:28:28 Speaker D
-Wait you you should be able to to browse through a list or something, which w displays all the all the values, all the channels which are possible. I mean like one to f thirty of or ninety or whatever. Just browse through it and then um in some kind of way see if it if it if it is programmed.
+Wait you should be able to browse through a list or something, which w displays all the all the values, all the channels which are possible. I mean like one to f thirty of or ninety or whatever. Just browse through it and then in some kind of way see if it if it if it is programmed.
 
 00:28:35 Speaker A
 Channels? Yeah. Ninety nine or something. Yeah. S swap channels?
@@ -1447,19 +1063,16 @@ Channels? Yeah. Ninety nine or something. Yeah. S swap channels?
 Yeah. Swap channels.
 
 00:28:51 Speaker A
-Can I call it that? Swap's good option. Okay. Uh other functions?
+Can I call it that? Swap's good option. Okay. other functions?
 
 00:28:55 Speaker D
-So you most of the time if you if you swap it S uh let's say for example you have uh R_T_L_ five on on channel five. And Veronica on channel eight and you want to move Veronica to channel five, um most of the times you override the previous uh the previous one.
+So you most of the time if you if you swap it S let's say for example you have R_T_L_ five on channel five. And Veronica on channel eight and you want to move Veronica to channel five, most of the times you override the previous the previous one.
 
 00:29:15 Speaker A
-Mm-hmm. Okay. Well that's 's up to uh Mister User Interface Designer.
+Okay. Well that's 's up to Mister User Interface Designer.
 
 00:29:20 Speaker D
-Yeah. It's it's pretty uh yeah I mean you have to look on on the menu
-
-00:29:22 Speaker B
-Okay.
+Yeah. It's it's pretty yeah I mean you have to look on the menu
 
 00:29:26 Speaker C
 working design. Doch.
@@ -1476,26 +1089,20 @@ He only has to figure out how it has to look. And how
 00:29:33 Speaker A
 Yeah but also, which buttons you have to press to get a certain result?
 
-00:29:33 Speaker B
-Yeah.
-
 00:29:34 Speaker C
 to use Yeah okay. But
 
 00:29:39 Speaker A
 And the working design was to specify how ph the physical interation between the components was, as I believe.
 
-00:29:49 Speaker D
-Yeah.
-
 00:29:50 Speaker C
-You did your homework. But um yeah. Okay.
+You did your homework. But yeah. Okay.
 
 00:29:52 Speaker D
-Or or is it too hard to to ju to just do it all on your remote? To programme the channels?
+Or is it too hard to ju to just do it all on your remote? To programme the channels?
 
 00:30:00 Speaker C
-No no. It should be able to do any remote.
+No. It should be able to do any remote.
 
 00:30:00 Speaker A
 No I don't think so. But I think the communication with the television is difficult. But that's not our part. We don't have to design a protocol so
@@ -1504,7 +1111,7 @@ No I don't think so. But I think the communication with the television is diffic
 No that's
 
 00:30:01 Speaker D
-Uh. Yeah. No.
+Yeah. No.
 
 00:30:10 Speaker C
 No.
@@ -1516,22 +1123,19 @@ That's true. That's true.
 Thank god.
 
 00:30:13 Speaker D
-Yeah. So we have a figure a figure out a way to to do that easily. I mean th the autoseek is is not a problem. I mean you uh you uh current channel and then then it just says, uh on which number do you want to save this, and you just press a number on your remote, and then say confirm, okay, and then it's it's saved. It's easier, it's it's it's harder to, if you have already programmed it, to to swap. So we have to think of something for that.
-
-00:30:13 Speaker B
-Okay
+Yeah. So we have a figure a figure out a way to do that easily. I mean th the autoseek is not a problem. I mean you current channel and then it just says, on which number do you want to save this, and you just press a number on your remote, and then say confirm, okay, and then it's it's saved. It's easier, it's it's it's harder to, if you have already programmed it, to swap. So we have to think of something for that.
 
 00:30:19 Speaker A
-No that's the Yeah. So but Um The User Interface Designer can design a menu for all these function I put them on the
+No that's the Yeah. So but The User Interface Designer can design a menu for all these function I put them on the
 
 00:30:46 Speaker D
 Yeah k kind of structure into layers.
 
 00:30:47 Speaker B
-On the uh yeah can you i make a a map with with all the yeah 'cause it's now there are lots and lots of documents
+On the yeah can you i make a map with all the yeah 'cause it's now there are lots and lots of documents
 
 00:30:53 Speaker A
-. Yeah. Yeah I can. I'll just try to reorganise uh things. Um
+Yeah. Yeah I can. I'll just try to reorganise things.
 
 00:30:55 Speaker B
 and
@@ -1540,64 +1144,40 @@ and
 So
 
 00:31:03 Speaker A
-So you design the basic function menu for the L_C_D_ screen? Uh um
+So you design the basic function menu for the L_C_D_ screen?
 
 00:31:14 Speaker D
-And and the layout of of the thing itself.
+And the layout of the thing itself.
 
 00:31:14 Speaker A
-I think th I think the yeah the layout of the screen and I think you can concentrate more on the button placement and the placement of the uh screen itself on the
+I think th I think the yeah the layout of the screen and I think you can concentrate more on the button placement and the placement of the screen itself on the
 
 00:31:15 Speaker B
-The the layout of the remote control?
-
-00:31:17 Speaker D
-.
+The layout of the remote control?
 
 00:31:26 Speaker B
-Isn't that more the the u uh the user interface part?
+Isn't that more the u the user interface part?
 
 00:31:27 Speaker A
-. No I d I think that's more in
+No I d I think that's more in
 
 00:31:31 Speaker C
-Uh all the functional uh aspects of the remote I think are in my department. I have to know what it has to do, so if you wanna you know the changing the channels kind of s thing is, I have to integrate that in the design.
-
-00:31:32 Speaker A
-.
+all the functional aspects of the remote I think are in my department. I have to know what it has to do, so if you wanna you know the changing the channels kind of s thing is, I have to integrate that in the design.
 
 00:31:35 Speaker D
 Maybe more on
 
-00:31:37 Speaker A
-Yeah.
-
-00:31:37 Speaker B
-Yeah.
-
 00:31:45 Speaker A
 Okay. So he's layout and you're function.
 
-00:31:48 Speaker C
-Yeah.
-
 00:31:49 Speaker A
 Form function okay.
-
-00:31:51 Speaker D
-Okay.
 
 00:31:52 Speaker C
 I think that's a that's a good separation.
 
 00:31:53 Speaker B
-But do I have to to uh to yeah to make the the menu layout also? Or
-
-00:31:59 Speaker A
-Yeah.
-
-00:31:59 Speaker C
-Mm.
+But do I have to yeah to make the menu layout also? Or
 
 00:31:59 Speaker B
 Are you going to do that? Yeah? I I'm going to make yeah o okay.
@@ -1608,98 +1188,62 @@ Yeah. Yeah I guess so.
 00:32:01 Speaker A
 I think i that's your department yes, because w he already knows what
 
-00:32:03 Speaker D
-Yeah.
-
 00:32:03 Speaker C
-Yeah we have to kind of work together. If if I make the the the yeah the menu like, I have to state which function has to be in the menu, and then you have to decide, it's, in a in a way that b is user-friendly.
-
-00:32:06 Speaker B
-Yeah.
+Yeah we have to kind of work together. If I make the yeah the menu like, I have to state which function has to be in the menu, and then you have to decide, it's, in a in a way that b is user-friendly.
 
 00:32:06 Speaker A
 Yeah. But we're not allowed.
 
 00:32:16 Speaker B
-Yeah. Okay. Y you you are going to make a list of what functions are uh are going to to be on the the screen, the menu screen. And I'm going to make a a nice menu uh with with pages and yeah.
-
-00:32:22 Speaker A
-Yeah.
-
-00:32:24 Speaker C
-Yeah.
-
-00:32:28 Speaker D
-Yeah.
-
-00:32:28 Speaker A
-Yeah.
+Yeah. Okay. Y you are going to make a list of what functions are going to be on the screen, the menu screen. And I'm going to make a nice menu with pages and yeah.
 
 00:32:29 Speaker C
 I think yeah.
 
 00:32:29 Speaker D
-With with some l with some layers in it. So some menus.
+With some l with some layers in it. So some menus.
 
 00:32:32 Speaker A
 Yeah and also make clear which buttons to press to get certain result, because that's always the difficulty. Every device has its own
 
-00:32:37 Speaker D
-Yeah.
-
-00:32:40 Speaker B
-Yeah.
-
 00:32:40 Speaker D
-Yeah. Well I guess this this button, the the the okay, menu okay. Or you can incorporate two uh difference uh different buttons. Uh like uh for your mobile phone.
+Yeah. Well I guess this button, the okay, menu okay. Or you can incorporate two difference different buttons. like for your mobile phone.
 
 00:32:45 Speaker A
 Menu okay. Yeah.
 
 00:32:53 Speaker D
-Um so this is only for to get in the menu, or to exit it. And then one to confirm, and one to go one step back. So it's like the the save button on your your mobile phone, if you have a Nokia or like that. Or the or the no button. To go one step back you it's only two extra buttons, but if it if it's very clear that they are for the screen
+so this is only for to get in the menu, or to exit it. And then one to confirm, and one to go one step back. So it's like the save button on your mobile phone, if you have a Nokia or like that. Or the or the no button. To go one step back you it's only two extra buttons, but if it if it's very clear that they are for the screen
 
 00:32:57 Speaker A
-Mm. Back. Yeah.
-
-00:33:09 Speaker C
-Mm-hmm.
+Back. Yeah.
 
 00:33:13 Speaker B
-Yeah. W we Uh I think we have to to group, to make two groups. Um the one group for the for the display, and one group for the basic functions, and
-
-00:33:25 Speaker C
-Yeah.
+Yeah. W we I think we have to group, to make two groups. the one group for the for the display, and one group for the basic functions, and
 
 00:33:26 Speaker A
 Yeah but they're incorporated? Up and down is
 
 00:33:28 Speaker B
-Yeah okay but we we have a m yeah but maybe that's that's not uh yeah if you're if you're z zapping uh with your uh yeah remote control, you can press the the menu button, and then you are suddenly into the the yeah the display.
+Yeah okay but we have a m yeah but maybe that's that's not yeah if you're if you're z zapping with your yeah remote control, you can press the menu button, and then you are suddenly into the yeah the display.
 
 00:33:28 Speaker D
-Yeah because this this is used for both.
+Yeah because this is used for both.
 
 00:33:33 Speaker A
 Smart?
 
 00:33:42 Speaker D
-Into your screen. Okay. So you l should leave the menu button out of here. And and just put it under the screen, the screen
+Into your screen. Okay. So you l should leave the menu button out of here. And just put it under the screen, the screen
 
 00:33:45 Speaker C
-You wanna separate uh.
-
-00:33:47 Speaker B
-Yeah.
+You wanna separate.
 
 00:33:49 Speaker A
 Put it on top.
 
 00:33:49 Speaker B
-Yeah j just just group group the yeah we make these the advanced functions and these the basic functions. So we make a yeah a line between them.
-
-00:33:57 Speaker A
-Mm-hmm.
+Yeah j just group the yeah we make these the advanced functions and these the basic functions. So we make a yeah a line between them.
 
 00:33:57 Speaker D
 Yeah. But we should place the screen on top, right?
@@ -1708,13 +1252,10 @@ Yeah. But we should place the screen on top, right?
 Well
 
 00:34:06 Speaker B
-F oh yeah. Okay yeah we swap uh Okay.
+F oh yeah. Okay yeah we swap Okay.
 
 00:34:08 Speaker A
-But that's uh J Jurgen's department.
-
-00:34:08 Speaker D
-Yeah.
+But that's J Jurgen's department.
 
 00:34:10 Speaker B
 Yeah. So we make it a
@@ -1725,20 +1266,11 @@ Yeah. You just you just find out and.
 00:34:12 Speaker A
 You just make the layout. You do we do the extra two buttons or not?
 
-00:34:14 Speaker B
-Okay. Uh
-
 00:34:19 Speaker C
 I think you should. It's easier. If you put too many functions in one button it gets confusing.
 
-00:34:20 Speaker A
-Yeah.
-
 00:34:25 Speaker B
-Yeah. So we have a a menu button and a s
-
-00:34:25 Speaker D
-Yeah.
+Yeah. So we have a menu button and a s
 
 00:34:25 Speaker A
 Yeah okay. That's true. And to, okay and back, also.
@@ -1752,9 +1284,6 @@ Okay. Okay and back button.
 00:34:32 Speaker A
 And of course the four arrows.
 
-00:34:34 Speaker D
-Yeah.
-
 00:34:35 Speaker C
 No.
 
@@ -1762,19 +1291,16 @@ No.
 But those are still y doubly used. Both the L_C_D_
 
 00:34:38 Speaker D
-Should we save this picture, or or you know what it looks like?
+Should we save this picture, or you know what it looks like?
 
 00:34:41 Speaker B
-Yeah I'm I'm not s clear about uh the the extra two buttons. We have a menu button and
-
-00:34:46 Speaker A
-Yeah.
+Yeah I'm I'm not s clear about the extra two buttons. We have a menu button and
 
 00:34:47 Speaker D
-Yeah. That that just to to activate the screen. So
+Yeah. That just to activate the screen. So
 
 00:34:48 Speaker B
-That's the the one with the yeah okay.
+That's the one with the yeah okay.
 
 00:34:52 Speaker A
 Menu button access the menu in the L_C_D_ screen.
@@ -1785,29 +1311,23 @@ And then with these buttons, woa, y you navigate.
 00:34:57 Speaker A
 You can navigate.
 
-00:35:00 Speaker B
-Okay.
-
 00:35:01 Speaker A
 But you can also navigate the channels. And the volume.
 
 00:35:04 Speaker B
-Okay so that that's not uh Yeah that Those are
+Okay so that that's not Yeah that Those are
 
 00:35:06 Speaker A
-Those are both both yeah.
+Those are both yeah.
 
 00:35:08 Speaker B
 multifunctional.
 
 00:35:08 Speaker C
-Hey is it interesting for users if we put LED lights under the buttons? So that if you uh press on the menu function that only the buttons that are used for the menu are ligh li light up.
+Hey is it interesting for users if we put LED lights under the buttons? So that if you press on the menu function that only the buttons that are used for the menu are ligh li light up.
 
 00:35:20 Speaker D
-Yeah. L l litten up yeah.
-
-00:35:23 Speaker B
-Yeah.
+Yeah. L litten up yeah.
 
 00:35:25 Speaker D
 That's very good idea.
@@ -1822,16 +1342,13 @@ N
 Alright. Yeah that's a good idea because then it becomes clear which buttons are active now, which you can use.
 
 00:35:29 Speaker A
-Light uh
+Light
 
 00:35:33 Speaker C
 Yeah and then it's also easier to integrate several functions in one button.
 
 00:35:37 Speaker A
-Yeah sure. Okay. Um
-
-00:35:38 Speaker B
-Yeah.
+Yeah sure. Okay.
 
 00:35:39 Speaker D
 Yeah. So
@@ -1840,7 +1357,7 @@ Yeah. So
 Anything else?
 
 00:35:43 Speaker D
-Those buttons are are lit up. But just one thing. Should we use those two? Them? Or only this to to scroll? And then use the two functional buttons to confirm, to go into something?
+Those buttons are lit up. But just one thing. Should we use those two? Them? Or only this to scroll? And then use the two functional buttons to confirm, to go into something?
 
 00:35:44 Speaker C
 I think not.
@@ -1849,10 +1366,7 @@ I think not.
 I've
 
 00:35:57 Speaker D
-Oh no we have to use this to adjust some some bars?
-
-00:36:00 Speaker B
-Yeah.
+Oh no we have to use this to adjust some bars?
 
 00:36:00 Speaker A
 Volume.
@@ -1875,20 +1389,11 @@ No
 00:36:20 Speaker A
 Yeah okay go ahead.
 
-00:36:20 Speaker D
-Yeah?
-
 00:36:21 Speaker C
-sorry, uh is uh if you're pressing up and down, you can easily press the okay once you, when you're not already at your choice.
-
-00:36:26 Speaker B
-Yeah.
-
-00:36:28 Speaker D
-Yeah.
+sorry, is if you're pressing up and down, you can easily press the okay once you, when you're not already at your choice.
 
 00:36:28 Speaker B
-So maybe make one uh one okay button and and one navigation button.
+So maybe make one okay button and one navigation button.
 
 00:36:31 Speaker D
 And one back.
@@ -1897,28 +1402,16 @@ And one back.
 Yeah that was already decided.
 
 00:36:35 Speaker B
-Yeah the with with the the channel and the volume uh yeah m a multifunctional navigation button.
+Yeah the with the channel and the volume yeah m a multifunctional navigation button.
 
 00:36:40 Speaker A
-Okay that's what we decided earlier on. Right okay. So yeah I wanna close down. I have to, sorry. it's not because I don't like you but yh we have lunch break, and then we can work for thirty minutes, and I have to write very fast to make the minich min minutes. And then uh we'll see
+Okay that's what we decided earlier on. Right okay. So yeah I wanna close down. I have to, sorry. it's not because I don't like you but yh we have lunch break, and then we can work for thirty minutes, and I have to write very fast to make the minich min minutes. And then we'll see
 
 00:36:42 Speaker B
 Yeah okay. Yeah.
 
-00:36:42 Speaker D
-Yeah.
-
 00:36:45 Speaker C
-You wanna close down huh?
-
-00:36:47 Speaker D
-Yeah. Yeah.
-
-00:36:48 Speaker C
-That's okay. Already.
-
-00:36:59 Speaker D
-Yeah.
+You wanna close down huh? That's okay. Already.
 
 00:37:03 Speaker C
 Alright. How m how long is the lunchbreak?
@@ -1932,11 +1425,8 @@ We have to ask.
 00:37:07 Speaker A
 Nobody told me.
 
-00:37:08 Speaker C
-Okay.
-
 00:37:09 Speaker B
-But do we have to write uh to write down uh the our stuff now? Or first lunchbreak? Because I
+But do we have to write to write down the our stuff now? Or first lunchbreak? Because I
 
 00:37:14 Speaker A
 No I th believe there's first lunch break.
@@ -1946,12 +1436,6 @@ I've everything in my head now so
 
 00:37:18 Speaker A
 Yeah. Or you can just
-
-00:37:19 Speaker C
-Mm.
-
-00:37:21 Speaker B
-Okay. Yeah.
 
 00:37:22 Speaker A
 Yeah? 'Kay.
@@ -1963,16 +1447,10 @@ Yes.
 'Kay.
 
 00:37:27 Speaker A
-I think you can put uh the laptop back in the room and
+I think you can put the laptop back in the room and
 
 00:37:27 Speaker C
 This is
-
-00:37:30 Speaker B
-Yeah.
-
-00:37:31 Speaker D
-Yeah.
 
 00:37:32 Speaker B
 Yes sir.
@@ -1984,16 +1462,16 @@ Time pressure.
 'Kay. Yeah it's a lot of pressure.
 
 00:37:38 Speaker C
-Yeah. Sorry for my uh not finished presentation uh.
+Yeah. Sorry for my not finished presentation.
 
 00:37:42 Speaker A
 That's okay. Oh yeah.
 
 00:37:44 Speaker B
-Oh no no.
+Oh no.
 
 00:37:44 Speaker D
-Yeah we'll kick your ass later. No. Uh.
+Yeah we'll kick your ass later. No.
 
 00:37:46 Speaker C
 Bring it on.
@@ -2005,7 +1483,7 @@ I don't know if it works but it should be saved.
 Aye Y you saved it? Does it save automatically in the project folder? Or
 
 00:37:55 Speaker A
-Yeah. It's uh
+Yeah. It's
 
 00:38:00 Speaker D
 Okay. We'll see. Just put back my laptop.
@@ -2020,25 +1498,22 @@ Alright. Yeah you can open it with the picture preview or stuff like that.
 Don't know if you can use it but
 
 00:38:05 Speaker B
-Okay. And uh we have to make uh some maps with uh with the all the the data we uh gathered.
+Okay. And we have to make some maps with the all the data we gathered.
 
 00:38:13 Speaker A
 Yeah. I try to organise it by these three.
 
 00:38:17 Speaker B
-. It's it's just my own map so I put everything into the
+It's it's just my own map so I put everything into the
 
 00:38:18 Speaker A
-Yeah yeah yeah. I don't really mind. I just put the minutes here and we'll see.
+Yeah. I don't really mind. I just put the minutes here and we'll see.
 
 00:38:27 Speaker B
-But you got some extra information uh
+But you got some extra information
 
 00:38:29 Speaker A
-Yeah that's in the functional design uh folder.
-
-00:38:31 Speaker B
-Okay.
+Yeah that's in the functional design folder.
 
 00:38:33 Speaker A
 Yeah. Yeah that's just basically what I just showed.
@@ -2050,7 +1525,7 @@ But where do you did you get the newsflash?
 Yeah. Yeah I got it by yeah.
 
 00:38:38 Speaker B
-You're the only one uh okay.
+You're the only one okay.
 
 00:38:41 Speaker A
 I'm gonna get kicked if I don't do it so
@@ -2061,23 +1536,14 @@ internet.
 00:38:43 Speaker C
 Alright.
 
-00:38:44 Speaker B
-Okay.
-
 00:38:44 Speaker D
 Alright.
-
-00:38:45 Speaker B
-Yeah.
 
 00:38:50 Speaker A
 Make me proud.
 
 00:38:52 Speaker C
 I'll try to. So first we have a lunchbreak now?
-
-00:38:56 Speaker A
-Yeah.
 
 00:38:57 Speaker C
 Alright.
@@ -2086,4 +1552,4 @@ Alright.
 I believe so. just ask.
 
 00:39:03 Speaker C
-Mm-hmm. I dunno where she.
+I dunno where she.

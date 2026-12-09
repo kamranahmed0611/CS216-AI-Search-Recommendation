@@ -13,8 +13,8 @@
 //   2. InvertedIndex: Global djb2 separate-chaining table mapping each token
 //      and stem -> sorted Posting list (TurnNode* pointers) in O(1) avg time.
 //   3. TeamIndexTable: Second-level hash partition mapping TeamID (e.g.
-//      TS3006) -> dedicated InvertedIndex + turns list + observed final stage
-//      for ~35x smaller scan volume on team-scoped searches.
+//      TS3006) -> dedicated InvertedIndex + turns list
+//      for ~7x-35x smaller scan volume on team-scoped searches.
 // Complexity: O(1) avg insert/lookup; prime bucket counts keep chains short.
 // ============================================================================
 
@@ -213,8 +213,8 @@ public:
 
 // ============================================================================
 // TeamIndexTable — O(1) Team-Partitioned Inverted Index HashTable
-// Maps TeamID (e.g. "TS3006") -> dedicated InvertedIndex + chronological turns
-// + observed meeting stages, making team-filtered search ~35x faster.
+// Maps TeamID (e.g. "TS3006") -> dedicated InvertedIndex + chronological turns,
+// making team-filtered search faster than scanning the global index.
 // ============================================================================
 class TeamIndexTable {
 public:
@@ -222,16 +222,12 @@ public:
         MyString teamId;
         DynamicArray<TurnNode*> turns;
         InvertedIndex* index;
-        char lastStage;
-        MyString stagesMask; // e.g. "abcd" or "abc"
         TeamBucket* next;
 
         TeamBucket(const MyString& tid, TeamBucket* nxt = nullptr)
             : teamId(tid),
               turns(64),
               index(new InvertedIndex(1031)),
-              lastStage('a'),
-              stagesMask(""),
               next(nxt) {}
 
         ~TeamBucket() {
@@ -288,22 +284,10 @@ public:
         teamCount = 0;
     }
 
-    void registerMeetingStage(const MyString& teamId, char stage) {
-        TeamBucket* b = findOrCreate(teamId);
-        char st = myToLowerChar(stage);
-        if (st > b->lastStage) b->lastStage = st;
-        char tmp[2] = { st, '\0' };
-        if (!b->stagesMask.containsIgnoreCase(tmp)) {
-            b->stagesMask.pushBack(st);
-        }
-    }
-
     void addTurn(TurnNode* turn) {
         if (!turn) return;
         TeamBucket* b = findOrCreate(turn->teamId);
         b->turns.pushBack(turn);
-        char st = myToLowerChar(turn->stage);
-        if (st > b->lastStage) b->lastStage = st;
     }
 
     void addTermOccurrence(const MyString& teamId, const MyString& term, TurnNode* turn) {
@@ -322,11 +306,6 @@ public:
             curr = curr->next;
         }
         return nullptr;
-    }
-
-    char getLastStage(const MyString& teamId) const {
-        const TeamBucket* b = lookupTeam(teamId);
-        return b ? b->lastStage : 'd';
     }
 
     int getTeamCount() const { return teamCount; }

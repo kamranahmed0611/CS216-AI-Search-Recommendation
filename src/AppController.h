@@ -11,7 +11,6 @@
 #include "../modules/Heap.h"
 #include "../modules/Graph.h"
 #include "../modules/BM25Ranker.h"
-#include "../modules/HistoryLog.h"
 
 #include "TranscriptParser.h"
 #include "VoiceEngine.h"
@@ -21,24 +20,23 @@
 // AppController.h — Central Pipeline Coordinator (Zero-STL)
 // Connects:
 //   - Trie (Autocomplete)
-//   - Stack<HistoryEntry> (Back + Forward Stacks) & HistoryLog (DoublyLinkedList)
+//   - Stack<HistoryEntry> (Search < Back navigation)
 //   - TeamIndexTable + InvertedIndex (O(1) Team-Partitioned HashTables)
-//   - BM25Ranker + Stemming + MaxHeap (Top-K Verbatim Ranking)
-//   - DoublyLinkedList (Single-owner turns + Full Meeting Raw Reader)
+//   - BM25Ranker + Stemming + MaxHeap (Top-10 Verbatim Ranking)
+//   - DoublyLinkedList (Single-owner turns + [t-1, t, t+1] context window)
 //   - WeightedGraph (TF-IDF Cosine + BFS Queue + Dijkstra MinHeap)
-//   - Windows SAPI TTS (Queue) & Async WinHTTP Gemini Synthesis + Any-Team Brief
+//   - Windows SAPI TTS (Queue) & Async WinHTTP Gemini Synthesis
 // ============================================================================
 
 struct HistoryEntry {
     MyString query;
     MyString teamFilter;
-    bool quarantineTS3012d;
     int selectedTurnId;
 
     HistoryEntry()
-        : query(""), teamFilter("ALL"), quarantineTS3012d(true), selectedTurnId(-1) {}
-    HistoryEntry(const MyString& q, const MyString& team, bool quar, int turnId)
-        : query(q), teamFilter(team), quarantineTS3012d(quar), selectedTurnId(turnId) {}
+        : query(""), teamFilter("ALL"), selectedTurnId(-1) {}
+    HistoryEntry(const MyString& q, const MyString& team, int turnId)
+        : query(q), teamFilter(team), selectedTurnId(turnId) {}
 };
 
 class AppController {
@@ -56,8 +54,6 @@ private:
     CorpusStats stats;
 
     Stack<HistoryEntry> backHistory;
-    Stack<HistoryEntry> forwardHistory;
-    HistoryLog historyLog;
     VoiceEngine voice;
     GeminiClient gemini;
 
@@ -65,7 +61,6 @@ private:
     MyString activeTeamFilter;
     MyString effectiveTeamFilter;
     bool autoDetectedTeam;
-    bool quarantineTS3012d;
     bool temporalBoost;
     bool geminiEnabled;
 
@@ -83,17 +78,6 @@ private:
     MyString summaryStatus;
     MyString lastBenchmarkReport;
 
-    // Dedicated Pre-Meeting Brief State (works for ANY team, quarantining its final meeting)
-    MyString briefTeamId;
-    MyString briefBlockedMeeting;
-    MyString briefAllowedMeetings;
-    MyString briefText;
-    MyString briefStatus;
-    DynamicArray<TurnNode*> briefEvidenceTurns;
-    bool briefUsedGemini;
-    bool briefPending;
-    double briefLatencyMs;
-
     bool summaryUsedGemini;
     bool summaryPending;
 
@@ -103,29 +87,23 @@ private:
     double lastGeminiMs;
     bool initialized;
 
-    // Win32 Async Gemini Synchronization
+    // Win32 Async Gemini Synchronization & Worker Lifetime Tracking
     void* syncLock;
-    void* workerThreadHandle;
+    DynamicArray<void*> activeWorkerHandles;
+    volatile long shuttingDown;
     int searchGeneration;
     bool asyncReady;
-    bool asyncIsBrief;
     int asyncGen;
     MyString asyncText;
     MyString asyncStatus;
-    MyString asyncBriefTeam;
     bool asyncUsedGemini;
     double asyncMs;
 
     MyString detectTeamFromQuery(const MyString& query, bool& outDetected) const;
     void updateSelectionArtifacts(TurnNode* target);
     TurnNode* findFirstTurnOfMeeting(int meetingIdx) const;
-    void launchAsyncSynthesis(bool isBriefJob, const MyString& briefTeam, char briefBlockedStage);
-    void recordHistory(const MyString& mode, const MyString& query,
-                       const MyString& scope, int hitCount,
-                       const MyString& topMeeting, const MyString& topSnippet,
-                       bool usedGem, double latMs);
-    void saveHistoryFile() const;
-    void loadHistoryFile();
+    void pruneFinishedWorkers();
+    void launchAsyncSynthesis();
 
 public:
     AppController();
@@ -150,21 +128,11 @@ public:
     void jumpToMeeting(int meetingIdx);
     void setCustomGraphTarget(int targetMeetingIdx);
     bool goBack(bool asyncLlm = false);
-    bool goForward(bool asyncLlm = false);
-    void replayHistoryRecord(const HistoryRecord& rec, bool asyncLlm = false);
-    void clearAllHistory();
 
     void setTeamFilter(const MyString& teamFilter, bool asyncLlm = false);
-    void setQuarantineTS3012d(bool enabled, bool asyncLlm = false);
     void setTemporalBoost(bool enabled, bool asyncLlm = false);
     void setGeminiEnabled(bool enabled, bool asyncLlm = false);
     void refreshSummary(bool asyncLlm = false);
-
-    // Generalized Pre-Meeting Brief for ANY team (quarantines that team's final meeting)
-    void generateTeamPreBrief(const MyString& teamId, bool asyncLlm = false);
-
-    // Raw full-meeting turn accessor for Raw Transcript Viewer
-    void getFullMeetingTurns(const MyString& meetingId, DynamicArray<TurnNode*>& outTurns) const;
 
     void speakText(const MyString& text);
     void speakSelectedContext();
@@ -181,15 +149,12 @@ public:
     const MyString& getActiveTeamFilter() const { return activeTeamFilter; }
     const MyString& getEffectiveTeamFilter() const { return effectiveTeamFilter; }
     bool wasTeamAutoDetected() const { return autoDetectedTeam; }
-    bool isQuarantineEnabled() const { return quarantineTS3012d; }
     bool isTemporalBoostEnabled() const { return temporalBoost; }
     bool isGeminiEnabled() const { return geminiEnabled; }
     bool isGeminiConfigured() const { return gemini.isConfigured(); }
     const MyString& getGeminiModelName() const { return gemini.getModelName(); }
 
     int getHistoryCount() const { return backHistory.size(); }
-    int getForwardCount() const { return forwardHistory.size(); }
-    const HistoryLog& getHistoryLog() const { return historyLog; }
 
     const DynamicArray<SearchResult>& getResults() const { return currentResults; }
     const SearchDiagnostics& getDiagnostics() const { return lastDiag; }
@@ -205,17 +170,6 @@ public:
     const MyString& getSummaryText() const { return summaryText; }
     const MyString& getSummaryStatus() const { return summaryStatus; }
     const MyString& getLastBenchmarkReport() const { return lastBenchmarkReport; }
-
-    // Pre-Meeting Brief getters
-    const MyString& getBriefTeamId() const { return briefTeamId; }
-    const MyString& getBriefBlockedMeeting() const { return briefBlockedMeeting; }
-    const MyString& getBriefAllowedMeetings() const { return briefAllowedMeetings; }
-    const MyString& getBriefText() const { return briefText; }
-    const MyString& getBriefStatus() const { return briefStatus; }
-    const DynamicArray<TurnNode*>& getBriefEvidenceTurns() const { return briefEvidenceTurns; }
-    bool didBriefUseGemini() const { return briefUsedGemini; }
-    bool isBriefPending() const { return briefPending; }
-    double getBriefLatencyMs() const { return briefLatencyMs; }
 
     bool didSummaryUseGemini() const { return summaryUsedGemini; }
     bool isSummaryPending() const { return summaryPending; }
@@ -238,13 +192,9 @@ public:
     struct AsyncWorkerPayload {
         AppController* owner;
         int jobGen;
-        bool isBriefJob;
         MyString query;
         MyString effTeam;
-        bool quarantine;
-        char briefBlockedStage;
         DynamicArray<SearchResult> topHits;
-        DynamicArray<TurnNode*> briefSafeTurns;
     };
     void runAsyncJob(AsyncWorkerPayload* payload);
 };

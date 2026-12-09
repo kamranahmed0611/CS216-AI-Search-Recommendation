@@ -4,8 +4,8 @@
 // ============================================================================
 // Stack.h — Manual LIFO Singly Linked Stack Template (Linear DS)
 // ----------------------------------------------------------------------------
-// Role in Project: Powers bidirectional navigation (`backHistory` and
-//   `forwardHistory`) across search queries and graph inspections.
+// Role in Project: Powers backward search navigation (`backHistory`)
+//   across queries inside AppController.
 // Complexity: O(1) push, pop, and peek; O(N) deterministic ~Stack() cleanup.
 // ============================================================================
 

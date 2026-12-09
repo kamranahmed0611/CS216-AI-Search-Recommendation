@@ -1,123 +1,23 @@
-ES2002|Speaker A|Industrial Designer
-ES2002|Speaker B|Project Manager
-ES2002|Speaker C|User Interface Designer
-ES2002|Speaker D|Marketing Expert
 ES2003|Speaker A|Industrial Designer
 ES2003|Speaker B|Project Manager
 ES2003|Speaker C|Marketing Expert
 ES2003|Speaker D|User Interface Designer
-ES2004|Speaker A|Industrial Designer
-ES2004|Speaker B|Project Manager
-ES2004|Speaker C|User Interface Designer
-ES2004|Speaker D|Marketing Expert
-ES2005|Speaker A|Industrial Designer
-ES2005|Speaker B|Marketing Expert
-ES2005|Speaker C|Project Manager
-ES2005|Speaker D|User Interface Designer
-ES2006|Speaker A|Industrial Designer
-ES2006|Speaker B|Marketing Expert
-ES2006|Speaker C|Project Manager
-ES2006|Speaker D|User Interface Designer
-ES2007|Speaker A|Project Manager
-ES2007|Speaker B|Industrial Designer
-ES2007|Speaker C|User Interface Designer
-ES2007|Speaker D|Marketing Expert
-ES2008|Speaker A|Project Manager
-ES2008|Speaker B|Industrial Designer
-ES2008|Speaker C|User Interface Designer
-ES2008|Speaker D|Marketing Expert
-ES2009|Speaker A|Project Manager
-ES2009|Speaker B|Industrial Designer
-ES2009|Speaker C|User Interface Designer
-ES2009|Speaker D|Marketing Expert
-ES2010|Speaker A|Project Manager
-ES2010|Speaker B|Industrial Designer
-ES2010|Speaker C|User Interface Designer
-ES2010|Speaker D|Marketing Expert
-ES2011|Speaker A|Project Manager
-ES2011|Speaker B|Industrial Designer
-ES2011|Speaker C|User Interface Designer
-ES2011|Speaker D|Marketing Expert
 ES2012|Speaker A|Project Manager
 ES2012|Speaker B|Industrial Designer
 ES2012|Speaker C|User Interface Designer
 ES2012|Speaker D|Marketing Expert
-ES2013|Speaker A|Project Manager
-ES2013|Speaker B|Industrial Designer
-ES2013|Speaker C|User Interface Designer
-ES2013|Speaker D|Marketing Expert
-ES2014|Speaker A|Project Manager
-ES2014|Speaker B|Industrial Designer
-ES2014|Speaker C|User Interface Designer
-ES2014|Speaker D|Marketing Expert
 ES2015|Speaker A|Project Manager
 ES2015|Speaker B|Industrial Designer
 ES2015|Speaker C|User Interface Designer
 ES2015|Speaker D|Marketing Expert
-ES2016|Speaker A|Project Manager
-ES2016|Speaker B|Industrial Designer
-ES2016|Speaker C|User Interface Designer
-ES2016|Speaker D|Marketing Expert
-IS1000|Speaker A|Marketing Expert
-IS1000|Speaker B|Project Manager
-IS1000|Speaker C|User Interface Designer
-IS1000|Speaker D|Industrial Designer
-IS1001|Speaker A|Project Manager
-IS1001|Speaker B|User Interface Designer
-IS1001|Speaker C|Industrial Designer
-IS1001|Speaker D|Marketing Expert
 IS1002|Speaker A|Project Manager
 IS1002|Speaker B|Industrial Designer
 IS1002|Speaker C|User Interface Designer
 IS1002|Speaker D|Marketing Expert
-IS1003|Speaker A|Project Manager
-IS1003|Speaker B|Industrial Designer
-IS1003|Speaker C|User Interface Designer
-IS1003|Speaker D|Marketing Expert
-IS1004|Speaker A|Project Manager
-IS1004|Speaker B|User Interface Designer
-IS1004|Speaker C|Industrial Designer
-IS1004|Speaker D|Marketing Expert
-IS1005|Speaker A|Project Manager
-IS1005|Speaker B|Industrial Designer
-IS1005|Speaker C|User Interface Designer
-IS1005|Speaker D|Marketing Expert
-IS1006|Speaker A|Project Manager
-IS1006|Speaker B|User Interface Designer
-IS1006|Speaker C|Industrial Designer
-IS1006|Speaker D|Marketing Expert
-IS1007|Speaker A|Project Manager
-IS1007|Speaker B|User Interface Designer
-IS1007|Speaker C|Industrial Designer
-IS1007|Speaker D|Marketing Expert
-IS1008|Speaker A|Project Manager
-IS1008|Speaker B|Industrial Designer
-IS1008|Speaker C|User Interface Designer
-IS1008|Speaker D|Marketing Expert
-IS1009|Speaker A|Project Manager
-IS1009|Speaker B|User Interface Designer
-IS1009|Speaker C|Industrial Designer
-IS1009|Speaker D|Marketing Expert
-TS3003|Speaker A|Project Manager
-TS3003|Speaker B|Industrial Designer
-TS3003|Speaker C|User Interface Designer
-TS3003|Speaker D|Marketing Expert
-TS3004|Speaker A|Project Manager
-TS3004|Speaker B|Industrial Designer
-TS3004|Speaker C|User Interface Designer
-TS3004|Speaker D|Marketing Expert
-TS3005|Speaker A|Project Manager
-TS3005|Speaker B|User Interface Designer
-TS3005|Speaker C|Industrial Designer
-TS3005|Speaker D|Marketing Expert
 TS3006|Speaker A|Project Manager
 TS3006|Speaker B|Industrial Designer
 TS3006|Speaker C|User Interface Designer
 TS3006|Speaker D|Marketing Expert
-TS3007|Speaker A|Project Manager
-TS3007|Speaker B|User Interface Designer
-TS3007|Speaker C|Industrial Designer
-TS3007|Speaker D|Marketing Expert
 TS3008|Speaker A|Project Manager
 TS3008|Speaker B|User Interface Designer
 TS3008|Speaker C|Industrial Designer
@@ -126,15 +26,3 @@ TS3009|Speaker A|Project Manager
 TS3009|Speaker B|User Interface Designer
 TS3009|Speaker C|Industrial Designer
 TS3009|Speaker D|Marketing Expert
-TS3010|Speaker A|Project Manager
-TS3010|Speaker B|User Interface Designer
-TS3010|Speaker C|Industrial Designer
-TS3010|Speaker D|Marketing Expert
-TS3011|Speaker A|Project Manager
-TS3011|Speaker B|User Interface Designer
-TS3011|Speaker C|Industrial Designer
-TS3011|Speaker D|Marketing Expert
-TS3012|Speaker A|Project Manager
-TS3012|Speaker B|User Interface Designer
-TS3012|Speaker C|Industrial Designer
-TS3012|Speaker D|Marketing Expert

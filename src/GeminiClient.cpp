@@ -12,14 +12,13 @@
 // ============================================================================
 // GeminiClient.cpp — Native WinHTTP HTTPS Client & Deterministic Fallback
 // ----------------------------------------------------------------------------
-// Synthesizes concise cited answers and 4-section pre-meeting briefs from C++
-// retrieved turns. Uses manual JSON escaping/parsing and falls back safely to
-// deterministic offline BM25 synthesis whenever disabled or offline.
+// Synthesizes 3-section answers (Summary, Decisions, Tone Cues) from C++
+// retrieved hits and [t-1, t, t+1] dialogue context. Uses manual JSON
+// escaping/parsing and falls back deterministically offline when disabled.
 // ============================================================================
 
 namespace {
 
-// Lightweight sort wrapper so MaxHeap/MinHeap can order TurnNode* chronologically.
 struct TurnIdWrapper {
     TurnNode* turn;
     TurnIdWrapper() : turn(nullptr) {}
@@ -41,10 +40,90 @@ MyString stripQuotes(const MyString& val) {
     return t;
 }
 
+MyString clipSnippet(const MyString& raw, int maxLen) {
+    MyString clean = raw.trim();
+    if (clean.length() <= maxLen) return clean;
+    int cut = maxLen - 3;
+    while (cut > maxLen / 2 && !myIsSpace(clean[cut])) --cut;
+    if (cut <= maxLen / 2) cut = maxLen - 3;
+    return clean.substr(0, cut).trim() + "...";
+}
+
+bool containsAnyToken(const DynamicArray<MyString>& toks, const char* const* list,
+                      int count, MyString& outMatched) {
+    for (int i = 0; i < toks.size(); ++i) {
+        for (int j = 0; j < count; ++j) {
+            if (toks[i].equals(list[j])) {
+                outMatched = MyString(list[j]);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+int scoreDecisionRelevance(const TurnNode* t) {
+    if (!t || t->wordCount < 4) return 0;
+    static const char* const kDecWords[] = {
+        "decid", "agree", "instead", "change", "drop", "replace", "switch",
+        "cut", "keep", "kept", "propos", "conced", "settle", "going for",
+        "euro", "cost", "budget", "price", "titanium", "kinetic", "battery",
+        "rubber", "plastic", "lcd", "speech", "solar", "favour", "favor"
+    };
+    int score = 0;
+    const int n = static_cast<int>(sizeof(kDecWords) / sizeof(kDecWords[0]));
+    for (int i = 0; i < n; ++i) {
+        if (t->text.containsIgnoreCase(kDecWords[i])) score += 2;
+    }
+    if (t->wordCount >= 8) score += 1;
+    return score;
+}
+
+void collectBridgedTurns(const DynamicArray<SearchResult>& topHits,
+                         const DoublyLinkedList& turns,
+                         DynamicArray<TurnIdWrapper>& outBridged) {
+    outBridged.clear();
+    DynamicArray<int> seedIndices(12);
+    for (int i = 0; i < topHits.size() && i < 4; ++i) {
+        seedIndices.pushBack(i);
+    }
+    const char stages[4] = { 'd', 'c', 'b', 'a' };
+    for (int s = 0; s < 4; ++s) {
+        int picked = 0;
+        for (int i = 0; i < topHits.size() && picked < 2 && seedIndices.size() < 10; ++i) {
+            TurnNode* hit = topHits[i].turn;
+            if (!hit) continue;
+            if (myToLowerChar(hit->stage) == stages[s]) {
+                if (!seedIndices.contains(i)) seedIndices.pushBack(i);
+                ++picked;
+            }
+        }
+    }
+    for (int i = 0; i < topHits.size() && seedIndices.size() < 10; ++i) {
+        if (!seedIndices.contains(i)) seedIndices.pushBack(i);
+    }
+
+    DynamicArray<int> seenIds(40);
+    DynamicArray<TurnNode*> win(4);
+    for (int s = 0; s < seedIndices.size() && outBridged.size() < 36; ++s) {
+        TurnNode* hit = topHits[seedIndices[s]].turn;
+        if (!hit) continue;
+        turns.getContextWindow(hit, 1, win);
+        for (int w = 0; w < win.size(); ++w) {
+            TurnNode* ct = win[w];
+            if (ct && !seenIds.contains(ct->turnId)) {
+                seenIds.pushBack(ct->turnId);
+                outBridged.pushBack(TurnIdWrapper(ct));
+            }
+        }
+    }
+    manualHeapSortAsc(outBridged);
+}
+
 } // namespace
 
 GeminiClient::GeminiClient()
-    : apiKey(""), modelName("gemini-3.5-flash-lite"), loaded(false) {}
+    : apiKey(""), modelName("gemini-2.5-flash-lite"), loaded(false) {}
 
 bool GeminiClient::loadEnv(const MyString& envPath) {
     std::ifstream in(envPath.c_str());
@@ -97,7 +176,6 @@ MyString GeminiClient::escapeJson(const MyString& raw) {
 }
 
 MyString GeminiClient::sanitizeAscii(const MyString& raw) {
-    // Converts common UTF-8 curly quotes / dashes to clean 7-bit ASCII for SFML
     MyString out;
     int i = 0;
     int n = raw.length();
@@ -142,11 +220,9 @@ bool GeminiClient::extractGeminiText(const MyString& json, MyString& outText) {
     int len = json.length();
     MyString combined;
 
-    // Scan through all "text" fields inside "parts" and concatenate non-thought parts
     while (cursor < len) {
         int keyPos = json.findFrom("\"text\"", cursor, false);
         if (keyPos < 0) break;
-        // Stop if we entered citationMetadata or subsequent blocks outside content.parts
         int lookBack = (keyPos - 64 > partsPos) ? (keyPos - 64) : partsPos;
         MyString windowBefore = json.substr(lookBack, keyPos - lookBack);
         bool isThoughtPart = windowBefore.containsIgnoreCase("\"thought\":true") ||
@@ -342,7 +418,6 @@ MyString GeminiClient::callWithFallback(const MyString& prompt, int maxTokens,
             return answer;
         }
         outLastStatus = st;
-        // Fast-fail on 400/401/403 (bad key/request), retry next model on 404/429/503/504
         if (st == 400 || st == 401 || st == 403) break;
     }
     return MyString("");
@@ -350,148 +425,204 @@ MyString GeminiClient::callWithFallback(const MyString& prompt, int maxTokens,
 
 MyString GeminiClient::buildOfflineSummary(const MyString& query,
                                            const MyString& teamFilter,
-                                           bool quarantineTS3012d,
-                                           const DynamicArray<SearchResult>& topHits) {
+                                           const DynamicArray<SearchResult>& topHits,
+                                           const DoublyLinkedList& turns) {
     if (topHits.isEmpty()) {
-        return MyString("No matching verbatim turns found for the current query and team scope.");
+        return MyString(
+            "Summary: No matching verbatim turns were found for the current query and team scope.\n"
+            "Decisions: No cross-meeting decision turns matched this query.\n"
+            "Tone Cues: No dialogue context turns available to assess."
+        );
     }
 
-    MyString s("Offline C++ Synthesis (BM25 + Stage Precedence): ");
-    if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL")) {
-        s.append("[Team ");
-        s.append(teamFilter);
-        s.append("] ");
-    }
-    if (quarantineTS3012d) {
-        s.append("[TS3012d Quarantined] ");
-    }
-
-    const SearchResult& top = topHits[0];
-    if (top.turn != nullptr) {
-        s.append("Top evidence in ");
-        s.append(top.turn->meetingId);
-        s.append(" (");
-        s.append(top.turn->speaker);
-        s.append(" [");
-        s.append(top.turn->speakerRole);
-        s.append("] at ");
-        s.append(top.turn->timestamp);
-        s.append("): \"");
-        MyString snippet = top.turn->text;
-        if (snippet.length() > 210) {
-            snippet = snippet.substr(0, 207);
-            snippet.append("...");
+    // 1. Summary: 1-2 grammatical sentences citing exact meeting IDs and speaker roles
+    MyString summaryLine("Summary: ");
+    const TurnNode* top = topHits[0].turn;
+    if (top != nullptr) {
+        if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL")) {
+            summaryLine.append("Within Team ");
+            summaryLine.append(teamFilter);
+            summaryLine.append(", ");
+        } else {
+            summaryLine.append("Across the retrieved meetings, ");
         }
-        s.append(snippet);
-        s.append("\"");
+        summaryLine.append("the strongest evidence appears in ");
+        summaryLine.append(top->meetingId);
+        summaryLine.append(", where ");
+        summaryLine.append(top->speaker);
+        summaryLine.append(" (");
+        summaryLine.append(top->speakerRole);
+        summaryLine.append(" at ");
+        summaryLine.append(top->timestamp);
+        summaryLine.append(") states: \"");
+        summaryLine.append(clipSnippet(top->text, 150));
+        summaryLine.append("\".");
     }
 
-    if (topHits.size() > 1 && topHits[1].turn != nullptr) {
-        s.append(" | Supporting turn in ");
-        s.append(topHits[1].turn->meetingId);
-        s.append(" (");
-        s.append(topHits[1].turn->speaker);
-        s.append(" [");
-        s.append(topHits[1].turn->speakerRole);
-        s.append("]).");
+    const TurnNode* second = nullptr;
+    for (int i = 1; i < topHits.size() && i < 10; ++i) {
+        TurnNode* cand = topHits[i].turn;
+        if (!cand) continue;
+        if (!top || !cand->meetingId.equalsIgnoreCase(top->meetingId) ||
+            !cand->speaker.equalsIgnoreCase(top->speaker)) {
+            second = cand;
+            break;
+        }
     }
+    if (!second && topHits.size() > 1) second = topHits[1].turn;
+    if (second != nullptr) {
+        summaryLine.append(" Supporting context from ");
+        summaryLine.append(second->meetingId);
+        summaryLine.append(" (");
+        summaryLine.append(second->speaker);
+        summaryLine.append(", ");
+        summaryLine.append(second->speakerRole);
+        summaryLine.append(") adds: \"");
+        summaryLine.append(clipSnippet(second->text, 115));
+        summaryLine.append("\".");
+    }
+
+    // Collect bridged [t-1, t, t+1] context across up to top-10 hits
+    DynamicArray<TurnIdWrapper> bridged(40);
+    collectBridgedTurns(topHits, turns, bridged);
+
+    // 2. Decisions: cross-meeting stage progression (a -> b -> c -> d)
+    TurnNode* stageBest[4] = { nullptr, nullptr, nullptr, nullptr };
+    int stageScore[4] = { -1, -1, -1, -1 };
+
+    // Prefer top-ranked hits and decision-bearing bridged neighbors per stage
+    for (int i = 0; i < topHits.size() && i < 10; ++i) {
+        TurnNode* t = topHits[i].turn;
+        if (!t) continue;
+        int stIdx = myToLowerChar(t->stage) - 'a';
+        if (stIdx < 0 || stIdx > 3) continue;
+        int sc = 10 - i + scoreDecisionRelevance(t);
+        if (sc > stageScore[stIdx]) {
+            stageScore[stIdx] = sc;
+            stageBest[stIdx] = t;
+        }
+    }
+    for (int i = 0; i < bridged.size(); ++i) {
+        TurnNode* t = bridged[i].turn;
+        if (!t) continue;
+        int stIdx = myToLowerChar(t->stage) - 'a';
+        if (stIdx < 0 || stIdx > 3) continue;
+        int rel = scoreDecisionRelevance(t);
+        if (rel > 0 && rel > stageScore[stIdx]) {
+            stageScore[stIdx] = rel;
+            stageBest[stIdx] = t;
+        }
+    }
+
+    MyString decisionsLine("Decisions: ");
+    int stagesShown = 0;
+    for (int s = 0; s < 4; ++s) {
+        TurnNode* st = stageBest[s];
+        if (!st) continue;
+        if (stagesShown > 0) decisionsLine.append(" -> ");
+        decisionsLine.append(st->meetingId);
+        decisionsLine.append(" (");
+        decisionsLine.append(st->speakerRole);
+        decisionsLine.append("): \"");
+        decisionsLine.append(clipSnippet(st->text, 95));
+        decisionsLine.append("\"");
+        ++stagesShown;
+    }
+    if (stagesShown == 0) {
+        decisionsLine.append("No multi-stage proposal or concession shifts detected in the top results.");
+    }
+
+    // 3. Tone Cues: scan [t-1, t, t+1] context turns for spoken dialogue cues
+    static const char* const kHedgeWords[] = {
+        "maybe", "guess", "probably", "suppose", "might", "unsure"
+    };
+    static const char* const kUrgencyWords[] = {
+        "problem", "problems", "cost", "costs", "drop", "dropped",
+        "budget", "expensive", "cheap", "euro", "euros", "cut", "price", "limit"
+    };
+    static const char* const kAgreeWords[] = {
+        "definitely", "agree", "agreed", "great", "like", "love",
+        "cool", "good", "yes", "favorite", "favourite", "perfect"
+    };
+    static const char* const kPushbackWords[] = {
+        "no", "but", "instead", "however", "rather", "conflict", "disagree"
+    };
+
+    MyString hedgeCue, hedgeWhere;
+    MyString urgencyCue, urgencyWhere;
+    MyString agreeCue, agreeWhere;
+    MyString pushCue, pushWhere;
+
+    DynamicArray<MyString> toks(48);
+    for (int i = 0; i < bridged.size(); ++i) {
+        TurnNode* t = bridged[i].turn;
+        if (!t) continue;
+        tokenizeWords(t->text, toks);
+
+        MyString matched;
+        if (hedgeCue.isEmpty()) {
+            if (t->text.containsIgnoreCase("not sure")) hedgeCue = MyString("not sure");
+            else if (t->text.containsIgnoreCase("sort of")) hedgeCue = MyString("sort of");
+            else if (t->text.containsIgnoreCase("kind of")) hedgeCue = MyString("kind of");
+            else if (containsAnyToken(toks, kHedgeWords, 6, matched)) hedgeCue = matched;
+            if (!hedgeCue.isEmpty()) {
+                hedgeWhere = t->meetingId + " " + t->speaker;
+            }
+        }
+        if (urgencyCue.isEmpty() && containsAnyToken(toks, kUrgencyWords, 14, matched)) {
+            urgencyCue = matched;
+            urgencyWhere = t->meetingId + " " + t->speaker;
+        }
+        if (agreeCue.isEmpty() && containsAnyToken(toks, kAgreeWords, 12, matched)) {
+            agreeCue = matched;
+            agreeWhere = t->meetingId + " " + t->speaker;
+        }
+        if (pushCue.isEmpty()) {
+            if (containsAnyToken(toks, kPushbackWords, 7, matched)) pushCue = matched;
+            else if (t->text.containsIgnoreCase("don't")) pushCue = MyString("don't");
+            else if (t->text.containsIgnoreCase("can't")) pushCue = MyString("can't");
+            else if (t->text.containsIgnoreCase("won't")) pushCue = MyString("won't");
+            if (!pushCue.isEmpty()) {
+                pushWhere = t->meetingId + " " + t->speaker;
+            }
+        }
+    }
+
+    MyString toneLine("Tone Cues: ");
+    int cueCount = 0;
+    auto appendCue = [&](const char* label, const MyString& word, const MyString& where) {
+        if (word.isEmpty()) return;
+        if (cueCount > 0) toneLine.append("; ");
+        toneLine.append(label);
+        toneLine.append(" (\"");
+        toneLine.append(word);
+        toneLine.append("\" in ");
+        toneLine.append(where);
+        toneLine.append(")");
+        ++cueCount;
+    };
+    appendCue("Urgency/cost concern", urgencyCue, urgencyWhere);
+    appendCue("Pushback/disagreement", pushCue, pushWhere);
+    appendCue("Hedging/uncertainty", hedgeCue, hedgeWhere);
+    appendCue("Agreement/enthusiasm", agreeCue, agreeWhere);
+
+    if (cueCount == 0) {
+        toneLine.append("Neutral, task-focused discussion across the retrieved [t-1, t, t+1] context turns.");
+    } else {
+        toneLine.pushBack('.');
+    }
+
     (void)query;
-    return s;
-}
-
-MyString GeminiClient::buildOfflineTeamBrief(const MyString& teamId,
-                                             char blockedLastStage,
-                                             const DynamicArray<TurnNode*>& safeTurns) {
-    if (safeTurns.isEmpty()) {
-        MyString msg("No prior turns available for Team ");
-        msg.append(teamId);
-        msg.append(".");
-        return msg;
-    }
-
-    MyString decisions, changes, actions, openIssues;
-    int dCnt = 0, cCnt = 0, aCnt = 0, uCnt = 0;
-
-    for (int i = 0; i < safeTurns.size(); ++i) {
-        TurnNode* t = safeTurns[i];
-        if (!t || t->wordCount < 6) continue;
-        if (myToLowerChar(t->stage) >= myToLowerChar(blockedLastStage)) continue;
-
-        MyString snip = t->text;
-        if (snip.length() > 165) snip = snip.substr(0, 162) + "...";
-
-        auto appendCite = [&](MyString& dst) {
-            dst.append("- ");
-            dst.append(t->speaker);
-            dst.append(" (");
-            dst.append(t->speakerRole);
-            dst.append(") [");
-            dst.append(t->meetingId);
-            dst.append(" @ ");
-            dst.append(t->timestamp);
-            dst.append("]: \"");
-            dst.append(snip);
-            dst.append("\"\n");
-        };
-
-        if (dCnt < 4 && (t->text.containsIgnoreCase("decid") ||
-                         t->text.containsIgnoreCase("definitely") ||
-                         t->text.containsIgnoreCase("going for") ||
-                         t->text.containsIgnoreCase("agree") ||
-                         t->text.containsIgnoreCase("rubber") ||
-                         t->text.containsIgnoreCase("plastic") ||
-                         t->text.containsIgnoreCase("titanium") ||
-                         t->text.containsIgnoreCase("battery") ||
-                         t->text.containsIgnoreCase("screen"))) {
-            appendCite(decisions);
-            ++dCnt;
-        } else if (cCnt < 4 && (t->text.containsIgnoreCase("instead") ||
-                                t->text.containsIgnoreCase("change") ||
-                                t->text.containsIgnoreCase("drop") ||
-                                t->text.containsIgnoreCase("replace") ||
-                                t->text.containsIgnoreCase("switch") ||
-                                t->text.containsIgnoreCase("not very popular"))) {
-            appendCite(changes);
-            ++cCnt;
-        } else if (aCnt < 4 && (t->text.containsIgnoreCase("work together") ||
-                                t->text.containsIgnoreCase("supposed to") ||
-                                t->text.containsIgnoreCase("find out") ||
-                                t->text.containsIgnoreCase("prototype") ||
-                                t->text.containsIgnoreCase("investigat") ||
-                                t->text.containsIgnoreCase("report"))) {
-            appendCite(actions);
-            ++aCnt;
-        } else if (uCnt < 4 && (t->text.containsIgnoreCase("finance") ||
-                                t->text.containsIgnoreCase("don't have") ||
-                                t->text.containsIgnoreCase("problem") ||
-                                t->text.containsIgnoreCase("question") ||
-                                t->text.containsIgnoreCase("cost") ||
-                                t->text.containsIgnoreCase("price") ||
-                                t->text.containsIgnoreCase("budget"))) {
-            appendCite(openIssues);
-            ++uCnt;
-        }
-    }
-
-    MyString brief("TEAM ");
-    brief.append(teamId);
-    brief.append(" PRE-MEETING EXECUTIVE BRIEF (Meetings prior to Stage ");
-    brief.pushBack(myToUpperChar(blockedLastStage));
-    brief.append(" Only | Strict Isolation)\n\n");
-    brief.append("1. Decisions Made\n");
-    brief.append(decisions.isEmpty() ? MyString("- Reviewed functional design requirements across prior meetings.\n") : decisions);
-    brief.append("\n2. Changes & Reversals Along the Way\n");
-    brief.append(changes.isEmpty() ? MyString("- Refined component and material choices across design sessions.\n") : changes);
-    brief.append("\n3. Open Actions & Owners\n");
-    brief.append(actions.isEmpty() ? MyString("- Industrial & UI designers preparing prototype specs for the final review.\n") : actions);
-    brief.append("\n4. Unresolved Disagreements & Risks\n");
-    brief.append(openIssues.isEmpty() ? MyString("- Final component costing and budget trade-offs pending final session.\n") : openIssues);
-    return brief;
+    MyString out(summaryLine);
+    out.pushBack('\n');
+    out.append(decisionsLine);
+    out.pushBack('\n');
+    out.append(toneLine);
+    return out;
 }
 
 MyString GeminiClient::synthesize(const MyString& query,
                                   const MyString& teamFilter,
-                                  bool quarantineTS3012d,
                                   const DynamicArray<SearchResult>& topHits,
                                   const DoublyLinkedList& turns,
                                   bool requestGemini,
@@ -500,80 +631,39 @@ MyString GeminiClient::synthesize(const MyString& query,
     outUsedGemini = false;
     if (topHits.isEmpty()) {
         outStatusMsg = "No retrieved hits to synthesize.";
-        return buildOfflineSummary(query, teamFilter, quarantineTS3012d, topHits);
+        return buildOfflineSummary(query, teamFilter, topHits, turns);
     }
 
     if (!requestGemini) {
         outStatusMsg = "Offline C++ Deterministic Mode";
-        return buildOfflineSummary(query, teamFilter, quarantineTS3012d, topHits);
+        return buildOfflineSummary(query, teamFilter, topHits, turns);
     }
 
     if (!isConfigured()) {
         outStatusMsg = "No GEMINI_API_KEY in .env -> Offline Fallback";
-        return buildOfflineSummary(query, teamFilter, quarantineTS3012d, topHits);
+        return buildOfflineSummary(query, teamFilter, topHits, turns);
     }
 
-    // Pass 1: Always lock in Top-4 highest-scoring hits first so critical Stage-D answers are never truncated
-    // Pass 2: Diversify across stages d, c, b, a (up to 2 seeds per stage) up to 36 bridged turns
-    DynamicArray<int> seedIndices(14);
-    for (int i = 0; i < topHits.size() && i < 4; ++i) {
-        seedIndices.pushBack(i);
-    }
-    const char stages[4] = { 'd', 'c', 'b', 'a' };
-    for (int s = 0; s < 4; ++s) {
-        int picked = 0;
-        for (int i = 0; i < topHits.size() && picked < 2 && seedIndices.size() < 12; ++i) {
-            TurnNode* hit = topHits[i].turn;
-            if (!hit) continue;
-            if (myToLowerChar(hit->stage) == stages[s]) {
-                if (!seedIndices.contains(i)) seedIndices.pushBack(i);
-                ++picked;
-            }
-        }
-    }
-    // Pass 3: On single-meeting/stage queries, fill up to 10 seeds from remaining top hits
-    for (int i = 0; i < topHits.size() && seedIndices.size() < 10; ++i) {
-        if (!seedIndices.contains(i)) {
-            seedIndices.pushBack(i);
-        }
-    }
+    DynamicArray<TurnIdWrapper> bridged(40);
+    collectBridgedTurns(topHits, turns, bridged);
 
-    DynamicArray<TurnIdWrapper> bridged(48);
-    DynamicArray<int> seenIds(48);
-    DynamicArray<TurnNode*> win(4);
-
-    for (int s = 0; s < seedIndices.size() && bridged.size() < 38; ++s) {
-        TurnNode* hit = topHits[seedIndices[s]].turn;
-        if (!hit) continue;
-        turns.getContextWindow(hit, 1, win);
-        for (int w = 0; w < win.size(); ++w) {
-            TurnNode* ct = win[w];
-            if (!ct) continue;
-            if (quarantineTS3012d && ct->meetingId.equalsIgnoreCase("TS3012d")) continue;
-            if (!seenIds.contains(ct->turnId)) {
-                seenIds.pushBack(ct->turnId);
-                bridged.pushBack(TurnIdWrapper(ct));
-            }
-        }
-    }
-    manualHeapSortAsc(bridged);
-
-    MyString prompt("You are an expert AMI meeting memory analyst. ");
-    prompt.append("Answer the user's question in 2 to 3 crisp, plain ASCII sentences using ONLY the chronological transcript evidence below. ");
-    prompt.append("Pay careful attention to decisions that CHANGED over meetings (a -> b -> c -> d): mention the earlier proposal/objection AND the final consensus/concession. ");
-    prompt.append("Cite exact meeting IDs (e.g. TS3006d) and Speaker letters/roles. ");
-    prompt.append("Query: ");
+    MyString prompt(
+        "You are an AMI meeting analyst. Using ONLY the chronological [t-1, t, t+1] "
+        "transcript evidence below, respond with EXACTLY three plain-ASCII labeled lines "
+        "(no markdown bullets, no extra headers):\n"
+        "Summary: <1-2 grammatical sentences answering the query, citing exact meeting IDs and speaker roles>\n"
+        "Decisions: <cross-meeting decision progression across stages a -> b -> c -> d, noting proposals vs changes/concessions>\n"
+        "Tone Cues: <observed spoken dialogue tone cues from the turns, such as hedging/uncertainty, urgency/cost concern, agreement/enthusiasm, or pushback/disagreement>\n"
+        "Query: "
+    );
     prompt.append(query);
     if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL")) {
         prompt.append(" | Scope: Team ");
         prompt.append(teamFilter);
     }
-    if (quarantineTS3012d) {
-        prompt.append(" | Note: TS3012d is strictly quarantined.");
-    }
     prompt.append("\n\nChronological Bridged Transcript Evidence:\n");
 
-    int maxEv = (bridged.size() < 40) ? bridged.size() : 40;
+    int maxEv = (bridged.size() < 36) ? bridged.size() : 36;
     for (int i = 0; i < maxEv; ++i) {
         TurnNode* t = bridged[i].turn;
         if (!t) continue;
@@ -587,7 +677,7 @@ MyString GeminiClient::synthesize(const MyString& query,
         prompt.append(t->timestamp);
         prompt.append("] ");
         MyString txt = t->text;
-        if (txt.length() > 360) txt = txt.substr(0, 360);
+        if (txt.length() > 340) txt = txt.substr(0, 340);
         prompt.append(txt);
         prompt.append("\n");
     }
@@ -599,112 +689,11 @@ MyString GeminiClient::synthesize(const MyString& query,
         outStatusMsg = MyString("Gemini Live (");
         outStatusMsg.append(usedModel);
         outStatusMsg.append(")");
-        return res;
+        return sanitizeAscii(res);
     }
 
     outStatusMsg = MyString("Gemini HTTP ");
     outStatusMsg.appendInt(lastStatus);
     outStatusMsg.append(" -> Offline Fallback");
-    return buildOfflineSummary(query, teamFilter, quarantineTS3012d, topHits);
-}
-
-MyString GeminiClient::synthesizeTeamPreBrief(const MyString& teamId,
-                                            char blockedLastStage,
-                                            const DynamicArray<TurnNode*>& safeTurns,
-                                            bool requestGemini,
-                                            bool& outUsedGemini,
-                                            MyString& outStatusMsg) const {
-    outUsedGemini = false;
-    char blockedLower = myToLowerChar(blockedLastStage);
-
-    if (!requestGemini || !isConfigured()) {
-        outStatusMsg = MyString("Offline C++ Pre-Brief (");
-        outStatusMsg.append(teamId);
-        outStatusMsg.append(" | Blocked ");
-        outStatusMsg.append(teamId);
-        outStatusMsg.pushBack(blockedLower);
-        outStatusMsg.append(")");
-        return buildOfflineTeamBrief(teamId, blockedLower, safeTurns);
-    }
-
-    MyString prompt("You are preparing an executive pre-meeting brief for Team ");
-    prompt.append(teamId);
-    prompt.append(" prior to their final meeting. Use ONLY the provided transcripts from meetings before the final stage. ");
-    prompt.append("Refer to the upcoming session only as 'the final meeting' and NEVER write the blocked future meeting ID. ");
-    prompt.append("Format into 4 concise numbered plain-ASCII sections:\n");
-    prompt.append("1. Decisions Made\n2. Changes Along the Way\n3. Open Actions & Owners\n4. Unresolved Disagreements Still Open\n");
-    prompt.append("Cite exact meeting IDs and Speaker roles.\n\nPrior Meeting Transcripts:\n");
-
-    const char stages[4] = { 'a', 'b', 'c', 'd' };
-    for (int s = 0; s < 4; ++s) {
-        if (stages[s] >= blockedLower) break;
-        DynamicArray<TurnNode*> stageTurns(120);
-        for (int i = 0; i < safeTurns.size(); ++i) {
-            TurnNode* t = safeTurns[i];
-            if (!t || myToLowerChar(t->stage) >= blockedLower) continue;
-            if (myToLowerChar(t->stage) == stages[s] && t->wordCount >= 8) {
-                stageTurns.pushBack(t);
-            }
-        }
-        int step = (stageTurns.size() > 14) ? (stageTurns.size() / 14) : 1;
-        int picked = 0;
-        for (int i = 0; i < stageTurns.size() && picked < 14; i += step) {
-            TurnNode* t = stageTurns[i];
-            prompt.append("[");
-            prompt.append(t->meetingId);
-            prompt.append(" | ");
-            prompt.append(t->speaker);
-            prompt.append(" (");
-            prompt.append(t->speakerRole);
-            prompt.append(")] ");
-            MyString txt = t->text;
-            if (txt.length() > 240) txt = txt.substr(0, 240);
-            prompt.append(txt);
-            prompt.append("\n");
-            ++picked;
-        }
-    }
-
-    MyString usedModel;
-    int lastStatus = 0;
-    MyString res = callWithFallback(prompt, 760, outUsedGemini, usedModel, lastStatus);
-    if (outUsedGemini && !res.isEmpty()) {
-        // Ensure Gemini prose also never echoes the blocked final meeting ID
-        MyString blockedId(teamId);
-        blockedId.pushBack(blockedLower);
-        int bLen = blockedId.length();
-        int guard = 0;
-        while (guard < 8) {
-            int pos = res.find(blockedId.c_str(), true);
-            if (pos < 0) break;
-            MyString prefix = (pos > 0) ? res.substr(0, pos) : MyString("");
-            MyString suffix = (pos + bLen < res.length())
-                ? res.substr(pos + bLen, res.length() - pos - bLen) : MyString("");
-            res = prefix + MyString("the final meeting") + suffix;
-            ++guard;
-        }
-        outStatusMsg = MyString("Gemini Brief (");
-        outStatusMsg.append(usedModel);
-        outStatusMsg.append(" | 0% ");
-        outStatusMsg.append(teamId);
-        outStatusMsg.pushBack(blockedLower);
-        outStatusMsg.append(")");
-        return res;
-    }
-
-    outStatusMsg = MyString("Offline C++ Pre-Brief (Fallback | Blocked ");
-    outStatusMsg.append(teamId);
-    outStatusMsg.pushBack(blockedLower);
-    outStatusMsg.append(")");
-    return buildOfflineTeamBrief(teamId, blockedLower, safeTurns);
-}
-
-MyString GeminiClient::synthesizeTS3012Brief(const DynamicArray<TurnNode*>& ts3012SafeTurns,
-                                             bool requestGemini,
-                                             bool& outUsedGemini,
-                                             MyString& outStatusMsg) const {
-    return synthesizeTeamPreBrief(
-        MyString("TS3012"), 'd', ts3012SafeTurns,
-        requestGemini, outUsedGemini, outStatusMsg
-    );
+    return buildOfflineSummary(query, teamFilter, topHits, turns);
 }

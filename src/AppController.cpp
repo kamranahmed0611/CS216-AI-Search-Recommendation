@@ -9,12 +9,12 @@
 #include <windows.h>
 
 // ============================================================================
-// AppController.cpp — End-to-End Retrieval, Graph & History Coordinator
+// AppController.cpp — End-to-End Retrieval, Graph & Synthesis Coordinator
 // ----------------------------------------------------------------------------
 // Orchestrates corpus ingestion, Trie autocomplete, O(1) team-partitioned
-// BM25 + MaxHeap ranking, DoublyLinkedList gap-bridging, WeightedGraph BFS +
-// Dijkstra discovery, HistoryLog + Stacks, SAPI TTS, and async WinHTTP
-// Gemini synthesis guarded by a Win32 CRITICAL_SECTION.
+// BM25 + MaxHeap ranking, DoublyLinkedList [t-1, t, t+1] context,
+// WeightedGraph BFS + Dijkstra discovery, Stack Back history, SAPI TTS,
+// and async WinHTTP Gemini synthesis guarded by a Win32 CRITICAL_SECTION.
 // ============================================================================
 
 namespace {
@@ -29,16 +29,6 @@ DWORD WINAPI geminiWorkerProc(LPVOID lpParam) {
     return 0;
 }
 
-MyString cleanPipeField(const MyString& s) {
-    MyString out;
-    for (int i = 0; i < s.length(); ++i) {
-        char c = s[i];
-        if (c == '|' || c == '\n' || c == '\r') out.pushBack(' ');
-        else out.pushBack(c);
-    }
-    return out;
-}
-
 } // namespace
 
 AppController::AppController()
@@ -47,16 +37,15 @@ AppController::AppController()
       turnLookup(64),
       index(16381),
       teamTable(97),
-      teams(40),
+      teams(16),
       presets(16),
       currentQuery(""),
       activeTeamFilter("AUTO"),
       effectiveTeamFilter("ALL"),
       autoDetectedTeam(false),
-      quarantineTS3012d(true),
       temporalBoost(true),
       geminiEnabled(false),
-      currentResults(24),
+      currentResults(12),
       selectedResultIdx(-1),
       selectedTurn(nullptr),
       contextWindow(8),
@@ -67,15 +56,6 @@ AppController::AppController()
       summaryText(""),
       summaryStatus("Ready"),
       lastBenchmarkReport(""),
-      briefTeamId("TS3012"),
-      briefBlockedMeeting("TS3012d"),
-      briefAllowedMeetings("TS3012a, TS3012b, TS3012c"),
-      briefText(""),
-      briefStatus("Ready"),
-      briefEvidenceTurns(16),
-      briefUsedGemini(false),
-      briefPending(false),
-      briefLatencyMs(0.0),
       summaryUsedGemini(false),
       summaryPending(false),
       lastTrieMs(0.0),
@@ -84,10 +64,10 @@ AppController::AppController()
       lastGeminiMs(0.0),
       initialized(false),
       syncLock(nullptr),
-      workerThreadHandle(nullptr),
+      activeWorkerHandles(8),
+      shuttingDown(0),
       searchGeneration(0),
       asyncReady(false),
-      asyncIsBrief(false),
       asyncGen(0),
       asyncUsedGemini(false),
       asyncMs(0.0) {
@@ -97,12 +77,17 @@ AppController::AppController()
 }
 
 AppController::~AppController() {
-    if (workerThreadHandle != nullptr) {
-        HANDLE h = reinterpret_cast<HANDLE>(workerThreadHandle);
-        WaitForSingleObject(h, 4000);
-        CloseHandle(h);
-        workerThreadHandle = nullptr;
+    InterlockedExchange(&shuttingDown, 1);
+
+    for (int i = 0; i < activeWorkerHandles.size(); ++i) {
+        HANDLE h = reinterpret_cast<HANDLE>(activeWorkerHandles[i]);
+        if (h != nullptr) {
+            WaitForSingleObject(h, INFINITE);
+            CloseHandle(h);
+        }
     }
+    activeWorkerHandles.clear();
+
     if (syncLock != nullptr) {
         CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
         DeleteCriticalSection(cs);
@@ -143,140 +128,49 @@ bool AppController::initialize(const MyString& baseDataDir) {
         stats.parseTimeMs = t1 - t0;
     }
     initialized = ok;
-    if (ok) {
-        loadHistoryFile();
-        // Pre-populate instant offline TS3012 brief at startup (0ms - never block window launch!)
-        MyString savedTeam("TS3012");
-        if (!teams.contains(savedTeam) && !teams.isEmpty()) savedTeam = teams[0];
-        bool prevGem = geminiEnabled;
-        geminiEnabled = false;
-        generateTeamPreBrief(savedTeam, false);
-        geminiEnabled = prevGem;
-        // Also populate initial Graph Explorer selection with first meeting of TS3006d or turn 0
-        int mIdx = graph.findMeetingIndex(MyString("TS3006d"));
-        if (mIdx < 0 && graph.getNodeCount() > 0) mIdx = 0;
-        if (mIdx >= 0) {
-            TurnNode* ft = findFirstTurnOfMeeting(mIdx);
-            if (ft) updateSelectionArtifacts(ft);
+
+    if (ok && graph.getNodeCount() > 0) {
+        // Pre-select node 0 so Tab 2 (Graph) has a valid default center and
+        // BFS/Dijkstra recommendations on launch while currentQuery stays empty.
+        TurnNode* ft = findFirstTurnOfMeeting(0);
+        if (ft != nullptr) {
+            updateSelectionArtifacts(ft);
         }
     }
     return ok;
 }
 
+void AppController::pruneFinishedWorkers() {
+    for (int i = activeWorkerHandles.size() - 1; i >= 0; --i) {
+        HANDLE h = reinterpret_cast<HANDLE>(activeWorkerHandles[i]);
+        if (h == nullptr) {
+            activeWorkerHandles.removeAt(i);
+            continue;
+        }
+        if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) {
+            CloseHandle(h);
+            activeWorkerHandles.removeAt(i);
+        }
+    }
+}
+
 void AppController::update() {
     voice.update();
+    pruneFinishedWorkers();
 
     if (syncLock != nullptr) {
         CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
         EnterCriticalSection(cs);
         if (asyncReady && asyncGen == searchGeneration) {
-            if (asyncIsBrief) {
-                briefText = asyncText;
-                briefStatus = asyncStatus;
-                briefUsedGemini = asyncUsedGemini;
-                briefLatencyMs = asyncMs;
-                briefPending = false;
-                if (currentQuery.containsIgnoreCase("brief") &&
-                    (effectiveTeamFilter.equalsIgnoreCase(asyncBriefTeam) ||
-                     currentQuery.containsIgnoreCase(asyncBriefTeam.c_str()))) {
-                    summaryText = asyncText;
-                    summaryStatus = asyncStatus;
-                    summaryUsedGemini = asyncUsedGemini;
-                    lastGeminiMs = asyncMs;
-                    summaryPending = false;
-                }
-            } else {
-                summaryText = asyncText;
-                summaryStatus = asyncStatus;
-                summaryUsedGemini = asyncUsedGemini;
-                lastGeminiMs = asyncMs;
-                summaryPending = false;
-            }
+            summaryText = asyncText;
+            summaryStatus = asyncStatus;
+            summaryUsedGemini = asyncUsedGemini;
+            lastGeminiMs = asyncMs;
+            summaryPending = false;
             asyncReady = false;
         }
         LeaveCriticalSection(cs);
     }
-}
-
-void AppController::saveHistoryFile() const {
-    std::ofstream fout("data/search_history.txt");
-    if (!fout.is_open()) return;
-    DynamicArray<HistoryRecord> list(32);
-    historyLog.collectOldestFirst(list);
-    int start = (list.size() > 60) ? (list.size() - 60) : 0;
-    for (int i = start; i < list.size(); ++i) {
-        const HistoryRecord& r = list[i];
-        fout << cleanPipeField(r.mode).c_str() << "|"
-             << cleanPipeField(r.query).c_str() << "|"
-             << cleanPipeField(r.teamScope).c_str() << "|"
-             << r.hitCount << "|"
-             << cleanPipeField(r.topMeeting).c_str() << "|"
-             << cleanPipeField(r.topSnippet).c_str() << "|"
-             << (r.usedGemini ? 1 : 0) << "|"
-             << r.latencyMs << "\n";
-    }
-}
-
-void AppController::loadHistoryFile() {
-    std::ifstream fin("data/search_history.txt");
-    if (!fin.is_open()) return;
-    historyLog.clear();
-    MyString line;
-    while (SysUtil::readStreamLine(fin, line)) {
-        if (line.trim().isEmpty()) continue;
-        int pipes[7];
-        int pc = 0;
-        for (int i = 0; i < line.length() && pc < 7; ++i) {
-            if (line[i] == '|') pipes[pc++] = i;
-        }
-        if (pc < 6) continue;
-        HistoryRecord r;
-        r.mode = line.substr(0, pipes[0]);
-        r.query = line.substr(pipes[0] + 1, pipes[1] - pipes[0] - 1);
-        r.teamScope = line.substr(pipes[1] + 1, pipes[2] - pipes[1] - 1);
-        r.hitCount = myParseInt(line.substr(pipes[2] + 1, pipes[3] - pipes[2] - 1).c_str(), 0);
-        r.topMeeting = line.substr(pipes[3] + 1, pipes[4] - pipes[3] - 1);
-        r.topSnippet = line.substr(pipes[4] + 1, pipes[5] - pipes[4] - 1);
-        if (pc >= 7) {
-            r.usedGemini = (myParseInt(line.substr(pipes[5] + 1, pipes[6] - pipes[5] - 1).c_str(), 0) != 0);
-        }
-        historyLog.appendRecord(r);
-    }
-}
-
-void AppController::recordHistory(const MyString& mode, const MyString& query,
-                                  const MyString& scope, int hitCount,
-                                  const MyString& topMeeting, const MyString& topSnippet,
-                                  bool usedGem, double latMs) {
-    HistoryRecord rec;
-    rec.mode = mode;
-    rec.query = query;
-    rec.teamScope = scope;
-    rec.quarantineLast = quarantineTS3012d;
-    rec.hitCount = hitCount;
-    rec.topMeeting = topMeeting.isEmpty() ? MyString("-") : topMeeting;
-    MyString snip;
-    bool prevSp = false;
-    for (int i = 0; i < topSnippet.length() && snip.length() < 110; ++i) {
-        char c = topSnippet[i];
-        if (c == '\r' || c == '\n' || c == '\t' || c == ' ') {
-            if (!prevSp && !snip.isEmpty()) {
-                snip.pushBack(' ');
-                prevSp = true;
-            }
-        } else {
-            snip.pushBack(c);
-            prevSp = false;
-        }
-    }
-    if (topSnippet.length() > 110 && snip.length() >= 107) {
-        snip = snip.substr(0, 107) + "...";
-    }
-    rec.topSnippet = snip.trim();
-    rec.usedGemini = usedGem;
-    rec.latencyMs = latMs;
-    historyLog.appendRecord(rec);
-    saveHistoryFile();
 }
 
 void AppController::getAutocomplete(const MyString& fullInput,
@@ -286,7 +180,7 @@ void AppController::getAutocomplete(const MyString& fullInput,
     outLastWord.clear();
 
     int end = fullInput.length() - 1;
-    if (end < 0 || myIsSpace(fullInput[end])) return;
+    if (end < 0 || !myIsAlphaNum(fullInput[end])) return;
 
     int start = end;
     while (start > 0 && myIsAlphaNum(fullInput[start - 1])) {
@@ -331,7 +225,6 @@ MyString AppController::detectTeamFromQuery(const MyString& query, bool& outDete
             if (foundTeam.isEmpty()) {
                 foundTeam = matched;
             } else if (!foundTeam.equalsIgnoreCase(matched)) {
-                // Multi-team query: stay on Global HashTable across all mentioned teams
                 outDetected = false;
                 return MyString("ALL");
             }
@@ -353,18 +246,6 @@ TurnNode* AppController::findFirstTurnOfMeeting(int meetingIdx) const {
     return nullptr;
 }
 
-void AppController::getFullMeetingTurns(const MyString& meetingId,
-                                        DynamicArray<TurnNode*>& outTurns) const {
-    outTurns.clear();
-    if (meetingId.isEmpty()) return;
-    for (int i = 0; i < turnLookup.size(); ++i) {
-        TurnNode* t = turnLookup[i];
-        if (t && t->meetingId.equalsIgnoreCase(meetingId)) {
-            outTurns.pushBack(t);
-        }
-    }
-}
-
 void AppController::updateSelectionArtifacts(TurnNode* target) {
     selectedTurn = target;
     contextWindow.clear();
@@ -377,7 +258,7 @@ void AppController::updateSelectionArtifacts(TurnNode* target) {
     turns.getContextWindow(target, 1, contextWindow);
 
     double g0 = SysUtil::qpcNowMs();
-    graph.bfsRecommend(target->meetingIdx, 6, quarantineTS3012d, graphRecs);
+    graph.bfsRecommend(target->meetingIdx, 6, graphRecs);
 
     int pathTarget = customGraphTargetIdx;
     if (pathTarget < 0 || pathTarget >= graph.getNodeCount() || pathTarget == target->meetingIdx) {
@@ -394,7 +275,7 @@ void AppController::updateSelectionArtifacts(TurnNode* target) {
     }
     if (pathTarget >= 0) {
         lastDijkstraDist = graph.dijkstraPath(
-            target->meetingIdx, pathTarget, quarantineTS3012d, dijkstraTrail
+            target->meetingIdx, pathTarget, dijkstraTrail
         );
     }
     double g1 = SysUtil::qpcNowMs();
@@ -417,8 +298,7 @@ void AppController::executeSearch(const MyString& query,
 
     if (pushHistory && !currentQuery.isEmpty()) {
         int selId = selectedTurn ? selectedTurn->turnId : -1;
-        backHistory.push(HistoryEntry(currentQuery, activeTeamFilter, quarantineTS3012d, selId));
-        forwardHistory.clear();
+        backHistory.push(HistoryEntry(currentQuery, activeTeamFilter, selId));
     }
 
     currentQuery = trimmed;
@@ -438,9 +318,8 @@ void AppController::executeSearch(const MyString& query,
     BM25Ranker::search(
         currentQuery,
         effectiveTeamFilter,
-        quarantineTS3012d,
         temporalBoost,
-        24,
+        10,
         index,
         stopwords,
         stats.totalTurns,
@@ -463,20 +342,6 @@ void AppController::executeSearch(const MyString& query,
     }
 
     refreshSummary(asyncLlm);
-
-    if (pushHistory) {
-        TurnNode* topT = (!currentResults.isEmpty()) ? currentResults[0].turn : nullptr;
-        recordHistory(
-            MyString("SEARCH"),
-            currentQuery,
-            effectiveTeamFilter,
-            currentResults.size(),
-            topT ? topT->meetingId : MyString("-"),
-            topT ? topT->text : MyString("No matching turns"),
-            geminiEnabled && gemini.isConfigured(),
-            lastSearchMs
-        );
-    }
 }
 
 void AppController::selectResult(int idx) {
@@ -488,29 +353,10 @@ void AppController::selectResult(int idx) {
 
 void AppController::jumpToMeeting(int meetingIdx) {
     if (meetingIdx < 0 || meetingIdx >= graph.getNodeCount()) return;
-    const MeetingNode& m = graph.getNode(meetingIdx);
-    if (quarantineTS3012d && m.meetingId.equalsIgnoreCase("TS3012d")) return;
-
-    if (!currentQuery.isEmpty()) {
-        int selId = selectedTurn ? selectedTurn->turnId : -1;
-        backHistory.push(HistoryEntry(currentQuery, activeTeamFilter, quarantineTS3012d, selId));
-        forwardHistory.clear();
-    }
-
     TurnNode* firstTurn = findFirstTurnOfMeeting(meetingIdx);
     if (firstTurn != nullptr) {
         customGraphTargetIdx = -1;
         updateSelectionArtifacts(firstTurn);
-        recordHistory(
-            MyString("GRAPH"),
-            MyString("Inspect Meeting ") + m.meetingId,
-            m.teamId,
-            m.turnCount,
-            m.meetingId,
-            firstTurn->text,
-            false,
-            lastGraphMs
-        );
     }
 }
 
@@ -518,12 +364,6 @@ bool AppController::goBack(bool asyncLlm) {
     HistoryEntry prev;
     if (!backHistory.pop(prev)) return false;
 
-    if (!currentQuery.isEmpty()) {
-        int selId = selectedTurn ? selectedTurn->turnId : -1;
-        forwardHistory.push(HistoryEntry(currentQuery, activeTeamFilter, quarantineTS3012d, selId));
-    }
-
-    quarantineTS3012d = prev.quarantineTS3012d;
     executeSearch(prev.query, prev.teamFilter, false, asyncLlm);
 
     if (prev.selectedTurnId >= 0 && prev.selectedTurnId < turnLookup.size()) {
@@ -539,62 +379,10 @@ bool AppController::goBack(bool asyncLlm) {
     return true;
 }
 
-bool AppController::goForward(bool asyncLlm) {
-    HistoryEntry nxt;
-    if (!forwardHistory.pop(nxt)) return false;
-
-    if (!currentQuery.isEmpty()) {
-        int selId = selectedTurn ? selectedTurn->turnId : -1;
-        backHistory.push(HistoryEntry(currentQuery, activeTeamFilter, quarantineTS3012d, selId));
-    }
-
-    quarantineTS3012d = nxt.quarantineTS3012d;
-    executeSearch(nxt.query, nxt.teamFilter, false, asyncLlm);
-
-    if (nxt.selectedTurnId >= 0 && nxt.selectedTurnId < turnLookup.size()) {
-        TurnNode* restored = turnLookup[nxt.selectedTurnId];
-        for (int i = 0; i < currentResults.size(); ++i) {
-            if (currentResults[i].turn == restored) {
-                selectedResultIdx = i;
-                break;
-            }
-        }
-        updateSelectionArtifacts(restored);
-    }
-    return true;
-}
-
-void AppController::replayHistoryRecord(const HistoryRecord& rec, bool asyncLlm) {
-    if (rec.mode.equalsIgnoreCase("BRIEF")) {
-        generateTeamPreBrief(rec.teamScope, asyncLlm);
-    } else if (rec.mode.equalsIgnoreCase("GRAPH") && !rec.topMeeting.equals("-")) {
-        int mIdx = graph.findMeetingIndex(rec.topMeeting);
-        if (mIdx >= 0) jumpToMeeting(mIdx);
-    } else {
-        executeSearch(rec.query, rec.teamScope, true, asyncLlm);
-    }
-}
-
-void AppController::clearAllHistory() {
-    historyLog.clear();
-    backHistory.clear();
-    forwardHistory.clear();
-    std::ofstream fout("data/search_history.txt", std::ios::trunc);
-}
-
 void AppController::setTeamFilter(const MyString& teamFilter, bool asyncLlm) {
     activeTeamFilter = teamFilter.isEmpty() ? MyString("AUTO") : teamFilter;
     if (!currentQuery.isEmpty()) {
         executeSearch(currentQuery, activeTeamFilter, true, asyncLlm);
-    }
-}
-
-void AppController::setQuarantineTS3012d(bool enabled, bool asyncLlm) {
-    quarantineTS3012d = enabled;
-    if (!currentQuery.isEmpty()) {
-        executeSearch(currentQuery, activeTeamFilter, false, asyncLlm);
-    } else if (selectedTurn != nullptr) {
-        updateSelectionArtifacts(selectedTurn);
     }
 }
 
@@ -614,133 +402,88 @@ void AppController::setGeminiEnabled(bool enabled, bool asyncLlm) {
 
 void AppController::runAsyncJob(AsyncWorkerPayload* payload) {
     if (!payload) return;
+    if (InterlockedCompareExchange(&shuttingDown, 0, 0) != 0) return;
+
     double g0 = SysUtil::qpcNowMs();
     bool used = false;
     MyString st;
-    MyString txt;
-
-    if (payload->isBriefJob) {
-        txt = gemini.synthesizeTeamPreBrief(
-            payload->effTeam, payload->briefBlockedStage,
-            payload->briefSafeTurns, true, used, st
-        );
-    } else {
-        txt = gemini.synthesize(
-            payload->query, payload->effTeam, payload->quarantine,
-            payload->topHits, turns, true, used, st
-        );
-    }
+    MyString txt = gemini.synthesize(
+        payload->query, payload->effTeam,
+        payload->topHits, turns, true, used, st
+    );
     double g1 = SysUtil::qpcNowMs();
+
+    if (InterlockedCompareExchange(&shuttingDown, 0, 0) != 0) return;
 
     if (syncLock != nullptr) {
         CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
         EnterCriticalSection(cs);
-        if (payload->jobGen == searchGeneration) {
+        if (InterlockedCompareExchange(&shuttingDown, 0, 0) == 0 &&
+            payload->jobGen == searchGeneration) {
             asyncGen = payload->jobGen;
             asyncText = txt;
             asyncStatus = st;
             asyncUsedGemini = used;
             asyncMs = g1 - g0;
-            asyncIsBrief = payload->isBriefJob;
-            asyncBriefTeam = payload->effTeam;
             asyncReady = true;
         }
         LeaveCriticalSection(cs);
     }
 }
 
-void AppController::launchAsyncSynthesis(bool isBriefJob, const MyString& bTeam, char bBlockedStage) {
-    if (workerThreadHandle != nullptr) {
-        HANDLE prev = reinterpret_cast<HANDLE>(workerThreadHandle);
-        WaitForSingleObject(prev, 100);
-        CloseHandle(prev);
-        workerThreadHandle = nullptr;
-    }
+void AppController::launchAsyncSynthesis() {
+    pruneFinishedWorkers();
 
     ++searchGeneration;
+    if (syncLock != nullptr) {
+        CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
+        EnterCriticalSection(cs);
+        asyncReady = false;
+        LeaveCriticalSection(cs);
+    }
+
     AsyncWorkerPayload* payload = new AsyncWorkerPayload();
     payload->owner = this;
     payload->jobGen = searchGeneration;
-    payload->isBriefJob = isBriefJob;
-    payload->quarantine = quarantineTS3012d;
+    payload->query = currentQuery;
+    payload->effTeam = effectiveTeamFilter;
+    payload->topHits = currentResults;
 
-    if (isBriefJob) {
-        bool dummyUsed = false;
-        MyString dummySt;
-        DynamicArray<TurnNode*> tmpSafe(400);
-        const TeamIndexTable::TeamBucket* tb = teamTable.lookupTeam(bTeam);
-        if (tb != nullptr) {
-            for (int i = 0; i < tb->turns.size(); ++i) {
-                TurnNode* t = tb->turns[i];
-                if (t && myToLowerChar(t->stage) < myToLowerChar(bBlockedStage)) {
-                    payload->briefSafeTurns.pushBack(t);
-                    tmpSafe.pushBack(t);
-                }
-            }
-        }
-        briefPending = true;
-        briefUsedGemini = false;
-        briefStatus = MyString("Refining brief via ") + gemini.getModelName() + "...";
-        briefText = gemini.synthesizeTeamPreBrief(bTeam, bBlockedStage, tmpSafe, false, dummyUsed, dummySt);
-        payload->effTeam = bTeam;
-        payload->briefBlockedStage = bBlockedStage;
-    } else {
-        bool dummyUsed = false;
-        MyString dummySt;
-        summaryPending = true;
-        summaryUsedGemini = false;
-        summaryStatus = MyString("Refining via ") + gemini.getModelName() + "...";
-        summaryText = gemini.synthesize(
-            currentQuery, effectiveTeamFilter, quarantineTS3012d,
-            currentResults, turns, false, dummyUsed, dummySt
-        );
-        payload->query = currentQuery;
-        payload->effTeam = effectiveTeamFilter;
-        payload->topHits = currentResults;
-    }
+    bool dummyUsed = false;
+    MyString dummySt;
+    summaryPending = true;
+    summaryUsedGemini = false;
+    summaryStatus = MyString("Refining via ") + gemini.getModelName() + "...";
+    summaryText = gemini.synthesize(
+        currentQuery, effectiveTeamFilter,
+        currentResults, turns, false, dummyUsed, dummySt
+    );
 
     HANDLE h = CreateThread(nullptr, 0, geminiWorkerProc, payload, 0, nullptr);
     if (h != nullptr) {
-        workerThreadHandle = h;
+        activeWorkerHandles.pushBack(h);
     } else {
         delete payload;
-        if (isBriefJob) {
-            briefPending = false;
-            generateTeamPreBrief(bTeam, false);
-        } else {
-            summaryPending = false;
-            refreshSummary(false);
-        }
+        summaryPending = false;
+        refreshSummary(false);
     }
 }
 
 void AppController::refreshSummary(bool asyncLlm) {
-    bool isBriefReq = currentQuery.containsIgnoreCase("brief") &&
-        (!effectiveTeamFilter.equalsIgnoreCase("ALL") || currentQuery.containsIgnoreCase("TS3012"));
-
-    if (isBriefReq) {
-        MyString bTeam = !effectiveTeamFilter.equalsIgnoreCase("ALL")
-            ? effectiveTeamFilter : MyString("TS3012");
-        generateTeamPreBrief(bTeam, asyncLlm);
-        summaryText = briefText;
-        summaryStatus = briefStatus;
-        summaryUsedGemini = briefUsedGemini;
-        summaryPending = briefPending;
-        lastGeminiMs = briefLatencyMs;
-        return;
-    }
-
     if (currentResults.isEmpty()) {
+        ++searchGeneration;
         summaryPending = false;
         summaryUsedGemini = false;
         summaryStatus = "No matching hits";
-        summaryText = "No matching verbatim turns found for current query and team scope.";
+        summaryText = GeminiClient::buildOfflineSummary(
+            currentQuery, effectiveTeamFilter, currentResults, turns
+        );
         lastGeminiMs = 0.0;
         return;
     }
 
     if (asyncLlm && geminiEnabled && gemini.isConfigured()) {
-        launchAsyncSynthesis(false, MyString(""), 'd');
+        launchAsyncSynthesis();
         return;
     }
 
@@ -750,7 +493,6 @@ void AppController::refreshSummary(bool asyncLlm) {
     summaryText = gemini.synthesize(
         currentQuery,
         effectiveTeamFilter,
-        quarantineTS3012d,
         currentResults,
         turns,
         geminiEnabled,
@@ -759,101 +501,6 @@ void AppController::refreshSummary(bool asyncLlm) {
     );
     double g1 = SysUtil::qpcNowMs();
     lastGeminiMs = summaryUsedGemini ? (g1 - g0) : 0.0;
-}
-
-void AppController::generateTeamPreBrief(const MyString& rawTeamId, bool asyncLlm) {
-    MyString targetTeam = rawTeamId.trim();
-    if (targetTeam.isEmpty() || targetTeam.equalsIgnoreCase("AUTO") ||
-        targetTeam.equalsIgnoreCase("ALL")) {
-        targetTeam = MyString("TS3012");
-    }
-
-    const TeamIndexTable::TeamBucket* tb = teamTable.lookupTeam(targetTeam);
-    char lastStage = tb ? tb->lastStage : 'd';
-    if (lastStage < 'b') lastStage = 'b';
-
-    briefTeamId = tb ? tb->teamId : targetTeam;
-    briefBlockedMeeting = briefTeamId;
-    briefBlockedMeeting.pushBack(lastStage);
-
-    briefAllowedMeetings.clear();
-    if (tb) {
-        for (int i = 0; i < tb->stagesMask.length(); ++i) {
-            char s = tb->stagesMask[i];
-            if (s < lastStage) {
-                if (!briefAllowedMeetings.isEmpty()) briefAllowedMeetings.append(", ");
-                briefAllowedMeetings.append(briefTeamId);
-                briefAllowedMeetings.pushBack(s);
-            }
-        }
-    }
-    if (briefAllowedMeetings.isEmpty()) {
-        briefAllowedMeetings = briefTeamId + " (prior sessions)";
-    }
-
-    DynamicArray<TurnNode*> safeTurns(400);
-    briefEvidenceTurns.clear();
-    if (tb != nullptr) {
-        for (int i = 0; i < tb->turns.size(); ++i) {
-            TurnNode* t = tb->turns[i];
-            if (!t) continue;
-            if (myToLowerChar(t->stage) < myToLowerChar(lastStage)) {
-                safeTurns.pushBack(t);
-                if (t->wordCount >= 10 && briefEvidenceTurns.size() < 18 &&
-                    (t->text.containsIgnoreCase("decid") ||
-                     t->text.containsIgnoreCase("agree") ||
-                     t->text.containsIgnoreCase("instead") ||
-                     t->text.containsIgnoreCase("change") ||
-                     t->text.containsIgnoreCase("cost") ||
-                     t->text.containsIgnoreCase("budget") ||
-                     t->text.containsIgnoreCase("design") ||
-                     t->text.containsIgnoreCase("material"))) {
-                    briefEvidenceTurns.pushBack(t);
-                }
-            }
-        }
-        if (briefEvidenceTurns.isEmpty()) {
-            for (int i = 0; i < safeTurns.size() && briefEvidenceTurns.size() < 12; i += 25) {
-                if (safeTurns[i]->wordCount >= 6) briefEvidenceTurns.pushBack(safeTurns[i]);
-            }
-        }
-    }
-
-    if (asyncLlm && geminiEnabled && gemini.isConfigured()) {
-        launchAsyncSynthesis(true, briefTeamId, lastStage);
-        recordHistory(
-            MyString("BRIEF"),
-            MyString("Pre-Brief for ") + briefTeamId + " (blocked " + briefBlockedMeeting + ")",
-            briefTeamId,
-            safeTurns.size(),
-            briefAllowedMeetings,
-            MyString("Strict pre-meeting isolation excluding final session"),
-            true,
-            0.0
-        );
-        return;
-    }
-
-    double g0 = SysUtil::qpcNowMs();
-    briefPending = false;
-    briefText = gemini.synthesizeTeamPreBrief(
-        briefTeamId, lastStage, safeTurns,
-        geminiEnabled, briefUsedGemini, briefStatus
-    );
-    briefLatencyMs = SysUtil::qpcNowMs() - g0;
-
-    if (initialized) {
-        recordHistory(
-            MyString("BRIEF"),
-            MyString("Pre-Brief for ") + briefTeamId + " (blocked " + briefBlockedMeeting + ")",
-            briefTeamId,
-            safeTurns.size(),
-            briefAllowedMeetings,
-            briefText.substr(0, 100),
-            briefUsedGemini,
-            briefLatencyMs
-        );
-    }
 }
 
 void AppController::speakText(const MyString& text) {
@@ -908,7 +555,7 @@ bool AppController::runAndSaveBenchmarks(const MyString& logPath, MyString& outR
             MyString q = presets.size() > 0 ? presets[p].query : MyString("rubber case material");
             MyString tf = presets.size() > 0 ? presets[p].teamFilter : MyString("ALL");
             if (tf.equalsIgnoreCase("AUTO")) tf = MyString("ALL");
-            BM25Ranker::search(q, tf, true, true, 12, index, stopwords,
+            BM25Ranker::search(q, tf, true, 10, index, stopwords,
                                stats.totalTurns, avgdl, tmpRes, tmpDiag, &teamTable, &turnLookup);
         }
     }
@@ -921,9 +568,9 @@ bool AppController::runAndSaveBenchmarks(const MyString& logPath, MyString& outR
     if (nNodes >= 2) {
         for (int iter = 0; iter < 100; ++iter) {
             int src = iter % nNodes;
-            int dst = (src + 17) % nNodes;
-            graph.bfsRecommend(src, 5, true, tmpRecs);
-            graph.dijkstraPath(src, dst, true, tmpPath);
+            int dst = (src + 7) % nNodes;
+            graph.bfsRecommend(src, 5, tmpRecs);
+            graph.dijkstraPath(src, dst, tmpPath);
         }
     }
     double graph100Ms = SysUtil::qpcNowMs() - g0;

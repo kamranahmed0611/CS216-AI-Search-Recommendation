@@ -28,11 +28,13 @@ VoiceEngine::~VoiceEngine() {
 bool VoiceEngine::init() {
     if (available) return true;
 
-    HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (SUCCEEDED(hrCom)) {
-        comInitialized = true;
-    } else if (hrCom == RPC_E_CHANGED_MODE) {
-        comInitialized = false;
+    if (!comInitialized) {
+        HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (SUCCEEDED(hrCom)) {
+            comInitialized = true;
+        } else if (hrCom == RPC_E_CHANGED_MODE) {
+            comInitialized = false;
+        }
     }
 
     ISpVoice* voice = nullptr;

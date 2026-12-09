@@ -56,11 +56,7 @@ struct SearchDiagnostics {
     bool usedOrFallback;
     bool usedTeamPartition;
     bool usedSubstringFallback;
-    MyString activeTermsStr;
-    MyString prunedStopwordsStr;
-    MyString postingSummaryStr;
     MyString meetingScopeStr;
-    double hashLookupMs;
     double heapRankMs;
 
     SearchDiagnostics()
@@ -73,11 +69,7 @@ struct SearchDiagnostics {
           usedOrFallback(false),
           usedTeamPartition(false),
           usedSubstringFallback(false),
-          activeTermsStr(""),
-          prunedStopwordsStr(""),
-          postingSummaryStr(""),
           meetingScopeStr(""),
-          hashLookupMs(0.0),
           heapRankMs(0.0) {}
 };
 
@@ -146,12 +138,8 @@ private:
     }
 
     static bool passesFilter(const TurnNode* t, const MyString& teamFilter,
-                             const DynamicArray<MyString>& targetMeetings,
-                             bool quarantineTS3012d) {
+                             const DynamicArray<MyString>& targetMeetings) {
         if (!t) return false;
-        if (quarantineTS3012d && t->meetingId.equalsIgnoreCase("TS3012d")) {
-            return false;
-        }
         if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL")) {
             if (!t->teamId.equalsIgnoreCase(teamFilter)) return false;
         }
@@ -248,7 +236,6 @@ private:
 public:
     static void search(const MyString& query,
                        const MyString& teamFilter,
-                       bool quarantineTS3012d,
                        bool temporalBoost,
                        int topK,
                        const InvertedIndex& globalIndex,
@@ -302,23 +289,19 @@ public:
             const MyString& tok = rawToks[i];
             if (tok.length() < 2) {
                 ++outDiag.prunedStopwords;
-                appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
                 continue;
             }
             if (stopwords.contains(tok)) {
                 ++outDiag.prunedStopwords;
-                appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
                 continue;
             }
             if (!teamFilter.isEmpty() && !teamFilter.equalsIgnoreCase("ALL") &&
                 tok.equalsIgnoreCase(teamFilter)) {
                 ++outDiag.prunedStopwords;
-                appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
                 continue;
             }
             if (targetMeetings.contains(tok)) {
                 ++outDiag.prunedStopwords;
-                appendCsvLimited(outDiag.prunedStopwordsStr, tok, 6);
                 continue;
             }
             if (!queryTerms.contains(tok)) {
@@ -335,10 +318,6 @@ public:
             }
         }
         outDiag.activeTokens = queryTerms.size();
-        for (int i = 0; i < queryTerms.size(); ++i) {
-            if (i > 0) outDiag.activeTermsStr.append(", ");
-            outDiag.activeTermsStr.append(queryTerms[i]);
-        }
         if (queryTerms.isEmpty()) return;
 
         // 1. Fetch exact + stemmed + US/UK-aligned posting lists from active HashTable
@@ -350,30 +329,19 @@ public:
         DynamicArray<DynamicArray<TurnNode*>> filteredPerTerm(queryTerms.size());
 
         bool fastTeamPass = outDiag.usedTeamPartition && targetMeetings.isEmpty();
-        bool fastTeamSkipQuar = fastTeamPass &&
-            (!quarantineTS3012d || !teamFilter.equalsIgnoreCase("TS3012"));
 
         auto collectFiltered = [&](const InvertedIndex::Entry* e, DynamicArray<TurnNode*>& dest) {
             dest.clear();
             if (!e) return;
-            if (fastTeamSkipQuar) {
+            if (fastTeamPass) {
                 for (int p = 0; p < e->postings.size(); ++p) {
                     dest.pushBack(e->postings[p].turn);
                 }
                 return;
             }
-            if (fastTeamPass) {
-                for (int p = 0; p < e->postings.size(); ++p) {
-                    TurnNode* t = e->postings[p].turn;
-                    if (!t->meetingId.equalsIgnoreCase("TS3012d")) {
-                        dest.pushBack(t);
-                    }
-                }
-                return;
-            }
             for (int p = 0; p < e->postings.size(); ++p) {
                 TurnNode* t = e->postings[p].turn;
-                if (passesFilter(t, teamFilter, targetMeetings, quarantineTS3012d)) {
+                if (passesFilter(t, teamFilter, targetMeetings)) {
                     dest.pushBack(t);
                 }
             }
@@ -421,13 +389,6 @@ public:
                 }
             }
 
-            if (i < 5) {
-                MyString pInfo(queryTerms[i]);
-                pInfo.append("(");
-                pInfo.appendInt(mergedTermList.size());
-                pInfo.append(")");
-                appendCsvLimited(outDiag.postingSummaryStr, pInfo, 5);
-            }
             filteredPerTerm.pushBack(mergedTermList);
         }
 
@@ -479,7 +440,7 @@ public:
                 MyString cleanQ = query.trim();
                 for (int i = 0; i < scanPool->size(); ++i) {
                     TurnNode* t = (*scanPool)[i];
-                    if (!passesFilter(t, teamFilter, targetMeetings, quarantineTS3012d)) continue;
+                    if (!passesFilter(t, teamFilter, targetMeetings)) continue;
                     bool hit = t->text.containsIgnoreCase(cleanQ.c_str()) ||
                                t->speaker.containsIgnoreCase(cleanQ.c_str()) ||
                                t->timestamp.containsIgnoreCase(cleanQ.c_str()) ||

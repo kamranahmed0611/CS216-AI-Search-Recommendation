@@ -13,7 +13,7 @@
 //   - Chronological multi-meeting bridged context ([t-1, t, t+1] + roles)
 //   - Thinking-part-safe JSON extraction + UTF-8/Unicode punctuation cleanup
 //   - Model fallback chain (configured model -> gemini-2.5-flash-lite -> 2.5-flash)
-//   - Real 4-section TS3012 Pre-Meeting Executive Brief (zero TS3012d leakage)
+//   - Structured 3-section output: Summary, Decisions, and Tone Cues
 // ============================================================================
 
 class GeminiClient {
@@ -31,15 +31,6 @@ private:
                               bool& outUsedGemini, MyString& outUsedModel,
                               int& outLastStatus) const;
 
-    static MyString buildOfflineSummary(const MyString& query,
-                                        const MyString& teamFilter,
-                                        bool quarantineTS3012d,
-                                        const DynamicArray<SearchResult>& topHits);
-
-    static MyString buildOfflineTeamBrief(const MyString& teamId,
-                                          char blockedLastStage,
-                                          const DynamicArray<TurnNode*>& safeTurns);
-
 public:
     GeminiClient();
 
@@ -47,26 +38,18 @@ public:
     bool isConfigured() const;
     const MyString& getModelName() const { return modelName; }
 
+    static MyString buildOfflineSummary(const MyString& query,
+                                        const MyString& teamFilter,
+                                        const DynamicArray<SearchResult>& topHits,
+                                        const DoublyLinkedList& turns);
+
     MyString synthesize(const MyString& query,
                         const MyString& teamFilter,
-                        bool quarantineTS3012d,
                         const DynamicArray<SearchResult>& topHits,
                         const DoublyLinkedList& turns,
                         bool requestGemini,
                         bool& outUsedGemini,
                         MyString& outStatusMsg) const;
-
-    MyString synthesizeTeamPreBrief(const MyString& teamId,
-                                    char blockedLastStage,
-                                    const DynamicArray<TurnNode*>& safeTurns,
-                                    bool requestGemini,
-                                    bool& outUsedGemini,
-                                    MyString& outStatusMsg) const;
-
-    MyString synthesizeTS3012Brief(const DynamicArray<TurnNode*>& ts3012SafeTurns,
-                                   bool requestGemini,
-                                   bool& outUsedGemini,
-                                   MyString& outStatusMsg) const;
 };
 
 #endif // GEMINI_CLIENT_H
