@@ -19,17 +19,17 @@ if errorlevel 1 (
 
 set CXX=g++
 set CXXFLAGS=-std=c++17 -O2 -Wall -Wextra -Imodules -Isrc
-set LIBS=-lsfml-graphics -lsfml-window -lsfml-system -lwinhttp -lsapi -lole32 -luuid
+set LIBS=-lsfml-graphics -lsfml-window -lsfml-system -lsapi -lole32 -luuid
 
 echo [1/2] Compiling Automated Test Suite (test_runner.exe)...
-%CXX% %CXXFLAGS% src/test_runner.cpp src/TranscriptParser.cpp src/AppController.cpp src/GeminiClient.cpp src/VoiceEngine.cpp -o test_runner.exe -lwinhttp -lsapi -lole32 -luuid
+%CXX% %CXXFLAGS% src/test_runner.cpp src/TranscriptParser.cpp src/AppController.cpp src/GroundedSynthesizer.cpp src/VoiceEngine.cpp -o test_runner.exe -lsapi -lole32 -luuid
 if errorlevel 1 (
     echo [ERROR] Failed to compile test_runner.exe
     exit /b 1
 )
 
 echo [2/2] Compiling SFML GUI Application (app.exe)...
-%CXX% %CXXFLAGS% src/main.cpp src/GUIManager.cpp src/TranscriptParser.cpp src/AppController.cpp src/GeminiClient.cpp src/VoiceEngine.cpp -o app.exe %LIBS%
+%CXX% %CXXFLAGS% src/main.cpp src/GUIManager.cpp src/TranscriptParser.cpp src/AppController.cpp src/GroundedSynthesizer.cpp src/VoiceEngine.cpp -o app.exe %LIBS%
 if errorlevel 1 (
     echo [ERROR] Failed to compile app.exe
     exit /b 1

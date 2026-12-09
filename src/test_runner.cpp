@@ -16,22 +16,22 @@
 #include "../modules/Graph.h"
 #include "../modules/BM25Ranker.h"
 #include "AppController.h"
-#include "GeminiClient.h"
+#include "GroundedSynthesizer.h"
 #include "VoiceEngine.h"
 
 // ============================================================================
-// test_runner.cpp — Automated Zero-STL Verification & Benchmark Suite
+// test_runner.cpp — Automated Zero-STL, Zero-LLM Acceptance & Regression Suite
 // ----------------------------------------------------------------------------
-// Covers all 10 Option 2 ("Clean Textbook Edition") verification suites:
-//   1. Unit tests for all 9 manual data structures
+// Covers all 10 pure-C++ verification suites:
+//   1. Unit tests for all 9 manual data structures + silent-'e' & tokenization
 //   2. Memory-stress allocation/destruction cycles (20 cycles)
 //   3. Denoised 27-meeting / 7-team corpus ingestion & role verification
 //   4. Trie autocomplete + 1-edit backspace fallback
-//   5. BM25Ranker Top-10 ranking, TeamIndexTable O(1) partition, ES2012a & TS3006
+//   5. BM25Ranker Top-10, TeamIndexTable O(1) partition & spoken-number alignment
 //   6. [t-1, t, t+1] context lookup (DoublyLinkedList::getContextWindow)
-//   7. Stack goBack restoration
-//   8. WeightedGraph 1-hop/2-hop BFS (Queue) & Dijkstra shortest path (MinHeap)
-//   9. GeminiClient offline fallback (Summary/Decisions/Tone Cues) + live .env
+//   7. Stack goBack, PipelineTrace QPC timings & ConversationTurn contracts
+//   8. WeightedGraph BFS, Dijkstra & Graph-to-Search jump across 27 meetings
+//   9. Pure-C++ Grounded RAG: 8 presets, ASR cleanup & adversarial rejection
 //  10. VoiceEngine headless-safe init/stop check + benchmark log generation
 // ============================================================================
 
@@ -47,11 +47,45 @@ static void check(bool cond, const char* name) {
     }
 }
 
-// Suite 1: Unit tests for all 9 manual data structures
-void testManualDataStructures() {
-    std::cout << "[Suite 1] All 9 Manual Data Structures...\n";
+static bool hasNoImmediateExactWordRepeat(const MyString& text) {
+    DynamicArray<MyString> rawToks(48);
+    MyString curr;
+    for (int i = 0; i < text.length(); ++i) {
+        char c = text[i];
+        if (myIsSpace(c)) {
+            if (!curr.isEmpty()) {
+                rawToks.pushBack(curr);
+                curr.clear();
+            }
+        } else {
+            curr.pushBack(c);
+        }
+    }
+    if (!curr.isEmpty()) rawToks.pushBack(curr);
 
-    // 1. MyString
+    for (int i = 0; i + 1 < rawToks.size(); ++i) {
+        const MyString& a = rawToks[i];
+        const MyString& b = rawToks[i + 1];
+        bool aClean = !a.isEmpty();
+        bool bClean = !b.isEmpty();
+        for (int k = 0; k < a.length(); ++k) {
+            if (!myIsAlpha(a[k])) { aClean = false; break; }
+        }
+        for (int k = 0; k < b.length(); ++k) {
+            if (!myIsAlpha(b[k])) { bClean = false; break; }
+        }
+        if (aClean && bClean && a.equalsIgnoreCase(b)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Suite 1: Unit tests for all 9 manual data structures + tokenization + stemming
+void testManualDataStructures() {
+    std::cout << "[Suite 1] All 9 Manual Data Structures, Tokenization & Stemming...\n";
+
+    // 1. MyString + myStemToken + tokenizeWords
     MyString s("  Hello World  ");
     MyString trimmed = s.trim();
     check(trimmed.equals("Hello World"), "MyString trim");
@@ -65,9 +99,55 @@ void testManualDataStructures() {
     check(MyString("TS3006d").endsWith("6d"), "MyString endsWith");
     check(MyString("ES2012a").startsWithIgnoreCase("es2012"), "MyString startsWithIgnoreCase");
     check(myParseInt(" -42 ") == -42, "myParseInt negative integer");
+
+    // Existing stemmer invariants
     check(myStemToken(MyString("batteries")).equals("battery"), "myStemToken ies -> y");
     check(myStemToken(MyString("buttons")).equals("button"), "myStemToken trailing s");
     check(myStemToken(MyString("TS3006d")).equals("ts3006d"), "myStemToken skips code with digits");
+
+    // Silent-'e' & "use" unification checks
+    check(myStemToken(MyString("use")).equals("use") &&
+              myStemToken(MyString("used")).equals("use") &&
+              myStemToken(MyString("using")).equals("use"),
+          "myStemToken unifies use/used/using -> use");
+    check(myStemToken(MyString("decide")).equals("decid") &&
+              myStemToken(MyString("decided")).equals("decid"),
+          "myStemToken silent-e unifies decide/decided");
+    check(myStemToken(MyString("replace")).equals("replac") &&
+              myStemToken(MyString("replaced")).equals("replac"),
+          "myStemToken silent-e unifies replace/replaced");
+    check(myStemToken(MyString("propose")).equals("propos") &&
+              myStemToken(MyString("proposed")).equals("propos"),
+          "myStemToken silent-e unifies propose/proposed");
+    check(myStemToken(MyString("concede")).equals("conced") &&
+              myStemToken(MyString("conceded")).equals("conced"),
+          "myStemToken silent-e unifies concede/conceded");
+    check(myStemToken(MyString("force")).equals("forc") &&
+              myStemToken(MyString("forced")).equals("forc"),
+          "myStemToken silent-e unifies force/forced");
+    check(myStemToken(MyString("prices")).equals("pric") &&
+              myStemToken(MyString("price")).equals("pric"),
+          "myStemToken silent-e unifies price/prices");
+    check(myStemToken(MyString("features")).equals("featur") &&
+              myStemToken(MyString("feature")).equals("featur"),
+          "myStemToken silent-e unifies feature/features");
+    check(myStemToken(MyString("agree")).equals("agree") &&
+              myStemToken(MyString("value")).equals("value") &&
+              myStemToken(MyString("simple")).equals("simple") &&
+              myStemToken(MyString("where")).equals("where"),
+          "myStemToken guards vowel+e, -le, and where");
+
+    // Tokenization contracts (acronyms, contractions, decimals)
+    DynamicArray<MyString> toks(16);
+    tokenizeWords(MyString("L_C_D_ T_V_ don't Adam's 12.50 end."), toks);
+    check(toks.size() == 6 &&
+              toks[0].equals("lcd") &&
+              toks[1].equals("tv") &&
+              toks[2].equals("dont") &&
+              toks[3].equals("adams") &&
+              toks[4].equals("12.50") &&
+              toks[5].equals("end"),
+          "tokenizeWords merges acronyms, joins apostrophes, preserves 12.50");
 
     // 2. DynamicArray
     DynamicArray<int> arr(2);
@@ -219,8 +299,8 @@ void testMemoryStressCycles() {
     }
 }
 
-// Suites 3-10: End-to-end denoised 27-meeting / 7-team corpus, search, graph, LLM, voice & benchmarks
-void testOption2CorpusAndPipeline() {
+// Suites 3-10: End-to-end 27-meeting / 7-team corpus, RAG, trace, graph, voice & benchmarks
+void testPureCppCorpusAndRagPipeline() {
     std::cout << "[Suite 3] Denoised 27-Meeting / 7-Team Corpus Ingestion...\n";
     AppController app;
     bool ok = app.initialize(MyString("data"));
@@ -287,8 +367,8 @@ void testOption2CorpusAndPipeline() {
     check(lastWord.isEmpty() && autoSug.isEmpty(),
           "getAutocomplete ignores trailing punctuation ('batt!') cleanly");
 
-    // Suite 5: BM25Ranker Top-10 ranking, TeamIndexTable O(1) partition, ES2012a & TS3006
-    std::cout << "[Suite 5] BM25Ranker Top-10, TeamIndexTable, ES2012a & TS3006...\n";
+    // Suite 5: BM25Ranker Top-10, TeamIndexTable O(1) partition & Spoken-Number Alignment
+    std::cout << "[Suite 5] BM25Ranker Top-10, TeamIndexTable & Spoken-Number Alignment...\n";
     app.executeSearch(MyString("remote control design"), MyString("ALL"), false, false);
     const DynamicArray<SearchResult>& globalHits = app.getResults();
     bool sortedDesc = true;
@@ -304,7 +384,7 @@ void testOption2CorpusAndPipeline() {
     // TS3006 LCD/speech retrieval + TeamIndexTable O(1) partition
     app.executeSearch(
         MyString("Team TS3006 planned both an LCD screen and speech recognition. When costs forced a cut, which did they drop, which did they keep, and why?"),
-        MyString("AUTO"), false, false
+        MyString("AUTO"), false, true
     );
     check(app.getEffectiveTeamFilter().equals("TS3006"), "Auto-detect team resolves TS3006");
     check(app.getDiagnostics().usedTeamPartition, "TS3006 search uses TeamIndexTable O(1) partition");
@@ -325,10 +405,10 @@ void testOption2CorpusAndPipeline() {
     check(!ts3006Hits.isEmpty() && ts3006Hits.size() <= 10 && ts3006Relevant,
           "TS3006 LCD/speech retrieval returns relevant Top-10 hits");
 
-    // ES2012a favorite/favourite + homo sapien retrieval (pushHistory = true for Stack goBack test)
+    // ES2012a favorite/favourite + homo sapien retrieval (pushHistory = true, appendConversation = true)
     app.executeSearch(
         MyString("In ES2012a, what favorite animal did Speaker A choose during the whiteboard exercise, and what tone did the team show?"),
-        MyString("AUTO"), true, false
+        MyString("AUTO"), true, true
     );
     const DynamicArray<SearchResult>& es2012Hits = app.getResults();
     bool allEs2012a = !es2012Hits.isEmpty();
@@ -342,8 +422,121 @@ void testOption2CorpusAndPipeline() {
     check(allEs2012a && foundHomoSapien,
           "ES2012a favorite/favourite alignment retrieves 'homo sapien' turn");
 
+    // Spoken-number & decimal alignment queries
+    app.executeSearch(MyString("89"), MyString("IS1002"), false, false);
+    bool hit89 = false;
+    for (int i = 0; i < app.getResults().size(); ++i) {
+        TurnNode* tn = app.getResults()[i].turn;
+        if (tn && tn->meetingId.equals("IS1002b") &&
+            tn->text.containsIgnoreCase("eighty-nine")) {
+            hit89 = true;
+            break;
+        }
+    }
+    check(app.getDiagnostics().hasSufficientEvidence && hit89,
+          "Spoken-number alignment: '89' retrieves IS1002b 'eighty-nine'");
+
+    app.executeSearch(MyString("12.20"), MyString("ES2015"), false, false);
+    bool hit1220 = false;
+    for (int i = 0; i < app.getResults().size(); ++i) {
+        TurnNode* tn = app.getResults()[i].turn;
+        if (tn && tn->meetingId.equals("ES2015d") &&
+            tn->text.containsIgnoreCase("twelve twenty")) {
+            hit1220 = true;
+            break;
+        }
+    }
+    check(app.getDiagnostics().hasSufficientEvidence && hit1220,
+          "Decimal alignment: '12.20' retrieves ES2015d 'twelve twenty'");
+
+    app.executeSearch(MyString("12.50"), MyString("IS1002"), false, false);
+    bool hit1250 = false;
+    for (int i = 0; i < app.getResults().size(); ++i) {
+        TurnNode* tn = app.getResults()[i].turn;
+        if (tn && tn->meetingId.equals("IS1002d") &&
+            tn->text.containsIgnoreCase("twelve fifty")) {
+            hit1250 = true;
+            break;
+        }
+    }
+    check(app.getDiagnostics().hasSufficientEvidence && hit1250,
+          "Decimal alignment: '12.50' retrieves IS1002d 'twelve fifty'");
+
+    app.executeSearch(MyString("25"), MyString("IS1002"), false, false);
+    bool hit25 = false;
+    for (int i = 0; i < app.getResults().size(); ++i) {
+        TurnNode* tn = app.getResults()[i].turn;
+        if (tn && tn->meetingId.equals("IS1002b") &&
+            tn->text.containsIgnoreCase("twenty-five")) {
+            hit25 = true;
+            break;
+        }
+    }
+    check(app.getDiagnostics().hasSufficientEvidence && hit25,
+          "Spoken-number alignment: '25' retrieves IS1002b 'Twenty-five'");
+
+    // Morphological framing parity: 'choose' vs 'choosing'
+    app.executeSearch(MyString("ES2012 choose animal"), MyString("AUTO"), false, false);
+    bool chooseOk = app.getDiagnostics().hasSufficientEvidence &&
+                    app.getDiagnostics().coreTokens == 1 &&
+                    app.getDiagnostics().matchedCoreTokens == 1 &&
+                    !app.getResults().isEmpty();
+    app.executeSearch(MyString("ES2012 choosing animal"), MyString("AUTO"), false, false);
+    bool choosingOk = app.getDiagnostics().hasSufficientEvidence &&
+                      app.getDiagnostics().coreTokens == 1 &&
+                      app.getDiagnostics().matchedCoreTokens == 1 &&
+                      !app.getResults().isEmpty();
+    check(chooseOk && choosingOk,
+          "Morphological framing parity: 'ES2012 choose/choosing animal' both grounded (coreTokens==1)");
+
+    // Spoken-pair compound numeral lookup even when single numerals ("12","20","80") exist in index
+    {
+        DoublyLinkedList cDll;
+        DynamicArray<TurnNode*> cLookup(16);
+        InvertedIndex cIdx(31);
+        StopwordSet cStops(17);
+
+        auto addSyntheticTurn = [&](const char* txt) -> TurnNode* {
+            TurnNode* tn = cDll.appendTurn(0, "IS1002d", "IS1002", 'd', "00:05:00", "Speaker A", txt, 4);
+            cLookup.pushBack(tn);
+            DynamicArray<MyString> toks(16);
+            tokenizeWords(MyString(txt), toks);
+            tn->wordCount = toks.size();
+            for (int k = 0; k < toks.size(); ++k) {
+                cIdx.addOccurrence(toks[k], tn);
+            }
+            return tn;
+        };
+
+        addSyntheticTurn("budget 12");
+        addSyntheticTurn("target 20");
+        addSyntheticTurn("limit 80");
+        TurnNode* t1220 = addSyntheticTurn("operating cost 12.20 euros");
+        TurnNode* t89 = addSyntheticTurn("selling price 89 euros");
+        addSyntheticTurn("alpha beta gamma delta");
+        addSyntheticTurn("epsilon zeta eta theta");
+
+        DynamicArray<SearchResult> cRes(5);
+        SearchDiagnostics cDiag;
+        BM25Ranker::search(MyString("twelve twenty"), MyString("ALL"), false, 5,
+                           cIdx, cStops, cDll.size(), 4.0, cRes, cDiag,
+                           nullptr, &cLookup, nullptr);
+        check(cDiag.hasSufficientEvidence && !cRes.isEmpty() && cRes[0].turn == t1220,
+              "Spoken-pair compound lookup: 'twelve twenty' ranks 'operating cost 12.20 euros' #1");
+
+        BM25Ranker::search(MyString("eighty nine"), MyString("ALL"), false, 5,
+                           cIdx, cStops, cDll.size(), 4.0, cRes, cDiag,
+                           nullptr, &cLookup, nullptr);
+        check(cDiag.hasSufficientEvidence && !cRes.isEmpty() && cRes[0].turn == t89,
+              "Spoken-pair compound lookup: 'eighty nine' ranks 'selling price 89 euros' #1");
+    }
+
     // Suite 6: [t-1, t, t+1] context lookup (DoublyLinkedList::getContextWindow)
     std::cout << "[Suite 6] [t-1, t, t+1] Context Lookup...\n";
+    app.executeSearch(
+        MyString("In ES2012a, what favorite animal did Speaker A choose during the whiteboard exercise, and what tone did the team show?"),
+        MyString("AUTO"), false, false
+    );
     const DynamicArray<TurnNode*>& ctxWin = app.getContextWindow();
     TurnNode* selTurn = app.getSelectedTurn();
     bool validCtx = !ctxWin.isEmpty() && ctxWin.size() <= 3 && selTurn != nullptr && ctxWin.contains(selTurn);
@@ -354,22 +547,76 @@ void testOption2CorpusAndPipeline() {
     }
     check(validCtx, "AppController [t-1, t, t+1] context window matches selected turn meeting");
 
-    if (es2012Hits.size() >= 2) {
+    if (app.getResults().size() >= 2) {
+        TurnNode* hit1Turn = app.getResults()[1].turn;
         app.selectResult(1);
-        check(app.getSelectedResultIdx() == 1 && app.getSelectedTurn() == es2012Hits[1].turn &&
-                  app.getContextWindow().contains(es2012Hits[1].turn),
+        check(app.getSelectedResultIdx() == 1 && app.getSelectedTurn() == hit1Turn &&
+                  app.getContextWindow().contains(hit1Turn),
               "selectResult(1) updates selected turn and [t-1, t, t+1] context");
     }
 
-    // Suite 7: Stack goBack restoration
-    std::cout << "[Suite 7] Stack goBack Restoration...\n";
-    check(app.getHistoryCount() >= 1, "Stack backHistory recorded prior search");
-    check(app.goBack(false), "Stack goBack succeeds");
-    check(app.getEffectiveTeamFilter().equals("TS3006"), "Stack goBack restores TS3006 query scope");
-    check(app.getHistoryCount() == 0 && !app.goBack(false), "Stack goBack returns false when empty");
+    // Suite 7: ConversationTurn, PipelineTrace QPC timings & Stack goBack restoration
+    std::cout << "[Suite 7] ConversationTurn, PipelineTrace & Stack goBack...\n";
+    const DynamicArray<ConversationTurn>& conv = app.getConversation();
+    check(conv.size() == 2, "Conversation has 2 turns from appendConversation=true searches");
+    bool allCollapsedDefault = true;
+    bool allTracesValid = true;
+    for (int c = 0; c < conv.size(); ++c) {
+        if (conv[c].traceExpanded) allCollapsedDefault = false;
+        if (conv[c].trace.steps.size() != 4 || conv[c].trace.totalMs < 0.0) {
+            allTracesValid = false;
+        }
+        for (int s = 0; s < conv[c].trace.steps.size(); ++s) {
+            if (conv[c].trace.steps[s].durationMs < 0.0 ||
+                conv[c].trace.steps[s].stageName.isEmpty()) {
+                allTracesValid = false;
+            }
+        }
+    }
+    check(allCollapsedDefault, "ConversationTurn::traceExpanded defaults to false on every turn");
+    check(allTracesValid, "PipelineTrace has 4 steps with genuine non-negative QPC timings");
 
-    // Suite 8: WeightedGraph 1-hop/2-hop BFS (Queue) and Dijkstra shortest path (MinHeap)
-    std::cout << "[Suite 8] WeightedGraph 1-hop/2-hop BFS & Dijkstra...\n";
+    app.toggleTraceExpanded(0);
+    check(app.getConversation()[0].traceExpanded == true, "toggleTraceExpanded(0) expands trace");
+    app.toggleTraceExpanded(0);
+    check(app.getConversation()[0].traceExpanded == false, "toggleTraceExpanded(0) collapses trace");
+
+    if (app.getConversation()[1].hits.size() >= 2) {
+        TurnNode* convHit1 = app.getConversation()[1].hits[1].turn;
+        app.selectConversationHit(1, 1);
+        check(app.getConversation()[1].selectedHitIdx == 1 &&
+                  app.getConversation()[1].contextWindow.contains(convHit1) &&
+                  app.getSelectedTurn() == convHit1,
+              "selectConversationHit updates [t-1, t, t+1] context window");
+    }
+
+    int convCountBeforeBack = app.getConversation().size();
+    check(app.getHistoryCount() >= 1, "Stack backHistory recorded prior search");
+    check(app.goBack(), "Stack goBack succeeds");
+    check(app.getConversation().size() == convCountBeforeBack,
+          "goBack restores state without duplicating ConversationTurn");
+    check(app.getEffectiveTeamFilter().equals("TS3006"), "Stack goBack restores TS3006 query scope");
+    check(app.getHistoryCount() == 0 && !app.goBack(), "Stack goBack returns false when empty");
+
+    app.clearConversation();
+    check(app.getConversation().isEmpty() && app.getBackHistoryCount() == 0,
+          "clearConversation empties conversation feed and resets backHistory");
+
+    // Regression: setTeamFilter -> goBack restores previous scope & clearConversation resets backHistory
+    app.executeSearch(MyString("lcd screen"), MyString("TS3006"), true, true);
+    app.setTeamFilter(MyString("ALL"));
+    check(app.getActiveTeamFilter().equals("ALL"),
+          "setTeamFilter('ALL') updates activeTeamFilter");
+    check(app.goBack(), "goBack after setTeamFilter succeeds");
+    check(app.getActiveTeamFilter().equals("TS3006"),
+          "goBack restores activeTeamFilter == 'TS3006' (not 'ALL')");
+    app.clearConversation();
+    check(app.getConversation().isEmpty() && app.getBackHistoryCount() == 0,
+          "clearConversation clears both conversation and backHistory");
+
+    // Suite 8: WeightedGraph BFS, Dijkstra & Graph-to-Search Query Jump (all 27 meetings)
+    std::cout << "[Suite 8] WeightedGraph BFS, Dijkstra & 27-Meeting Query Jump...\n";
+    app.jumpToMeeting(0);
     const DynamicArray<GraphRec>& liveRecs = app.getGraphRecommendations();
     bool hopsValid = !liveRecs.isEmpty();
     for (int i = 0; i < liveRecs.size(); ++i) {
@@ -394,41 +641,164 @@ void testOption2CorpusAndPipeline() {
     check(app.getSelectedTurn() != nullptr && app.getSelectedTurn()->meetingIdx == customTarget,
           "jumpToMeeting recenters selected turn & graph node");
 
-    // Suite 9: GeminiClient offline fallback (Summary:, Decisions:, Tone Cues:) + optional live .env
-    std::cout << "[Suite 9] GeminiClient Offline Fallback & Optional Live Check...\n";
-    app.setGeminiEnabled(false, false);
-    app.executeSearch(
-        MyString("Team TS3008 kinetic power vs battery remote concession"),
-        MyString("TS3008"), false, false
-    );
-    const MyString& offlineOut = app.getSummaryText();
-    check(!app.didSummaryUseGemini(), "Offline mode does not report Gemini usage");
-    check(offlineOut.containsIgnoreCase("Summary:") &&
-              offlineOut.containsIgnoreCase("Decisions:") &&
-              offlineOut.containsIgnoreCase("Tone Cues:"),
-          "GeminiClient offline fallback outputs Summary:, Decisions:, and Tone Cues:");
+    int totalMeetingsInGraph = app.getGraph().getNodeCount();
+    check(totalMeetingsInGraph == 27, "WeightedGraph contains all 27 meetings");
+    int jumpGroundedCount = 0;
+    int noSameTeamPrefixCount = 0;
+    for (int m = 0; m < totalMeetingsInGraph; ++m) {
+        MyString scope;
+        MyString relQuery = app.buildRelatedSearchQuery(m, scope);
+        bool cleanPrefix = !relQuery.isEmpty() && !scope.isEmpty() &&
+                           !relQuery.containsIgnoreCase("same-team");
+        if (cleanPrefix) ++noSameTeamPrefixCount;
 
-    DynamicArray<SearchResult> emptyHits;
-    MyString emptyFallback = GeminiClient::buildOfflineSummary(
-        MyString("nonexistent query"), MyString("ALL"), emptyHits, app.getTurns()
-    );
-    check(emptyFallback.containsIgnoreCase("Summary:") &&
-              emptyFallback.containsIgnoreCase("Decisions:") &&
-              emptyFallback.containsIgnoreCase("Tone Cues:"),
-          "GeminiClient empty-hits fallback preserves all 3 sections");
-
-    if (app.isGeminiConfigured()) {
-        app.setGeminiEnabled(true, false);
-        const MyString& liveOut = app.getSummaryText();
-        std::cout << "  [LLM] " << app.getSummaryStatus().c_str() << "\n";
-        check(app.didSummaryUseGemini(), "Live Gemini WinHTTP synthesis succeeded (.env configured)");
-        check(liveOut.containsIgnoreCase("Summary:") &&
-                  liveOut.containsIgnoreCase("Decisions:") &&
-                  liveOut.containsIgnoreCase("Tone Cues:"),
-              "Live Gemini response contains Summary:, Decisions:, and Tone Cues:");
-    } else {
-        std::cout << "  [LLM] .env not configured -> verified deterministic offline C++ fallback.\n";
+        app.executeSearch(relQuery, scope, false, false);
+        if (app.getLastAnswer().hasSufficientEvidence && !app.getResults().isEmpty()) {
+            ++jumpGroundedCount;
+        } else {
+            std::cout << "  [JumpDebug] m=" << m << " (" << app.getGraph().getNode(m).meetingId.c_str()
+                      << ") query='" << relQuery.c_str() << "' scope='" << scope.c_str()
+                      << "' hits=" << app.getResults().size()
+                      << " suff=" << (app.getLastAnswer().hasSufficientEvidence ? 1 : 0) << "\n";
+        }
     }
+    check(noSameTeamPrefixCount == totalMeetingsInGraph,
+          "buildRelatedSearchQuery emits no 'same-team' prefix across all 27 meetings");
+    check(jumpGroundedCount == totalMeetingsInGraph,
+          "Graph-to-Search jump executes with grounded hits across all 27 meetings");
+
+    // Suite 9: Pure-C++ Grounded RAG, ASR Cleanup & Adversarial Insufficient-Evidence Rejection
+    std::cout << "[Suite 9] Pure-C++ Grounded RAG, ASR Cleanup & Adversarial Gate...\n";
+
+    // 9a. cleanAsrDisfluencies & formatForSpeech unit tests
+    MyString cleanAcro = GroundedSynthesizer::cleanAsrDisfluencies(
+        MyString("We kept L_C_D_ and T_V_s and D_V_D_ plus R_S_I_.")
+    );
+    check(!cleanAcro.containsIgnoreCase("L_C_D_") &&
+              !cleanAcro.containsIgnoreCase("T_V_") &&
+              !cleanAcro.containsIgnoreCase("D_V_D_") &&
+              cleanAcro.containsIgnoreCase("LCD") &&
+              cleanAcro.containsIgnoreCase("TVs") &&
+              cleanAcro.containsIgnoreCase("DVD") &&
+              cleanAcro.containsIgnoreCase("RSI"),
+          "cleanAsrDisfluencies collapses L_C_D_, T_V_s, D_V_D_, R_S_I_");
+
+    MyString cleanExact = GroundedSynthesizer::cleanAsrDisfluencies(
+        MyString("the the remote is is good")
+    );
+    check(cleanExact.equals("the remote is good"),
+          "cleanAsrDisfluencies collapses exact adjacent word repeats");
+
+    MyString cleanPrefix = GroundedSynthesizer::cleanAsrDisfluencies(
+        MyString("technolog technological and th the ev everybody b but")
+    );
+    check(cleanPrefix.equals("technological and the everybody but"),
+          "cleanAsrDisfluencies collapses partial prefix stutters");
+
+    MyString keepValid = GroundedSynthesizer::cleanAsrDisfluencies(
+        MyString("I think a banana in industry can cancel program progression")
+    );
+    check(keepValid.equals("I think a banana in industry can cancel program progression"),
+          "cleanAsrDisfluencies preserves non-stutter English sequences");
+
+    GroundedAnswer sampleSpeechAns;
+    sampleSpeechAns.hasSufficientEvidence = true;
+    sampleSpeechAns.headlineSummary = MyString("TS3006 kept the LCD screen.");
+    sampleSpeechAns.decisionProgression = MyString("TS3006a -> TS3006d: \"LCD kept\"");
+    sampleSpeechAns.dialogueCues = MyString("Urgency (\"cost\" in [TS3006d | 00:22:58])");
+    MyString spoken = GroundedSynthesizer::formatForSpeech(sampleSpeechAns);
+    check(!spoken.isEmpty() && spoken.find("|") < 0 &&
+              spoken.find("[") < 0 && spoken.find("]") < 0 && spoken.find("->") < 0,
+          "formatForSpeech outputs clean plain-ASCII prose without |, [, ], ->");
+
+    // 9b. All 8 preset queries from data/test_queries.txt
+    const DynamicArray<PresetQuery>& presets = app.getPresets();
+    int presetGrounded = 0;
+    bool presetCleanHeadlines = true;
+    bool sawVerbatimAcronymPreserved = false;
+    for (int i = 0; i < presets.size(); ++i) {
+        app.executeSearch(presets[i].query, presets[i].teamFilter, false, false);
+        const GroundedAnswer& ans = app.getLastAnswer();
+        const SearchDiagnostics& diag = app.getDiagnostics();
+        bool okPreset = diag.hasSufficientEvidence &&
+                        ans.hasSufficientEvidence &&
+                        !ans.headlineSummary.isEmpty() &&
+                        !ans.citations.isEmpty();
+        if (okPreset) ++presetGrounded;
+
+        if (ans.headlineSummary.containsIgnoreCase("L_C_D_") ||
+            ans.headlineSummary.containsIgnoreCase("T_V_") ||
+            ans.headlineSummary.containsIgnoreCase("technolog technological") ||
+            ans.headlineSummary.containsIgnoreCase("th the") ||
+            !hasNoImmediateExactWordRepeat(ans.headlineSummary)) {
+            presetCleanHeadlines = false;
+        }
+        for (int h = 0; h < app.getResults().size(); ++h) {
+            TurnNode* tn = app.getResults()[h].turn;
+            if (tn && (tn->text.containsIgnoreCase("L_C_D_") || tn->text.containsIgnoreCase("T_V_"))) {
+                sawVerbatimAcronymPreserved = true;
+            }
+        }
+    }
+    check(presetGrounded == 8, "All 8 preset queries return hasSufficientEvidence==true with grounded citations");
+    check(presetCleanHeadlines, "All 8 preset headlineSummary outputs free of raw L_C_D_ and stutters");
+    check(sawVerbatimAcronymPreserved, "Raw verbatim TurnNode::text remains unmodified in SearchResult");
+
+    // 9c. Adversarial unsupported / insufficient-evidence queries
+    app.executeSearch(MyString("Did TS3006 add Bluetooth to the remote control?"),
+                      MyString("AUTO"), false, false);
+    check(!app.getDiagnostics().hasSufficientEvidence &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty() &&
+              app.getDiagnostics().missingTermsStr.containsIgnoreCase("bluetooth"),
+          "Adversarial: TS3006 Bluetooth rejected with missingTermsStr='bluetooth'");
+
+    app.executeSearch(MyString("What Bluetooth WiFi protocol did TS3006 choose?"),
+                      MyString("AUTO"), false, false);
+    check(!app.getDiagnostics().hasSufficientEvidence &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty(),
+          "Adversarial: TS3006 Bluetooth WiFi protocol rejected with explicit notice");
+
+    app.executeSearch(MyString("What did Team TS9999 decide about the LCD screen?"),
+                      MyString("AUTO"), false, false);
+    check(!app.getDiagnostics().hasSufficientEvidence &&
+              app.getDiagnostics().unknownScopeCode &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty(),
+          "Adversarial: Unknown team TS9999 fails closed (unknownScopeCode==true)");
+
+    app.executeSearch(MyString("ES2012z titanium"), MyString("AUTO"), false, false);
+    check(!app.getDiagnostics().hasSufficientEvidence &&
+              app.getDiagnostics().unknownScopeCode &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty(),
+          "Adversarial: Unknown meeting ES2012z fails closed (unknownScopeCode==true)");
+
+    app.executeSearch(MyString("what is the"), MyString("ALL"), false, false);
+    check(app.getResults().isEmpty() &&
+              !app.getDiagnostics().hasSufficientEvidence &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty(),
+          "Adversarial: Stopword-only 'what is the' yields 0 hits and insufficient evidence");
+
+    app.executeSearch(MyString("quantum teleportation superconductor"), MyString("ALL"), false, false);
+    check(!app.getDiagnostics().hasSufficientEvidence &&
+              !app.getLastAnswer().hasSufficientEvidence &&
+              !app.getLastAnswer().insufficientNotice.isEmpty() &&
+              app.getLastAnswer().decisionProgression.isEmpty() &&
+              app.getLastAnswer().dialogueCues.isEmpty(),
+          "Adversarial: Out-of-domain 'quantum teleportation superconductor' rejected");
 
     // Suite 10: VoiceEngine headless-safe init/stop check + benchmark log generation
     std::cout << "[Suite 10] VoiceEngine Headless Safety & Benchmark Log...\n";
@@ -442,27 +812,31 @@ void testOption2CorpusAndPipeline() {
     check(!ve.isSpeaking() && ve.queuedCount() == 0,
           "VoiceEngine headless-safe init/update/stop/shutdown completes without crash");
 
-    const char* tmpDir = "C:\\Users\\Kamran\\.gemini\\antigravity\\scratch\\teamwork_tmp";
-    CreateDirectoryA(tmpDir, nullptr);
-    const char* scratchBench = "C:\\Users\\Kamran\\.gemini\\antigravity\\scratch\\teamwork_tmp\\bench.txt";
+    char tmpDirBuf[MAX_PATH];
+    DWORD tmpLen = GetTempPathA(MAX_PATH, tmpDirBuf);
+    MyString benchPathStr;
+    bool cleanupBenchFile = true;
+    if (tmpLen > 0 && tmpLen < MAX_PATH) {
+        benchPathStr = MyString(tmpDirBuf);
+        benchPathStr.append("cs216_bench_verify.txt");
+    } else {
+        benchPathStr = MyString("tmp_bench_verify.txt");
+    }
 
     MyString benchReport;
-    bool saved = app.runAndSaveBenchmarks(MyString(scratchBench), benchReport);
-    bool cleanupLocal = false;
-    const char* activeBenchPath = scratchBench;
+    bool saved = app.runAndSaveBenchmarks(benchPathStr, benchReport);
     if (!saved) {
-        activeBenchPath = "tmp_bench_verify.txt";
-        cleanupLocal = true;
-        saved = app.runAndSaveBenchmarks(MyString(activeBenchPath), benchReport);
+        benchPathStr = MyString("tmp_bench_verify.txt");
+        saved = app.runAndSaveBenchmarks(benchPathStr, benchReport);
     }
 
     bool fileReadable = false;
     {
-        std::ifstream fin(activeBenchPath);
+        std::ifstream fin(benchPathStr.c_str());
         fileReadable = fin.is_open() && fin.peek() != std::ifstream::traits_type::eof();
     }
-    if (cleanupLocal) {
-        DeleteFileA(activeBenchPath);
+    if (cleanupBenchFile) {
+        DeleteFileA(benchPathStr.c_str());
     }
 
     check(saved && fileReadable, "Benchmark log generated and verified");
@@ -475,7 +849,7 @@ void testOption2CorpusAndPipeline() {
 int main() {
     testManualDataStructures();
     testMemoryStressCycles();
-    testOption2CorpusAndPipeline();
+    testPureCppCorpusAndRagPipeline();
 
     std::cout << "========================================\n";
     std::cout << "Tests Passed: " << gPassed << " | Failed: " << gFailed << "\n";

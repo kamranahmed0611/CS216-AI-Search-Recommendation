@@ -14,18 +14,19 @@
 
 #include "TranscriptParser.h"
 #include "VoiceEngine.h"
-#include "GeminiClient.h"
+#include "GroundedSynthesizer.h"
 
 // ============================================================================
-// AppController.h — Central Pipeline Coordinator (Zero-STL)
+// AppController.h — Central Pure-C++ Pipeline Coordinator (Zero-STL, Zero-LLM)
 // Connects:
 //   - Trie (Autocomplete)
 //   - Stack<HistoryEntry> (Search < Back navigation)
 //   - TeamIndexTable + InvertedIndex (O(1) Team-Partitioned HashTables)
-//   - BM25Ranker + Stemming + MaxHeap (Top-10 Verbatim Ranking)
+//   - BM25Ranker + Stemming + Grounding Gate + MaxHeap (Top-10 Ranking)
 //   - DoublyLinkedList (Single-owner turns + [t-1, t, t+1] context window)
+//   - GroundedSynthesizer (Pure C++ ASR cleanup + grounded answer synthesis)
 //   - WeightedGraph (TF-IDF Cosine + BFS Queue + Dijkstra MinHeap)
-//   - Windows SAPI TTS (Queue) & Async WinHTTP Gemini Synthesis
+//   - Windows SAPI TTS (Queue)
 // ============================================================================
 
 struct HistoryEntry {
@@ -37,6 +38,49 @@ struct HistoryEntry {
         : query(""), teamFilter("ALL"), selectedTurnId(-1) {}
     HistoryEntry(const MyString& q, const MyString& team, int turnId)
         : query(q), teamFilter(team), selectedTurnId(turnId) {}
+};
+
+struct TraceStep {
+    MyString stageName;   // e.g. "1. Scope & Tokenization", "2. InvertedIndex Merge", "3. BM25 + MaxHeap", "4. Context & Synthesis"
+    double durationMs;    // Genuine QPC measurement
+    MyString detail;      // Genuine counts/flags
+
+    TraceStep() : stageName(""), durationMs(0.0), detail("") {}
+    TraceStep(const MyString& name, double ms, const MyString& det)
+        : stageName(name), durationMs(ms), detail(det) {}
+};
+
+struct PipelineTrace {
+    double totalMs;
+    SearchDiagnostics diag;
+    DynamicArray<TraceStep> steps;
+    DynamicArray<EvidenceSnippet> evidence;
+
+    PipelineTrace()
+        : totalMs(0.0), steps(4), evidence(10) {}
+};
+
+struct ConversationTurn {
+    int id;
+    MyString question;
+    MyString requestedTeamMode;
+    MyString effectiveTeam;
+    GroundedAnswer answer;
+    PipelineTrace trace;
+    DynamicArray<SearchResult> hits;
+    int selectedHitIdx;
+    DynamicArray<TurnNode*> contextWindow;
+    bool traceExpanded;   // MUST default to false (collapsed by default)
+
+    ConversationTurn()
+        : id(0),
+          question(""),
+          requestedTeamMode("AUTO"),
+          effectiveTeam("ALL"),
+          hits(10),
+          selectedHitIdx(-1),
+          contextWindow(4),
+          traceExpanded(false) {}
 };
 
 class AppController {
@@ -55,14 +99,12 @@ private:
 
     Stack<HistoryEntry> backHistory;
     VoiceEngine voice;
-    GeminiClient gemini;
 
     MyString currentQuery;
     MyString activeTeamFilter;
     MyString effectiveTeamFilter;
     bool autoDetectedTeam;
     bool temporalBoost;
-    bool geminiEnabled;
 
     DynamicArray<SearchResult> currentResults;
     SearchDiagnostics lastDiag;
@@ -74,36 +116,23 @@ private:
     int customGraphTargetIdx;
     double lastDijkstraDist;
 
-    MyString summaryText;
+    GroundedAnswer lastAnswer;
+    PipelineTrace lastTrace;
     MyString summaryStatus;
     MyString lastBenchmarkReport;
 
-    bool summaryUsedGemini;
-    bool summaryPending;
+    DynamicArray<ConversationTurn> conversation;
+    int nextConvId;
 
     double lastTrieMs;
     double lastSearchMs;
     double lastGraphMs;
-    double lastGeminiMs;
+    double lastSynthesisMs;
     bool initialized;
-
-    // Win32 Async Gemini Synchronization & Worker Lifetime Tracking
-    void* syncLock;
-    DynamicArray<void*> activeWorkerHandles;
-    volatile long shuttingDown;
-    int searchGeneration;
-    bool asyncReady;
-    int asyncGen;
-    MyString asyncText;
-    MyString asyncStatus;
-    bool asyncUsedGemini;
-    double asyncMs;
 
     MyString detectTeamFromQuery(const MyString& query, bool& outDetected) const;
     void updateSelectionArtifacts(TurnNode* target);
     TurnNode* findFirstTurnOfMeeting(int meetingIdx) const;
-    void pruneFinishedWorkers();
-    void launchAsyncSynthesis();
 
 public:
     AppController();
@@ -119,20 +148,31 @@ public:
                          DynamicArray<MyString>& outSuggestions,
                          MyString& outLastWord);
 
+    void autocomplete(const MyString& fullInput,
+                      DynamicArray<MyString>& outSuggestions,
+                      MyString& outLastWord) {
+        getAutocomplete(fullInput, outSuggestions, outLastWord);
+    }
+
     void executeSearch(const MyString& query,
                        const MyString& teamFilter,
                        bool pushHistory = true,
-                       bool asyncLlm = false);
+                       bool appendConversation = true);
 
     void selectResult(int idx);
     void jumpToMeeting(int meetingIdx);
     void setCustomGraphTarget(int targetMeetingIdx);
-    bool goBack(bool asyncLlm = false);
+    bool goBack();
 
-    void setTeamFilter(const MyString& teamFilter, bool asyncLlm = false);
-    void setTemporalBoost(bool enabled, bool asyncLlm = false);
-    void setGeminiEnabled(bool enabled, bool asyncLlm = false);
-    void refreshSummary(bool asyncLlm = false);
+    void setTeamFilter(const MyString& teamFilter);
+    void setTemporalBoost(bool enabled);
+
+    const DynamicArray<ConversationTurn>& getConversation() const { return conversation; }
+    void toggleTraceExpanded(int convIdx);
+    void selectConversationHit(int convIdx, int hitIdx);
+    void clearConversation();
+
+    MyString buildRelatedSearchQuery(int meetingIdx, MyString& outTeamScope) const;
 
     void speakText(const MyString& text);
     void speakSelectedContext();
@@ -143,36 +183,39 @@ public:
     // Getters
     bool isInitialized() const { return initialized; }
     const CorpusStats& getStats() const { return stats; }
+    const CorpusStats& getCorpusStats() const { return stats; }
     const DynamicArray<PresetQuery>& getPresets() const { return presets; }
+    const DynamicArray<PresetQuery>& getStarterQueries() const { return presets; }
     const DynamicArray<MyString>& getTeams() const { return teams; }
     const MyString& getCurrentQuery() const { return currentQuery; }
     const MyString& getActiveTeamFilter() const { return activeTeamFilter; }
     const MyString& getEffectiveTeamFilter() const { return effectiveTeamFilter; }
     bool wasTeamAutoDetected() const { return autoDetectedTeam; }
     bool isTemporalBoostEnabled() const { return temporalBoost; }
-    bool isGeminiEnabled() const { return geminiEnabled; }
-    bool isGeminiConfigured() const { return gemini.isConfigured(); }
-    const MyString& getGeminiModelName() const { return gemini.getModelName(); }
+    bool getTemporalBoost() const { return temporalBoost; }
 
     int getHistoryCount() const { return backHistory.size(); }
+    int getBackHistoryCount() const { return backHistory.size(); }
 
     const DynamicArray<SearchResult>& getResults() const { return currentResults; }
     const SearchDiagnostics& getDiagnostics() const { return lastDiag; }
     int getSelectedResultIdx() const { return selectedResultIdx; }
+    int getSelectedHitIdx() const { return selectedResultIdx; }
     TurnNode* getSelectedTurn() const { return selectedTurn; }
+    int getActiveCenterMeeting() const { return selectedTurn ? selectedTurn->meetingIdx : 0; }
     const DynamicArray<TurnNode*>& getContextWindow() const { return contextWindow; }
     const DynamicArray<GraphRec>& getGraphRecommendations() const { return graphRecs; }
     const DynamicArray<int>& getDijkstraTrail() const { return dijkstraTrail; }
     int getCustomGraphTargetIdx() const { return customGraphTargetIdx; }
+    int getCustomGraphTarget() const { return customGraphTargetIdx; }
     double getLastDijkstraDist() const { return lastDijkstraDist; }
     const WeightedGraph& getGraph() const { return graph; }
 
-    const MyString& getSummaryText() const { return summaryText; }
+    const GroundedAnswer& getLastAnswer() const { return lastAnswer; }
+    const PipelineTrace& getLastTrace() const { return lastTrace; }
+    MyString getSummaryText() const { return GroundedSynthesizer::formatForSpeech(lastAnswer); }
     const MyString& getSummaryStatus() const { return summaryStatus; }
     const MyString& getLastBenchmarkReport() const { return lastBenchmarkReport; }
-
-    bool didSummaryUseGemini() const { return summaryUsedGemini; }
-    bool isSummaryPending() const { return summaryPending; }
 
     bool isVoiceAvailable() const { return voice.isAvailable(); }
     bool isSpeaking() const { return voice.isSpeaking(); }
@@ -181,22 +224,13 @@ public:
     double getLastTrieMs() const { return lastTrieMs; }
     double getLastSearchMs() const { return lastSearchMs; }
     double getLastGraphMs() const { return lastGraphMs; }
-    double getLastGeminiMs() const { return lastGeminiMs; }
+    double getLastSynthesisMs() const { return lastSynthesisMs; }
 
     const Trie& getTrie() const { return trie; }
     const InvertedIndex& getIndex() const { return index; }
     const TeamIndexTable& getTeamTable() const { return teamTable; }
     const DoublyLinkedList& getTurns() const { return turns; }
     const DynamicArray<TurnNode*>& getTurnLookup() const { return turnLookup; }
-
-    struct AsyncWorkerPayload {
-        AppController* owner;
-        int jobGen;
-        MyString query;
-        MyString effTeam;
-        DynamicArray<SearchResult> topHits;
-    };
-    void runAsyncJob(AsyncWorkerPayload* payload);
 };
 
 #endif // APP_CONTROLLER_H

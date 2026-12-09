@@ -1,32 +1,84 @@
 #include "AppController.h"
 #include "SystemUtils.h"
+#include <cmath>
 #include <ctime>
 #include <fstream>
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-
 // ============================================================================
-// AppController.cpp — End-to-End Retrieval, Graph & Synthesis Coordinator
+// AppController.cpp — Pure Local C++ RAG, Graph & Pipeline Coordinator
 // ----------------------------------------------------------------------------
 // Orchestrates corpus ingestion, Trie autocomplete, O(1) team-partitioned
-// BM25 + MaxHeap ranking, DoublyLinkedList [t-1, t, t+1] context,
-// WeightedGraph BFS + Dijkstra discovery, Stack Back history, SAPI TTS,
-// and async WinHTTP Gemini synthesis guarded by a Win32 CRITICAL_SECTION.
+// BM25 + MaxHeap ranking with Grounding Gate, DoublyLinkedList [t-1, t, t+1]
+// context, GroundedSynthesizer (zero LLM), WeightedGraph BFS + Dijkstra,
+// Stack Back history, QPC PipelineTrace, and SAPI TTS.
 // ============================================================================
 
 namespace {
 
-DWORD WINAPI geminiWorkerProc(LPVOID lpParam) {
-    AppController::AsyncWorkerPayload* payload =
-        reinterpret_cast<AppController::AsyncWorkerPayload*>(lpParam);
-    if (payload && payload->owner) {
-        payload->owner->runAsyncJob(payload);
+struct RelatedTermCand {
+    MyString term;
+    MyString stem;
+    double score;
+
+    RelatedTermCand() : term(""), stem(""), score(0.0) {}
+    RelatedTermCand(const MyString& t, const MyString& s, double sc)
+        : term(t), stem(s), score(sc) {}
+
+    bool operator<(const RelatedTermCand& o) const {
+        if (score != o.score) return score < o.score;
+        return term < o.term;
     }
-    delete payload;
-    return 0;
+};
+
+bool isTopicFillerWord(const MyString& tok) {
+    static const char* const kFillers[] = {
+        "same", "team", "session", "anymore", "six", "plus", "nine", "count",
+        "one", "two", "three", "four", "five", "seven", "eight", "ten",
+        "yeah", "okay", "well", "just", "like", "think", "know", "right",
+        "actually", "really", "something", "thing", "things", "maybe",
+        "kind", "sort", "stuff", "basically", "probably", "going", "want",
+        "need", "mean", "make", "made", "look", "good", "very", "much",
+        "what", "that", "this", "with", "from", "have", "they", "them",
+        "will", "would", "could", "should", "about", "there", "their",
+        "here", "then", "than", "also", "more", "some", "into", "only"
+    };
+    const int n = static_cast<int>(sizeof(kFillers) / sizeof(kFillers[0]));
+    for (int i = 0; i < n; ++i) {
+        if (tok.equals(kFillers[i])) return true;
+    }
+    return false;
+}
+
+bool isAmiCodeLike(const MyString& tok) {
+    int n = tok.length();
+    if (n != 6 && n != 7) return false;
+    if (!myIsAlpha(tok[0]) || !myIsAlpha(tok[1])) return false;
+    for (int i = 2; i < 6; ++i) {
+        if (!myIsDigit(tok[i])) return false;
+    }
+    if (n == 7 && !myIsAlpha(tok[6])) return false;
+    return true;
+}
+
+MyString stripSameTeamPrefixes(const MyString& raw) {
+    MyString s = raw.trim();
+    if (s.equalsIgnoreCase("same-team session")) return MyString("");
+
+    int pos = s.find("same-team:", true);
+    while (pos >= 0) {
+        MyString left = s.substr(0, pos);
+        MyString right = s.substr(pos + 10, s.length() - pos - 10);
+        s = (left + MyString(" ") + right).trim();
+        pos = s.find("same-team:", true);
+    }
+    pos = s.find("same-team session", true);
+    while (pos >= 0) {
+        MyString left = s.substr(0, pos);
+        MyString right = s.substr(pos + 17, s.length() - pos - 17);
+        s = (left + MyString(" ") + right).trim();
+        pos = s.find("same-team session", true);
+    }
+    return s;
 }
 
 } // namespace
@@ -44,7 +96,6 @@ AppController::AppController()
       effectiveTeamFilter("ALL"),
       autoDetectedTeam(false),
       temporalBoost(true),
-      geminiEnabled(false),
       currentResults(12),
       selectedResultIdx(-1),
       selectedTurn(nullptr),
@@ -53,47 +104,18 @@ AppController::AppController()
       dijkstraTrail(8),
       customGraphTargetIdx(-1),
       lastDijkstraDist(-1.0),
-      summaryText(""),
-      summaryStatus("Ready"),
+      summaryStatus("Pure C++ RAG (Ready)"),
       lastBenchmarkReport(""),
-      summaryUsedGemini(false),
-      summaryPending(false),
+      conversation(16),
+      nextConvId(1),
       lastTrieMs(0.0),
       lastSearchMs(0.0),
       lastGraphMs(0.0),
-      lastGeminiMs(0.0),
-      initialized(false),
-      syncLock(nullptr),
-      activeWorkerHandles(8),
-      shuttingDown(0),
-      searchGeneration(0),
-      asyncReady(false),
-      asyncGen(0),
-      asyncUsedGemini(false),
-      asyncMs(0.0) {
-    CRITICAL_SECTION* cs = new CRITICAL_SECTION();
-    InitializeCriticalSection(cs);
-    syncLock = cs;
-}
+      lastSynthesisMs(0.0),
+      initialized(false) {}
 
 AppController::~AppController() {
-    InterlockedExchange(&shuttingDown, 1);
-
-    for (int i = 0; i < activeWorkerHandles.size(); ++i) {
-        HANDLE h = reinterpret_cast<HANDLE>(activeWorkerHandles[i]);
-        if (h != nullptr) {
-            WaitForSingleObject(h, INFINITE);
-            CloseHandle(h);
-        }
-    }
-    activeWorkerHandles.clear();
-
-    if (syncLock != nullptr) {
-        CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
-        DeleteCriticalSection(cs);
-        delete cs;
-        syncLock = nullptr;
-    }
+    voice.shutdown();
 }
 
 bool AppController::initialize(const MyString& baseDataDir) {
@@ -109,8 +131,6 @@ bool AppController::initialize(const MyString& baseDataDir) {
     presetPath.append("/test_queries.txt");
     TranscriptParser::loadPresetQueries(presetPath, presets);
 
-    gemini.loadEnv(MyString(".env"));
-    geminiEnabled = gemini.isConfigured();
     voice.init();
 
     MyString manifestPath(baseDataDir);
@@ -140,37 +160,8 @@ bool AppController::initialize(const MyString& baseDataDir) {
     return ok;
 }
 
-void AppController::pruneFinishedWorkers() {
-    for (int i = activeWorkerHandles.size() - 1; i >= 0; --i) {
-        HANDLE h = reinterpret_cast<HANDLE>(activeWorkerHandles[i]);
-        if (h == nullptr) {
-            activeWorkerHandles.removeAt(i);
-            continue;
-        }
-        if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) {
-            CloseHandle(h);
-            activeWorkerHandles.removeAt(i);
-        }
-    }
-}
-
 void AppController::update() {
     voice.update();
-    pruneFinishedWorkers();
-
-    if (syncLock != nullptr) {
-        CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
-        EnterCriticalSection(cs);
-        if (asyncReady && asyncGen == searchGeneration) {
-            summaryText = asyncText;
-            summaryStatus = asyncStatus;
-            summaryUsedGemini = asyncUsedGemini;
-            lastGeminiMs = asyncMs;
-            summaryPending = false;
-            asyncReady = false;
-        }
-        LeaveCriticalSection(cs);
-    }
 }
 
 void AppController::getAutocomplete(const MyString& fullInput,
@@ -292,7 +283,7 @@ void AppController::setCustomGraphTarget(int targetMeetingIdx) {
 void AppController::executeSearch(const MyString& query,
                                   const MyString& teamFilter,
                                   bool pushHistory,
-                                  bool asyncLlm) {
+                                  bool appendConversation) {
     MyString trimmed = query.trim();
     if (trimmed.isEmpty()) return;
 
@@ -301,6 +292,8 @@ void AppController::executeSearch(const MyString& query,
         backHistory.push(HistoryEntry(currentQuery, activeTeamFilter, selId));
     }
 
+    // 1. Stage 1: Scope & Tokenization (QPC)
+    double t1Start = SysUtil::qpcNowMs();
     currentQuery = trimmed;
     activeTeamFilter = teamFilter.isEmpty() ? MyString("AUTO") : teamFilter;
     autoDetectedTeam = false;
@@ -310,11 +303,55 @@ void AppController::executeSearch(const MyString& query,
         effectiveTeamFilter = activeTeamFilter;
     }
 
+    DynamicArray<MyString> previewToks(16);
+    tokenizeWords(currentQuery, previewToks);
+    int previewStop = 0;
+    for (int i = 0; i < previewToks.size(); ++i) {
+        if (previewToks[i].length() < 2 || stopwords.contains(previewToks[i])) {
+            ++previewStop;
+        }
+    }
+    double normalizationMs = SysUtil::qpcNowMs() - t1Start;
+
+    // 2. Stage 2: InvertedIndex Merge / HashTable Lookup Probe (QPC)
+    double t2Start = SysUtil::qpcNowMs();
+    const InvertedIndex* activeHash = &index;
+    bool scopedHash = false;
+    if (!effectiveTeamFilter.isEmpty() &&
+        !effectiveTeamFilter.equalsIgnoreCase("ALL") &&
+        !effectiveTeamFilter.equalsIgnoreCase("AUTO")) {
+        MyString tKey = (effectiveTeamFilter.length() == 7)
+            ? effectiveTeamFilter.substr(0, 6)
+            : effectiveTeamFilter;
+        const TeamIndexTable::TeamBucket* bkt = teamTable.lookupTeam(tKey);
+        if (bkt && bkt->index) {
+            activeHash = bkt->index;
+            scopedHash = true;
+        }
+    }
+    int lookupOps = 0;
+    int postingsTouched = 0;
+    for (int i = 0; i < previewToks.size(); ++i) {
+        const MyString& tok = previewToks[i];
+        if (tok.length() < 2 || stopwords.contains(tok)) continue;
+        ++lookupOps;
+        const InvertedIndex::Entry* e = activeHash->lookup(tok);
+        if (e) postingsTouched += e->postings.size();
+        MyString st = myStemToken(tok);
+        if (!st.equals(tok)) {
+            ++lookupOps;
+            const InvertedIndex::Entry* se = activeHash->lookup(st);
+            if (se) postingsTouched += se->postings.size();
+        }
+    }
+    double retrievalMs = SysUtil::qpcNowMs() - t2Start;
+
+    // 3. Stage 3: BM25 + Grounding Gate + MaxHeap Ranking (QPC)
     double avgdl = (stats.totalTurns > 0)
         ? static_cast<double>(stats.totalWords) / static_cast<double>(stats.totalTurns)
         : 12.0;
 
-    double s0 = SysUtil::qpcNowMs();
+    double t3Start = SysUtil::qpcNowMs();
     BM25Ranker::search(
         currentQuery,
         effectiveTeamFilter,
@@ -327,11 +364,14 @@ void AppController::executeSearch(const MyString& query,
         currentResults,
         lastDiag,
         &teamTable,
-        &turnLookup
+        &turnLookup,
+        &graph
     );
-    double s1 = SysUtil::qpcNowMs();
-    lastSearchMs = s1 - s0;
+    double rankingMs = SysUtil::qpcNowMs() - t3Start;
+    lastSearchMs = rankingMs;
 
+    // 4. Stage 4: Context [t-1, t, t+1], Graph & Pure-C++ Grounded Synthesis (QPC)
+    double t4Start = SysUtil::qpcNowMs();
     customGraphTargetIdx = -1;
     if (!currentResults.isEmpty()) {
         selectedResultIdx = 0;
@@ -341,7 +381,104 @@ void AppController::executeSearch(const MyString& query,
         updateSelectionArtifacts(nullptr);
     }
 
-    refreshSummary(asyncLlm);
+    lastAnswer = GroundedSynthesizer::synthesize(
+        currentQuery, effectiveTeamFilter, currentResults, lastDiag, turns, &stopwords
+    );
+    double synthesisMs = SysUtil::qpcNowMs() - t4Start;
+    lastSynthesisMs = synthesisMs;
+
+    summaryStatus = lastAnswer.hasSufficientEvidence
+        ? MyString("Pure C++ RAG (Grounded)")
+        : MyString("Pure C++ RAG (Insufficient Evidence)");
+
+    // Build genuine PipelineTrace
+    PipelineTrace trace;
+    trace.diag = lastDiag;
+    trace.totalMs = normalizationMs + retrievalMs + rankingMs + synthesisMs;
+
+    MyString d1("tokens=");
+    d1.appendInt(previewToks.size());
+    d1.append(" (");
+    d1.appendInt(previewStop);
+    d1.append(" pruned) | scope=");
+    d1.append(effectiveTeamFilter);
+    if (autoDetectedTeam) d1.append(" [auto]");
+    trace.steps.pushBack(TraceStep(MyString("1. Scope & Tokenization"), normalizationMs, d1));
+
+    MyString d2 = scopedHash
+        ? (MyString("TeamHash[") + effectiveTeamFilter + MyString("]"))
+        : MyString("GlobalHash");
+    d2.append(" | O(1) lookups=");
+    d2.appendInt(lookupOps);
+    d2.append(" | postings=");
+    d2.appendInt(postingsTouched);
+    trace.steps.pushBack(TraceStep(MyString("2. InvertedIndex Merge"), retrievalMs, d2));
+
+    MyString d3;
+    if (lastDiag.unknownScopeCode) d3.append("UNKNOWN_SCOPE");
+    else if (lastDiag.usedSubstringFallback) d3.append("SUBSTR");
+    else if (lastDiag.usedOrFallback) d3.append("OR");
+    else d3.append("AND");
+    d3.append(" | scanned=");
+    d3.appendInt(lastDiag.scannedCorpusTurns);
+    d3.append(" | hits=");
+    d3.appendInt(currentResults.size());
+    d3.append(" | coreCov=");
+    d3.appendInt(static_cast<int>(lastDiag.coreCoverage * 100.0 + 0.5));
+    d3.append("%");
+    trace.steps.pushBack(TraceStep(MyString("3. BM25 + MaxHeap"), rankingMs, d3));
+
+    MyString d4("ctx=");
+    d4.appendInt(contextWindow.size());
+    d4.append(" | citations=");
+    d4.appendInt(lastAnswer.citations.size());
+    d4.append(" | ");
+    d4.append(lastAnswer.hasSufficientEvidence ? "Grounded" : "Insufficient");
+    trace.steps.pushBack(TraceStep(MyString("4. Context & Synthesis"), synthesisMs, d4));
+
+    for (int i = 0; i < currentResults.size() && i < 10; ++i) {
+        TurnNode* t = currentResults[i].turn;
+        if (!t) continue;
+        EvidenceSnippet ev;
+        ev.turn = t;
+        ev.score = currentResults[i].finalScore;
+        ev.isAndMatch = currentResults[i].isAndMatch;
+        ev.cleanText = GroundedSynthesizer::cleanAsrDisfluencies(t->text);
+        ev.citation = GroundedSynthesizer::formatCitation(t);
+        trace.evidence.pushBack(ev);
+    }
+    lastTrace = trace;
+
+    if (appendConversation) {
+        ConversationTurn conv;
+        conv.id = nextConvId++;
+        conv.question = trimmed;
+        conv.requestedTeamMode = activeTeamFilter;
+        conv.effectiveTeam = effectiveTeamFilter;
+        conv.answer = lastAnswer;
+        conv.trace = trace;
+        conv.hits = currentResults;
+        conv.selectedHitIdx = selectedResultIdx;
+        conv.contextWindow = contextWindow;
+        conv.traceExpanded = false; // collapsed by default
+        conversation.pushBack(conv);
+    } else if (!conversation.isEmpty()) {
+        // Sync matching conversation turn (or latest) without duplicating history
+        int matchIdx = conversation.size() - 1;
+        for (int i = conversation.size() - 1; i >= 0; --i) {
+            if (conversation[i].question.equals(trimmed)) {
+                matchIdx = i;
+                break;
+            }
+        }
+        conversation[matchIdx].requestedTeamMode = activeTeamFilter;
+        conversation[matchIdx].effectiveTeam = effectiveTeamFilter;
+        conversation[matchIdx].answer = lastAnswer;
+        conversation[matchIdx].trace = trace;
+        conversation[matchIdx].hits = currentResults;
+        conversation[matchIdx].selectedHitIdx = selectedResultIdx;
+        conversation[matchIdx].contextWindow = contextWindow;
+    }
 }
 
 void AppController::selectResult(int idx) {
@@ -360,11 +497,11 @@ void AppController::jumpToMeeting(int meetingIdx) {
     }
 }
 
-bool AppController::goBack(bool asyncLlm) {
+bool AppController::goBack() {
     HistoryEntry prev;
     if (!backHistory.pop(prev)) return false;
 
-    executeSearch(prev.query, prev.teamFilter, false, asyncLlm);
+    executeSearch(prev.query, prev.teamFilter, false, false);
 
     if (prev.selectedTurnId >= 0 && prev.selectedTurnId < turnLookup.size()) {
         TurnNode* restored = turnLookup[prev.selectedTurnId];
@@ -375,132 +512,228 @@ bool AppController::goBack(bool asyncLlm) {
             }
         }
         updateSelectionArtifacts(restored);
+
+        if (!conversation.isEmpty()) {
+            int matchIdx = conversation.size() - 1;
+            for (int i = conversation.size() - 1; i >= 0; --i) {
+                if (conversation[i].question.equals(prev.query)) {
+                    matchIdx = i;
+                    break;
+                }
+            }
+            conversation[matchIdx].selectedHitIdx = selectedResultIdx;
+            conversation[matchIdx].contextWindow = contextWindow;
+        }
     }
     return true;
 }
 
-void AppController::setTeamFilter(const MyString& teamFilter, bool asyncLlm) {
-    activeTeamFilter = teamFilter.isEmpty() ? MyString("AUTO") : teamFilter;
+void AppController::setTeamFilter(const MyString& teamFilter) {
+    MyString nextFilter = teamFilter.isEmpty() ? MyString("AUTO") : teamFilter;
+    bool changed = !nextFilter.equalsIgnoreCase(activeTeamFilter);
     if (!currentQuery.isEmpty()) {
-        executeSearch(currentQuery, activeTeamFilter, true, asyncLlm);
+        executeSearch(currentQuery, nextFilter, changed, changed);
+    } else {
+        activeTeamFilter = nextFilter;
     }
 }
 
-void AppController::setTemporalBoost(bool enabled, bool asyncLlm) {
+void AppController::setTemporalBoost(bool enabled) {
     temporalBoost = enabled;
     if (!currentQuery.isEmpty()) {
-        executeSearch(currentQuery, activeTeamFilter, false, asyncLlm);
+        executeSearch(currentQuery, activeTeamFilter, false, false);
     }
 }
 
-void AppController::setGeminiEnabled(bool enabled, bool asyncLlm) {
-    geminiEnabled = enabled;
-    if (!currentQuery.isEmpty()) {
-        refreshSummary(asyncLlm);
-    }
+void AppController::toggleTraceExpanded(int convIdx) {
+    if (convIdx < 0 || convIdx >= conversation.size()) return;
+    conversation[convIdx].traceExpanded = !conversation[convIdx].traceExpanded;
 }
 
-void AppController::runAsyncJob(AsyncWorkerPayload* payload) {
-    if (!payload) return;
-    if (InterlockedCompareExchange(&shuttingDown, 0, 0) != 0) return;
+void AppController::selectConversationHit(int convIdx, int hitIdx) {
+    if (convIdx < 0 || convIdx >= conversation.size()) return;
+    ConversationTurn& ct = conversation[convIdx];
+    if (hitIdx < 0 || hitIdx >= ct.hits.size()) return;
 
-    double g0 = SysUtil::qpcNowMs();
-    bool used = false;
-    MyString st;
-    MyString txt = gemini.synthesize(
-        payload->query, payload->effTeam,
-        payload->topHits, turns, true, used, st
-    );
-    double g1 = SysUtil::qpcNowMs();
+    ct.selectedHitIdx = hitIdx;
+    TurnNode* target = ct.hits[hitIdx].turn;
+    turns.getContextWindow(target, 1, ct.contextWindow);
 
-    if (InterlockedCompareExchange(&shuttingDown, 0, 0) != 0) return;
-
-    if (syncLock != nullptr) {
-        CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
-        EnterCriticalSection(cs);
-        if (InterlockedCompareExchange(&shuttingDown, 0, 0) == 0 &&
-            payload->jobGen == searchGeneration) {
-            asyncGen = payload->jobGen;
-            asyncText = txt;
-            asyncStatus = st;
-            asyncUsedGemini = used;
-            asyncMs = g1 - g0;
-            asyncReady = true;
-        }
-        LeaveCriticalSection(cs);
+    if (convIdx == conversation.size() - 1) {
+        currentResults = ct.hits;
+        selectedResultIdx = hitIdx;
     }
+    customGraphTargetIdx = -1;
+    updateSelectionArtifacts(target);
 }
 
-void AppController::launchAsyncSynthesis() {
-    pruneFinishedWorkers();
-
-    ++searchGeneration;
-    if (syncLock != nullptr) {
-        CRITICAL_SECTION* cs = reinterpret_cast<CRITICAL_SECTION*>(syncLock);
-        EnterCriticalSection(cs);
-        asyncReady = false;
-        LeaveCriticalSection(cs);
-    }
-
-    AsyncWorkerPayload* payload = new AsyncWorkerPayload();
-    payload->owner = this;
-    payload->jobGen = searchGeneration;
-    payload->query = currentQuery;
-    payload->effTeam = effectiveTeamFilter;
-    payload->topHits = currentResults;
-
-    bool dummyUsed = false;
-    MyString dummySt;
-    summaryPending = true;
-    summaryUsedGemini = false;
-    summaryStatus = MyString("Refining via ") + gemini.getModelName() + "...";
-    summaryText = gemini.synthesize(
-        currentQuery, effectiveTeamFilter,
-        currentResults, turns, false, dummyUsed, dummySt
-    );
-
-    HANDLE h = CreateThread(nullptr, 0, geminiWorkerProc, payload, 0, nullptr);
-    if (h != nullptr) {
-        activeWorkerHandles.pushBack(h);
+void AppController::clearConversation() {
+    conversation.clear();
+    backHistory.clear();
+    currentQuery.clear();
+    currentResults.clear();
+    lastDiag = SearchDiagnostics();
+    lastAnswer = GroundedAnswer();
+    lastTrace = PipelineTrace();
+    selectedResultIdx = -1;
+    contextWindow.clear();
+    summaryStatus = MyString("Pure C++ RAG (Ready)");
+    customGraphTargetIdx = -1;
+    if (graph.getNodeCount() > 0) {
+        TurnNode* ft = findFirstTurnOfMeeting(0);
+        updateSelectionArtifacts(ft);
     } else {
-        delete payload;
-        summaryPending = false;
-        refreshSummary(false);
+        selectedTurn = nullptr;
+        graphRecs.clear();
+        dijkstraTrail.clear();
     }
 }
 
-void AppController::refreshSummary(bool asyncLlm) {
-    if (currentResults.isEmpty()) {
-        ++searchGeneration;
-        summaryPending = false;
-        summaryUsedGemini = false;
-        summaryStatus = "No matching hits";
-        summaryText = GeminiClient::buildOfflineSummary(
-            currentQuery, effectiveTeamFilter, currentResults, turns
-        );
-        lastGeminiMs = 0.0;
-        return;
+MyString AppController::buildRelatedSearchQuery(int meetingIdx, MyString& outTeamScope) const {
+    if (meetingIdx < 0 || meetingIdx >= graph.getNodeCount()) {
+        outTeamScope = MyString("ALL");
+        return MyString("");
     }
 
-    if (asyncLlm && geminiEnabled && gemini.isConfigured()) {
-        launchAsyncSynthesis();
-        return;
+    const MeetingNode& node = graph.getNode(meetingIdx);
+    outTeamScope = node.teamId;
+
+    DynamicArray<MyString> edgeTokens(24);
+    DynamicArray<MyString> tmpToks(16);
+
+    auto collectFromTopics = [&](const MyString& rawTopics) {
+        MyString cleaned = stripSameTeamPrefixes(rawTopics);
+        if (cleaned.isEmpty()) return;
+        tokenizeWords(cleaned, tmpToks);
+        for (int i = 0; i < tmpToks.size(); ++i) {
+            const MyString& tok = tmpToks[i];
+            if (tok.length() < 3) continue;
+            if (stopwords.contains(tok)) continue;
+            if (isTopicFillerWord(tok)) continue;
+            if (isAmiCodeLike(tok)) continue;
+            if (!edgeTokens.contains(tok)) {
+                edgeTokens.pushBack(tok);
+            }
+        }
+    };
+
+    // Outgoing edges
+    for (int e = 0; e < node.adj.size(); ++e) {
+        collectFromTopics(node.adj[e].sharedTopics);
+    }
+    // Incoming edges
+    for (int u = 0; u < graph.getNodeCount(); ++u) {
+        if (u == meetingIdx) continue;
+        const MeetingNode& other = graph.getNode(u);
+        for (int e = 0; e < other.adj.size(); ++e) {
+            if (other.adj[e].targetIdx == meetingIdx) {
+                collectFromTopics(other.adj[e].sharedTopics);
+            }
+        }
     }
 
-    ++searchGeneration;
-    summaryPending = false;
-    double g0 = SysUtil::qpcNowMs();
-    summaryText = gemini.synthesize(
-        currentQuery,
-        effectiveTeamFilter,
-        currentResults,
-        turns,
-        geminiEnabled,
-        summaryUsedGemini,
-        summaryStatus
-    );
-    double g1 = SysUtil::qpcNowMs();
-    lastGeminiMs = summaryUsedGemini ? (g1 - g0) : 0.0;
+    DynamicArray<RelatedTermCand> verified(16);
+    DynamicArray<MyString> seenStems(16);
+
+    auto countInMeeting = [&](const MyString& term, int& outGlobalDf) -> int {
+        outGlobalDf = 0;
+        const InvertedIndex::Entry* e = index.lookup(term);
+        if (!e) return 0;
+        outGlobalDf = e->postings.size();
+        int mtf = 0;
+        for (int p = 0; p < e->postings.size(); ++p) {
+            TurnNode* tn = e->postings[p].turn;
+            if (tn && tn->meetingIdx == meetingIdx) {
+                mtf += e->postings[p].termFreq;
+            }
+        }
+        return mtf;
+    };
+
+    double totalTurnsD = (stats.totalTurns > 0) ? static_cast<double>(stats.totalTurns) : 1.0;
+
+    for (int i = 0; i < edgeTokens.size(); ++i) {
+        const MyString& tok = edgeTokens[i];
+        int gdf = 0;
+        int mtf = countInMeeting(tok, gdf);
+        if (mtf <= 0) continue;
+
+        MyString st = myStemToken(tok);
+        if (seenStems.contains(st)) continue;
+        seenStems.pushBack(st);
+
+        double idf = std::log((totalTurnsD + 1.0) / (static_cast<double>(gdf) + 0.5));
+        double sc = (1.0 + std::log(static_cast<double>(mtf))) * idf;
+        verified.pushBack(RelatedTermCand(tok, st, sc));
+    }
+
+    manualHeapSortDesc(verified);
+
+    // Supplement from top-IDF substantive terms in meetingIdx's turns if < 2 remain
+    if (verified.size() < 2) {
+        const TeamIndexTable::TeamBucket* bkt = teamTable.lookupTeam(node.teamId);
+        const DynamicArray<TurnNode*>* scanList = bkt ? &bkt->turns : &turnLookup;
+
+        DynamicArray<MyString> uniqueMeetingTerms(128);
+        DynamicArray<int> meetingTermCounts(128);
+        DynamicArray<MyString> turnToks(48);
+
+        for (int i = 0; i < scanList->size(); ++i) {
+            TurnNode* tn = (*scanList)[i];
+            if (!tn || tn->meetingIdx != meetingIdx) continue;
+            tokenizeWords(tn->text, turnToks);
+            for (int t = 0; t < turnToks.size(); ++t) {
+                const MyString& tok = turnToks[t];
+                if (tok.length() < 4) continue;
+                if (stopwords.contains(tok) || isTopicFillerWord(tok) || isAmiCodeLike(tok)) continue;
+
+                int idxFound = -1;
+                for (int u = 0; u < uniqueMeetingTerms.size(); ++u) {
+                    if (uniqueMeetingTerms[u].equals(tok)) {
+                        idxFound = u;
+                        break;
+                    }
+                }
+                if (idxFound >= 0) {
+                    meetingTermCounts[idxFound] += 1;
+                } else if (uniqueMeetingTerms.size() < 400) {
+                    uniqueMeetingTerms.pushBack(tok);
+                    meetingTermCounts.pushBack(1);
+                }
+            }
+        }
+
+        DynamicArray<RelatedTermCand> turnCands(64);
+        for (int u = 0; u < uniqueMeetingTerms.size(); ++u) {
+            const MyString& tok = uniqueMeetingTerms[u];
+            MyString st = myStemToken(tok);
+            if (seenStems.contains(st)) continue;
+
+            const InvertedIndex::Entry* ge = index.lookup(tok);
+            if (!ge || ge->postings.isEmpty()) continue;
+            int gdf = ge->postings.size();
+            if (static_cast<double>(gdf) > 0.25 * totalTurnsD) continue;
+
+            double idf = std::log((totalTurnsD + 1.0) / (static_cast<double>(gdf) + 0.5));
+            double sc = (1.0 + std::log(static_cast<double>(meetingTermCounts[u]))) * idf;
+            turnCands.pushBack(RelatedTermCand(tok, st, sc));
+        }
+
+        manualHeapSortDesc(turnCands);
+        for (int i = 0; i < turnCands.size() && verified.size() < 3; ++i) {
+            if (seenStems.contains(turnCands[i].stem)) continue;
+            seenStems.pushBack(turnCands[i].stem);
+            verified.pushBack(turnCands[i]);
+        }
+    }
+
+    MyString query(node.meetingId);
+    int limit = (verified.size() < 3) ? verified.size() : 3;
+    for (int i = 0; i < limit; ++i) {
+        query.pushBack(' ');
+        query.append(verified[i].term);
+    }
+    return query;
 }
 
 void AppController::speakText(const MyString& text) {
@@ -512,8 +745,11 @@ void AppController::speakText(const MyString& text) {
 void AppController::speakSelectedContext() {
     if (!contextWindow.isEmpty()) {
         voice.enqueueContextWindow(contextWindow);
-    } else if (!summaryText.isEmpty()) {
-        voice.speakSingleText(summaryText);
+    } else {
+        MyString sp = GroundedSynthesizer::formatForSpeech(lastAnswer);
+        if (!sp.isEmpty()) {
+            voice.speakSingleText(sp);
+        }
     }
 }
 
@@ -556,7 +792,8 @@ bool AppController::runAndSaveBenchmarks(const MyString& logPath, MyString& outR
             MyString tf = presets.size() > 0 ? presets[p].teamFilter : MyString("ALL");
             if (tf.equalsIgnoreCase("AUTO")) tf = MyString("ALL");
             BM25Ranker::search(q, tf, true, 10, index, stopwords,
-                               stats.totalTurns, avgdl, tmpRes, tmpDiag, &teamTable, &turnLookup);
+                               stats.totalTurns, avgdl, tmpRes, tmpDiag,
+                               &teamTable, &turnLookup, &graph);
         }
     }
     double searchBatchMs = SysUtil::qpcNowMs() - s0;

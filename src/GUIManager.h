@@ -7,13 +7,15 @@
 #include "AppController.h"
 
 // ============================================================================
-// GUIManager.h — Compact 2-Tab SFML 3.0.2 GUI ("Clean Textbook Edition")
+// GUIManager.h — 2-Tab SFML 3.0.2 GUI (Light Editorial, Zero-STL, Zero-LLM)
 // Views:
-//   0 = Search Workspace (Input + Trie Autocomplete + Stack < Back +
-//       Starter Query Chips + Synthesis + Top-10 BM25 Hits + [t-1,t,t+1])
-//   1 = Graph Explorer (2-Ring Concentric BFS + Dijkstra Shortest Path)
-// Theme: Light Editorial (Warm Alabaster, Crisp White Cards, Cobalt/Coral/Emerald/Amber)
-// Zero STL containers used.
+//   0 = Conversational Search (Empty Hero + Starter Chips,
+//       Scrollable Q&A Feed, Default-Collapsed Thinking/Retrieval Trace,
+//       Sticky Bottom Composer + Upward-Opening Popovers)
+//   1 = Interactive Semantic Graph Explorer (2-Row Toolbar, 27-Node Clustered
+//       Layout, Deduplicated Edges, Pan/Zoom, Team & Weight Filters,
+//       Click-to-Inspect, Dijkstra MinHeap, BFS Queue, Search Jump)
+// Theme: Light Editorial (#F6F4EF Alabaster, #FFFFFF Cards, Coral/Blue/Emerald/Amber)
 // ============================================================================
 
 struct ClickRect {
@@ -28,6 +30,15 @@ struct ClickRect {
     bool contains(float mx, float my) const {
         return w > 0.0f && h > 0.0f && mx >= x && mx <= (x + w) && my >= y && my <= (y + h);
     }
+};
+
+struct ConvHitRect {
+    int convIdx;
+    int hitIdx;
+    ClickRect rect;
+
+    ConvHitRect() : convIdx(-1), hitIdx(-1) {}
+    ConvHitRect(int c, int h, const ClickRect& r) : convIdx(c), hitIdx(h), rect(r) {}
 };
 
 struct ThemePalette {
@@ -64,27 +75,24 @@ private:
 
     AppController& app;
 
-    // View & Switch Animation
-    int activeView;            // 0 = Search, 1 = Graph
-    float geminiAnim;          // 0.0f..1.0f smooth switch state
+    // Active View: 0 = Search, 1 = Graph
+    int activeView;
 
-    // Search Controls, Popovers & Scroll
+    // Tab 1: Conversational Search State & Popovers
     MyString inputBuffer;
     MyString selectedTeamMode; // "AUTO", "ALL", or one of 7 teams
     bool searchFocused;
     bool teamMenuOpen;
+    bool startersMenuOpen;
     DynamicArray<MyString> suggestions;
     MyString autocompleteToken;
     int hoveredSuggestion;
 
-    float hitsScrollY;
-    float hitsContentH;
-    float hitsViewTop;
-    float hitsViewBottom;
-    float hitsSplitX;
-
-    float ctxScrollY;
-    float ctxContentH;
+    float conversationScrollY;
+    float conversationContentH;
+    float convViewTop;
+    float convViewBottom;
+    bool scrollToLatestPending;
 
     MyString toastMessage;
     float toastTimer;
@@ -98,39 +106,87 @@ private:
     // Top Navigation Hitboxes
     ClickRect logoRect;
     ClickRect tabRects[2];
-    ClickRect geminiSwitchRect;
 
-    // Tab 1: Search Hitboxes
+    // Tab 1: Sticky Bottom Composer & Popover Hitboxes
+    ClickRect composerBarRect;
     ClickRect teamDropRect;
     ClickRect inputRect;
-    ClickRect clearBtnRect;
+    ClickRect inputClearIconRect;
+    ClickRect clearChatBtnRect;
     ClickRect searchBtnRect;
     ClickRect backBtnRect;
+    ClickRect startersToggleRect;
+
     DynamicArray<ClickRect> presetChipRects;
+    DynamicArray<ClickRect> starterPopChipRects;
     DynamicArray<ClickRect> teamOptionRects;
     DynamicArray<MyString> teamOptions;
     DynamicArray<ClickRect> suggestionRects;
 
-    ClickRect listenBtnRect;
-    ClickRect stopVoiceBtnRect;
-    ClickRect inspectGraphBtnRect;
-    ClickRect speakContextBtnRect;
-    ClickRect stopContextBtnRect;
-    DynamicArray<ClickRect> hitCardRects;
+    // Tab 1: Per-Turn Conversation Feed Hitboxes
+    DynamicArray<ConvHitRect> traceToggleRects;
+    DynamicArray<ConvHitRect> traceEvidenceRects;
+    DynamicArray<ConvHitRect> traceSpeakCtxRects;
+    DynamicArray<ConvHitRect> traceStopCtxRects;
+    DynamicArray<ConvHitRect> traceInspectGraphRects;
+    DynamicArray<ConvHitRect> answerListenRects;
+    DynamicArray<ConvHitRect> answerStopRects;
+    DynamicArray<ConvHitRect> answerInspectGraphRects;
 
-    // Tab 2: Graph Explorer Hitboxes
+    // Tab 2: Interactive Graph Explorer State & Hitboxes
+    MyString selectedGraphTeam; // "ALL" or one of 7 teams
+    double minGraphWeight;      // 0.0, 15.0, 25.0, 35.0
+    float graphZoom;            // clamped 0.55f .. 2.60f
+    float graphPanX;
+    float graphPanY;
+    bool isPanningGraph;
+    bool panDragged;
+    float panStartMouseX;
+    float panStartMouseY;
+    float panLastMouseX;
+    float panLastMouseY;
+    bool pickDijkstraTargetMode;
+    int hoveredGraphNodeIdx;
+
+    ClickRect graphCanvasRect;
+    ClickRect graphZoomOutRect;
+    ClickRect graphZoomResetRect;
+    ClickRect graphZoomInRect;
+    ClickRect graphSearchJumpRect;
+    ClickRect graphSetTargetBtnRect;
+
+    float graphSideScrollY;
+    float graphSideContentH;
+    float graphSideViewTop;
+    float graphSideViewBottom;
+    float graphSideX;
+    float graphSideW;
+
+    DynamicArray<ClickRect> graphFilterTeamRects;
+    DynamicArray<MyString> graphFilterTeamLabels;
+    ClickRect graphWeightRects[4];
+    double graphWeightValues[4];
+
     DynamicArray<ClickRect> graphNodeRects;
     DynamicArray<int> graphNodeIds;
+    DynamicArray<ClickRect> graphConnRects;
+    DynamicArray<int> graphConnIds;
     DynamicArray<ClickRect> graphRecRects;
     DynamicArray<int> graphRecIds;
-    DynamicArray<ClickRect> graphTeamChipRects;
-    DynamicArray<int> graphTeamChipIds;
-    int hoveredGraphNodeIdx;
+
+    // Graph deterministic 2D layout cache
+    DynamicArray<float> layoutNodeX;
+    DynamicArray<float> layoutNodeY;
+    DynamicArray<MyString> layoutTeamNames;
+    DynamicArray<float> layoutTeamCenterX;
+    DynamicArray<float> layoutTeamCenterY;
+    bool graphLayoutBuilt;
 
     static void enableWindowsDpiAwareness();
     ThemePalette getPalette() const;
     void rebuildDotGrid();
     void populateTeamOptions();
+    void ensureGraphLayout();
 
     void drawRoundedRect(float x, float y, float w, float h, float radius,
                          sf::Color fill, sf::Color outline, float thickness = 1.0f);
@@ -150,7 +206,8 @@ private:
                             bool bold = false) const;
 
     void applySuggestion(int idx);
-    void triggerSearch(const MyString& query, const MyString& teamMode, bool asyncLlm = true);
+    void triggerSearch(const MyString& query, const MyString& teamMode);
+    void jumpToGraphForTurn(const ConversationTurn& turn);
 
     void handleMouseClick(float mx, float my, bool isRightClick = false);
     void handleMouseScroll(float mx, float my, float delta);
@@ -159,8 +216,8 @@ private:
 
     void drawTopNavBar(const ThemePalette& p, float mx, float my);
     void drawSearchTab(const ThemePalette& p, float mx, float my);
-    void drawSynthesisCard(const ThemePalette& p, float x, float y, float w,
-                           float mx, float my, float& outNextY);
+    void drawComposerBar(const ThemePalette& p, float mx, float my,
+                         float colX, float colW, float compY, float compH);
     void drawGraphTab(const ThemePalette& p, float mx, float my);
     void drawPopovers(const ThemePalette& p, float mx, float my);
 

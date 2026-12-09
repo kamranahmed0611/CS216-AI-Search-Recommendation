@@ -31,8 +31,7 @@ int main(int argc, char* argv[]) {
               << controller.getTeams().size() << " teams), "
               << st.totalTurns << " turns, " << st.uniqueVocab << " unique terms in "
               << st.parseTimeMs << " ms (+ Graph " << st.graphBuildMs << " ms)\n";
-    std::cout << "[LLM] Gemini " << (controller.isGeminiEnabled() ? "ENABLED (" : "OFFLINE (")
-              << controller.getGeminiModelName().c_str() << ")\n";
+    std::cout << "[RAG] Pure Local C++ Grounded Synthesizer (Offline, Zero LLM)\n";
 
     GUIManager gui(controller);
     if (!gui.initWindow(screenshotMode)) {
@@ -44,13 +43,13 @@ int main(int argc, char* argv[]) {
         MyString rep;
         controller.runAndSaveBenchmarks(MyString("data/benchmark_log.txt"), rep);
 
-        // 1. Execute preset #0 synchronously and capture Tab 1 (Search + Context + Synthesis)
+        // 1. Execute preset #0 and capture Tab 1 (Conversational Search + Trace + Grounded Answer)
         const DynamicArray<PresetQuery>& presets = controller.getPresets();
         MyString q = presets.size() > 0
             ? presets[0].query
             : MyString("Team TS3006 planned both an LCD screen and speech recognition. When costs forced a cut, which did they drop, which did they keep, and why?");
         MyString tf = presets.size() > 0 ? presets[0].teamFilter : MyString("AUTO");
-        controller.executeSearch(q, tf, true, false);
+        controller.executeSearch(q, tf, true, true);
 
         gui.setActiveTab(0);
         if (!gui.captureScreenshot(MyString("docs/gui_search.png"))) {

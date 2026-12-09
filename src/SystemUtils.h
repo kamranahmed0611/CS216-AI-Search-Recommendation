@@ -13,7 +13,7 @@
 // SystemUtils.h — Shared Zero-STL File I/O & Windows Platform Utilities
 // ----------------------------------------------------------------------------
 // Centralizes common infrastructure shared across TranscriptParser,
-// AppController, GeminiClient, and VoiceEngine so no I/O or Win32 helper code
+// AppController, GroundedSynthesizer, and VoiceEngine so no I/O or Win32 helper code
 // is duplicated across source files.
 // ============================================================================
 
@@ -50,7 +50,7 @@ inline bool readStreamLine(std::ifstream& in, MyString& outLine) {
 }
 
 // Converts a 7-bit ASCII / UTF-8 MyString into a heap-allocated UTF-16 wchar_t*
-// buffer required by Windows WinHTTP and SAPI COM APIs. Caller must delete[].
+// buffer required by Windows SAPI COM APIs. Caller must delete[].
 inline wchar_t* toWideAlloc(const MyString& s) {
     int n = s.length();
     wchar_t* w = new wchar_t[n + 1];

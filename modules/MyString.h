@@ -460,7 +460,8 @@ public:
     }
 };
 
-// Porter-lite manual English stemmer (no STL, skips codes with digits)
+// Porter-lite manual English stemmer with silent-'e' normalization
+// (no STL, skips tokens containing digits)
 inline MyString myStemToken(const MyString& raw) {
     MyString w = raw.toLower().trim();
     int n = w.length();
@@ -468,41 +469,56 @@ inline MyString myStemToken(const MyString& raw) {
     for (int i = 0; i < n; ++i) {
         if (myIsDigit(w[i])) return w; // Do not stem team/meeting codes or numbers
     }
+
+    // Explicit "use"/"used"/"using" unification (length 3, indexed by TranscriptParser)
+    if (w.equals("use") || w.equals("used") || w.equals("using")) {
+        return MyString("use");
+    }
+
+    // Step 3: Suffix stripping BEFORE silent-'e' normalization
+    MyString s = w;
     if (n > 4 && w.endsWith("ies")) {
-        return w.substr(0, n - 3) + "y";
-    }
-    if (n > 4 && w.endsWith("ied")) {
-        return w.substr(0, n - 3) + "y";
-    }
-    if (n > 5 && w.endsWith("ying")) {
-        return w.substr(0, n - 4) + "y";
-    }
-    if (n > 5 && w.endsWith("ing")) {
+        s = w.substr(0, n - 3) + "y";
+    } else if (n > 4 && w.endsWith("ied")) {
+        s = w.substr(0, n - 3) + "y";
+    } else if (n > 5 && w.endsWith("ying")) {
+        s = w.substr(0, n - 4) + "y";
+    } else if (n > 5 && w.endsWith("ing")) {
         MyString base = w.substr(0, n - 3);
         int bn = base.length();
         if (bn >= 3 && base[bn - 1] == base[bn - 2] &&
             base[bn - 1] != 'l' && base[bn - 1] != 's') {
             base = base.substr(0, bn - 1);
         }
-        return base;
-    }
-    if (n > 4 && w.endsWith("ed")) {
+        s = base;
+    } else if (n > 4 && w.endsWith("ed")) {
         MyString base = w.substr(0, n - 2);
         int bn = base.length();
         if (bn >= 3 && base[bn - 1] == base[bn - 2] &&
             base[bn - 1] != 'l' && base[bn - 1] != 's') {
             base = base.substr(0, bn - 1);
         }
-        return base;
+        s = base;
+    } else if (n > 4 && (w.endsWith("ches") || w.endsWith("shes") ||
+                         w.endsWith("sses") || w.endsWith("xes"))) {
+        s = w.substr(0, n - 2);
+    } else if (n > 3 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") && !w.endsWith("is")) {
+        s = w.substr(0, n - 1);
     }
-    if (n > 4 && (w.endsWith("ches") || w.endsWith("shes") ||
-                  w.endsWith("sses") || w.endsWith("xes"))) {
-        return w.substr(0, n - 2);
+
+    // Step 4: Silent-'e' normalization on stem s (guarding vowel+e, -le, and wh/th words)
+    int sn = s.length();
+    if (sn >= 5 && s.endsWith("e")) {
+        if (!s.equals("where") && !s.equals("there") &&
+            !s.equals("these") && !s.equals("those")) {
+            char prev = s[sn - 2];
+            if (prev != 'a' && prev != 'e' && prev != 'i' &&
+                prev != 'o' && prev != 'u' && prev != 'l') {
+                s = s.substr(0, sn - 1);
+            }
+        }
     }
-    if (n > 3 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") && !w.endsWith("is")) {
-        return w.substr(0, n - 1);
-    }
-    return w;
+    return s;
 }
 
 #endif // MY_STRING_H

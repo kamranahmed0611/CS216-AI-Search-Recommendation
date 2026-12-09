@@ -1,6 +1,6 @@
 # CS-216 Data Structures - Project #2: Build Requirements
-# AI-Powered Intelligent Search and Recommendation System ("Clean Textbook Edition")
-# Zero-STL C++17 Engine (9 Manual Data Structures + BM25Ranker) + 2-Tab SFML 3.0.2 GUI
+# AI-Powered Intelligent Search and Recommendation System
+# Pure C++17 (Zero-STL, 100% Offline Grounded RAG) + 2-Tab SFML 3.0.2 GUI
 
 Compiler & Environment
 - OS: Windows 10 / 11 (64-bit)
@@ -13,28 +13,24 @@ GUI & Platform Dependencies
     pacman -S --noconfirm mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sfml
 
 Linked Libraries
-- -lsfml-graphics -lsfml-window -lsfml-system   (2-Tab SFML 3.0.2 GUI: Search + Graph)
-- -lsapi -lole32 -luuid                         (Minimal Windows SAPI text-to-speech playback)
-- -lwinhttp                                     (Optional Gemini API HTTPS client)
+- -lsfml-graphics -lsfml-window -lsfml-system   (2-Tab SFML 3.0.2 Light Editorial GUI)
+- -lsapi -lole32 -luuid                         (Windows SAPI text-to-speech playback)
 
-Zero-STL Rule (modules/ & src/)
+Zero-STL & Pure-C++ Rules (modules/ & src/)
 - No STL container, algorithm, regex, filesystem, or std::string headers are used.
+- No external LLM APIs, networking libraries, or API keys are required; retrieval
+  and grounded answer synthesis run 100% offline in local C++.
 - Core structures implemented manually: MyString, DynamicArray, DoublyLinkedList,
   Stack, Queue, Trie, HashTable (StopwordSet, InvertedIndex, TeamIndexTable),
   BinaryHeap (MaxHeap, MinHeap), WeightedGraph, and BM25Ranker.
 
 Dataset (data/)
 - 27 denoised AMI transcripts across 7 teams (ES2003, ES2012, ES2015, IS1002, TS3006, TS3008, TS3009)
-- 8,739 denoised turns | 146,567 words | 4,777 unique terms | 81 weighted graph edges
-- 8 starter test queries in data/test_queries.txt
-
-Optional Gemini Configuration
-- Copy .env.example to .env and set GEMINI_API_KEY to enable live Gemini synthesis
-  (sentence formation, cross-meeting decisions, and raw transcript tone cues).
-- Without .env, the application runs 100% offline using the deterministic C++ fallback.
+- 8,739 denoised turns | 140,063 words | 4,858 unique terms | 81 weighted graph edges
+- 8 starter queries in data/test_queries.txt
 
 Verification Commands
-- .\build.bat                (builds test_runner.exe and app.exe)
-- .\test_runner.exe          (90 offline tests passing, 0 failures)
+- .\build.bat                (compiles test_runner.exe and app.exe)
+- .\test_runner.exe          (133 tests passing, 0 failures)
 - .\app.exe --screenshot     (renders docs/gui_search.png and docs/gui_graph.png)
 - .\app.exe                  (launches the 2-tab SFML 3.0.2 GUI)
