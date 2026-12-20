@@ -2,21 +2,21 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Language-C%2B%2B17%20(Zero--STL)-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++17 Zero-STL"/>
-  <img src="https://img.shields.io/badge/GUI-SFML%203.0.2%20(Perplexity%20UI)-E04F33?style=for-the-badge&logo=sfml&logoColor=white" alt="SFML 3.0.2 GUI"/>
+  <img src="https://img.shields.io/badge/GUI-SFML%203.0.2%20Light%20Editorial-E04F33?style=for-the-badge&logo=sfml&logoColor=white" alt="SFML 3.0.2 GUI"/>
   <img src="https://img.shields.io/badge/Data%20Structures-7%20Registered%20DSs%20(incl.%20AVL)-8AB4F8?style=for-the-badge" alt="7 Registered Data Structures"/>
-  <img src="https://img.shields.io/badge/Tests-61%20Passed%20%7C%200%20Failed-2EA043?style=for-the-badge" alt="61 Passed 0 Failed"/>
-  <img src="https://img.shields.io/badge/Codebase-5%2C938%20C%2B%2B%20Lines-6C63FF?style=for-the-badge" alt="5,938 C++ Lines"/>
+  <img src="https://img.shields.io/badge/Tests-86%20Passed%20%7C%200%20Failed-2EA043?style=for-the-badge" alt="86 Passed 0 Failed"/>
+  <img src="https://img.shields.io/badge/Architecture-Offline%20Zero--STL-6C63FF?style=for-the-badge" alt="Offline Zero-STL"/>
 </p>
 
 **CS-216 Data Structures | Semester Project #2 | Fall 2026**  
 **Domain:** NLP, Information Retrieval & Knowledge Graph Exploration  
 **Faculty of Computing and AI, Air University**
 
-## Application Screenshots (Perplexity-Style Warm Light Editorial SFML 3.0.2 GUI)
+## Application Screenshots (Warm Light Editorial SFML 3.0.2 GUI)
 
 <div align="center">
   <img src="docs/gui_hero.png" alt="Hero Search Landing with Trie Autocomplete and Category Filters" width="98%"/>
-  <p><em><strong>Perplexity Hero Search Landing</strong> — Centered search bar, <code>Trie</code> live suggestions, category filter pills, 2x2 starter questions, and <code>Library (AVL)</code> / <code>History</code> / <code>Reload Docs</code> controls</em></p>
+  <p><em><strong>Hero Search Landing</strong> — Centered search bar, <code>Trie</code> live suggestions, category filter pills, 2x2 starter questions, and <code>Library (AVL)</code> / <code>History</code> / <code>Reload Docs</code> controls</em></p>
 </div>
 
 <div align="center">
@@ -33,7 +33,7 @@
 | :--- | :--- | :--- | :--- |
 | **Member 1** | **Kamran Ahmed** | `2503607` | Linear Data Structures (`MyString`, `DynamicArray`, `DoublyLinkedList`, `HistoryList`, `Stack`, `Queue`), `DocumentParser`, Win32 Dynamic Ingestion & Memory Management |
 | **Member 2** | **Abdullah Saqib** | `2503613` | Non-Linear Data Structures & IR (`HashTable` / `CategoryIndexTable`, `Trie`, `AVLTree`, `MaxHeap` / `MinHeap`, `BM25Ranker`, `WeightedGraph` BFS & Dijkstra) |
-| **Member 3** | **Muhammad Ashmaad Rashid** | `2503617` | Perplexity-Style SFML 3.0.2 GUI (`GUIManager`), `AppController`, SAPI `VoiceEngine`, `test_runner.cpp` & Documentation |
+| **Member 3** | **Muhammad Ashmaad Rashid** | `2503617` | Warm Light Editorial SFML 3.0.2 GUI (`GUIManager`), `AppController`, SAPI `VoiceEngine`, `test_runner.cpp` & Documentation |
 
 ---
 
@@ -62,7 +62,7 @@ Every storage structure, tokenizer, stemmer, ranker, tree rotation, and graph tr
 ### End-to-End Query & Exploration Pipeline
 
 ```text
-User Query (Perplexity-Style SFML 3.0.2 GUI)
+User Query (Warm Light Editorial SFML 3.0.2 GUI)
   -> Trie (modules/Trie.h)                         [O(L) prefix autocomplete + 1-edit fallback]
   -> Stack (modules/Stack.h)                       [O(1) < Back navigation history]
   -> HashTable (modules/HashTable.h)               [O(1) avg stopword filter + CategoryIndexTable partition]
@@ -118,7 +118,7 @@ Let $D = 32$ documents, $N = 226$ sentences, $V = 1{,}885$ unique terms, $L =$ q
 │   ├── VoiceEngine.h/.cpp        # Headless-safe Windows SAPI 5 async TTS
 │   ├── AppController.h/.cpp      # Full pipeline coordinator & live reloadCorpus()
 │   ├── GUIManager.h/.cpp         # Warm Light Editorial SFML 3.0.2 GUI
-│   └── test_runner.cpp           # 7-suite automated verification suite (84 assertions)
+│   └── test_runner.cpp           # 7-suite automated verification suite (86 assertions)
 ├── data/                         # Dynamic plain-ASCII knowledge base & configs
 │   ├── docs/                     # 32 cited CS & AI articles across 4 categories (226 sentences)
 │   ├── stopwords.txt             # English stopwords list
@@ -147,7 +147,7 @@ pacman -S --noconfirm mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sfml
 # 1. Build both test_runner.exe and app.exe (0 errors, 0 warnings)
 .\build.bat
 
-# 2. Run all 7 automated DS, memory-stress, full-corpus, and regression suites (84 passed, 0 failed)
+# 2. Run all 7 automated DS, memory-stress, full-corpus, and regression suites (86 passed, 0 failed)
 .\test_runner.exe
 
 # 3. Regenerate all 3 GUI screenshots (docs/gui_hero.png, gui_search.png, gui_graph.png)
@@ -179,6 +179,6 @@ CS-216 Project #2 — Zero-STL Automated Verification Suite
 [Suite 6] End-to-End Corpus Ingestion, Reload, BM25+Citations, Reader, Graph & Voice
 [Suite 7] Regression Suite (Citation Purity, Acronyms, History, Empty Query, Reload)
 ------------------------------------------------------------
-Summary: 84 passed, 0 failed (84 total assertions)
+Summary: 86 passed, 0 failed (86 total assertions)
 ============================================================
 ```

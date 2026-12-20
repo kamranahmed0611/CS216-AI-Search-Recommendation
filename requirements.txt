@@ -1,6 +1,6 @@
 # CS-216 Data Structures - Project #2: Build Requirements
 # AI-Powered Intelligent Search and Recommendation System
-# Pure C++17 (Zero-STL, 5,938 C++ Lines) + Perplexity-Style SFML 3.0.2 GUI
+# Pure C++17 (Zero-STL) + Warm Light Editorial SFML 3.0.2 GUI
 
 Compiler & Environment
 - OS: Windows 10 / 11 (64-bit)
@@ -14,7 +14,7 @@ GUI & Voice Dependencies
 - Windows SAPI 5 (built-in Windows SDK / MinGW headers: <sapi.h>)
 
 Linked Libraries
-- -lsfml-graphics -lsfml-window -lsfml-system   (Perplexity-Style SFML 3.0.2 GUI)
+- -lsfml-graphics -lsfml-window -lsfml-system   (Warm Light Editorial SFML 3.0.2 GUI)
 - -lsapi -lole32 -luuid                         (Async Windows SAPI 5 VoiceEngine)
 
 Zero-STL & Pure-C++ Rules (modules/ & src/)
@@ -31,12 +31,12 @@ Zero-STL & Pure-C++ Rules (modules/ & src/)
 
 Dynamic Knowledge Base (data/docs/)
 - 32 cited CS & AI articles across 4 categories (AI & NLP, DSA, Databases & IR, Systems)
-- 226 factual sentences | 1,888 unique terms | AVL height 6 (16 rotations) | 96 graph edges
+- 226 factual sentences | 1,885 unique terms | AVL height 6 (16 rotations) | 96 graph edges
 - Dynamically scanned via Win32 FindFirstFileA/FindNextFileA (supports live Reload Docs)
-- 127 stopwords in data/stopwords.txt | 6 starter queries in data/test_queries.txt
+- Stopwords in data/stopwords.txt | Starter queries in data/test_queries.txt
 
 Verification Commands
 - .\build.bat                (compiles test_runner.exe and app.exe with 0 warnings, 0 errors)
-- .\test_runner.exe          (61 assertions passed, 0 failed)
+- .\test_runner.exe          (86 assertions passed, 0 failed)
 - .\app.exe --screenshot     (renders docs/gui_hero.png, docs/gui_search.png, docs/gui_graph.png)
-- .\app.exe                  (launches the Perplexity-Style SFML 3.0.2 GUI)
+- .\app.exe                  (launches the Warm Light Editorial SFML 3.0.2 GUI)

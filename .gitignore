@@ -28,6 +28,7 @@ temp/
 *.tmp
 
 # 4. IDE Workspace & OS Metadata
+.agents/
 .vscode/
 .idea/
 .clangd
