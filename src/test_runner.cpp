@@ -421,6 +421,16 @@ static void testRegressions() {
     MyString nonEmptyS("abc");
     check(emptyS.find("") == 0 && nonEmptyS.find("") == 0,
           "Regression: MyString::find(\"\") returns 0 for both empty and non-empty");
+
+    app.executeSearch("B+ tree", "All");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty() &&
+          app.getResults()[0].sentence->docTitle.find("B-Tree", true) >= 0,
+          "Regression: 'B+ tree' preserves B+ as 'bplus' and ranks B-Trees #1");
+
+    app.executeSearch("atomicity consistency isolation durability", "Databases & IR");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty() &&
+          app.getResults()[0].sentence->docTitle.find("ACID", true) >= 0,
+          "Regression: multi-sentence ACID properties match ACID doc in Databases & IR");
 }
 
 int main() {

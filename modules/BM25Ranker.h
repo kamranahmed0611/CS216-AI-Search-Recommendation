@@ -102,6 +102,14 @@ inline void tokenizeWords(const MyString& text, DynamicArray<MyString>& outToken
         } else if (c == '-' && curr.length() == 1 && (curr[0] >= 'a' && curr[0] <= 'z') &&
                    i + 1 < len && myIsAlphaNum(text[i + 1])) {
             continue;
+        } else if (c == '+' && curr.length() == 1 && (curr[0] >= 'a' && curr[0] <= 'z')) {
+            curr.pushBack('p');
+            curr.pushBack('l');
+            curr.pushBack('u');
+            curr.pushBack('s');
+            while (i + 1 < len && text[i + 1] == '+') ++i;
+            outTokens.pushBack(curr);
+            curr.clear();
         } else if (!curr.isEmpty()) {
             outTokens.pushBack(curr);
             curr.clear();
@@ -412,6 +420,20 @@ public:
                     anyStrong = true;
                     break;
                 }
+            }
+            if (!anyStrong && outResults[0].finalScore < 5.5 && outResults[0].sentence != nullptr) {
+                int topDoc = outResults[0].sentence->docIdx;
+                int docTermHits = 0;
+                for (int q = 0; q < qCount; ++q) {
+                    const DynamicArray<Posting>& posts = termPostings[q];
+                    for (int p = 0; p < posts.size(); ++p) {
+                        if (posts[p].sentence && posts[p].sentence->docIdx == topDoc) {
+                            ++docTermHits;
+                            break;
+                        }
+                    }
+                }
+                if (docTermHits >= 2) anyStrong = true;
             }
             if (!anyStrong && outResults[0].finalScore < 5.5) {
                 outResults.clear();
