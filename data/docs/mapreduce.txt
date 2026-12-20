@@ -1,0 +1,8 @@
+Title: MapReduce: Simplified Data Processing on Large Clusters
+Author: Jeffrey Dean and Sanjay Ghemawat
+Source: USENIX OSDI 2004
+Year: 2004
+Category: Systems
+URL: https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/
+
+MapReduce is a distributed programming model and runtime engine that processes petabyte-scale datasets across thousands of commodity servers automatically. Programmers express parallel computations using just two pure functions: Map transforms input records into intermediate key-value pairs, and Reduce aggregates all values sharing the same intermediate key. Between the Map and Reduce stages, the runtime automatically partitions, sorts, and shuffles intermediate key-value pairs across the cluster network so every key arrives grouped at a single reducer. Because hardware failures are routine at datacenter scale, a coordinator tracks worker heartbeats and re-executes failed Map or Reduce tasks on healthy machines transparently. To minimize network congestion, the scheduler moves Map computations to the exact storage servers that already hold local replicas of each input block in the distributed filesystem. Speculative execution launches backup copies of slow straggler tasks near job completion so one degraded disk cannot stall an entire cluster job. MapReduce enabled Google to rebuild its massive web inverted index cleanly and inspired open-source distributed analytics engines such as Apache Hadoop and Apache Spark.

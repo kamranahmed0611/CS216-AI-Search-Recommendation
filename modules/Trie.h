@@ -10,7 +10,7 @@
 // Role in Project: Indexes every unique non-stopword corpus token along with
 //   its document frequency so the GUI delivers instant O(L) prefix completions
 //   ranked by frequency, with a 1-character backspace fallback for typos.
-// Complexity: O(L) prefix walk (independent of V=9,579), ~O(V * L) storage.
+// Complexity: O(L) prefix walk (independent of vocabulary size V), ~O(V * L) storage.
 // ============================================================================
 
 struct TrieSuggestion {

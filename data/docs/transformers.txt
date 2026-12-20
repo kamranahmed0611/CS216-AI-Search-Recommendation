@@ -1,0 +1,8 @@
+Title: Attention Is All You Need (Transformers)
+Author: Ashish Vaswani et al.
+Source: NeurIPS 2017
+Year: 2017
+Category: AI & NLP
+URL: https://arxiv.org/abs/1706.03762
+
+The Transformer architecture replaces recurrent and convolutional layers entirely with multi-head self-attention mechanisms. Self-attention computes weighted relationships between all tokens in a sequence simultaneously, enabling massive parallelization during training on modern GPUs. Positional encodings using sine and cosine functions are added to token embeddings so the model preserves word order without sequential recurrence. Scaled dot-product attention divides query-key dot products by the square root of the key dimension to prevent vanishing gradients in the softmax function. Multi-head attention projects queries, keys, and values into multiple subspaces so the network attends to syntactic and semantic dependencies in parallel. Each encoder and decoder block pairs attention layers with position-wise feed-forward networks, residual skip connections, and layer normalization. By eliminating step-by-step recurrence, Transformers achieve constant path length between distant words and dramatically reduce training time on machine translation benchmarks. This architecture became the foundation for modern large language models including BERT, GPT, and retrieval-augmented neural systems.

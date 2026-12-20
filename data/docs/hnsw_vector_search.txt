@@ -1,0 +1,8 @@
+Title: Efficient and Robust Approximate Nearest Neighbor Search Using HNSW Graphs
+Author: Yury A. Malkov and Dmitry A. Yashunin
+Source: IEEE TPAMI 2018
+Year: 2018
+Category: Databases & IR
+URL: https://arxiv.org/abs/1603.09320
+
+Hierarchical Navigable Small World graphs solve approximate nearest neighbor search over millions of dense neural embedding vectors in logarithmic query time. Inspired by probabilistic skip lists, HNSW organizes vectors into stacked graph layers where sparse upper layers contain long-range express links and the dense bottom layer captures fine local neighborhoods. To search for the closest vectors to a query embedding, the algorithm begins at an entry point in the top layer and greedily hops toward closer neighbors until reaching a local minimum, then descends to the next layer. At the bottom layer, a priority-queue beam search controlled by parameter efSearch expands the closest candidate neighbors to return high-recall top-K vector matches. During insertion, each new vector is assigned a maximum layer from an exponentially decaying probability distribution and connected to diverse nearby neighbors using a heuristic that avoids disconnected clusters. Unlike brute-force linear scans that compare every vector in O(N) time, HNSW achieves over ninety-five percent recall at millisecond latencies on billion-scale embedding indexes. Vector databases widely pair HNSW dense search with BM25 inverted indexes to power hybrid Retrieval-Augmented Generation systems.

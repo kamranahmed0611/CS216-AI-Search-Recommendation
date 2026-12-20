@@ -1,0 +1,8 @@
+Title: Breadth-First and Depth-First Graph Traversal
+Author: Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Clifford Stein
+Source: Introduction to Algorithms (CLRS) 2009
+Year: 2009
+Category: DSA
+URL: https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/
+
+Graphs model pairwise relationships between entities using a set of vertices connected by directed or undirected edges, typically stored in compact adjacency lists for sparse networks. Breadth-First Search explores a graph level by level from a starting vertex using a First-In First-Out queue, visiting every vertex and edge in linear O(V + E) time. Because BFS expands nodes in strictly increasing order of hop count, it guarantees the shortest path in terms of edge count on unweighted graphs and powers concentric neighborhood discovery in knowledge graphs. Depth-First Search explores as far as possible along each branch before backtracking, implemented either recursively or with an explicit Last-In First-Out stack in O(V + E) time. Recording discovery and finish timestamps during DFS enables topological sorting of directed acyclic graphs, cycle detection, and Tarjan or Kosaraju strongly connected components decomposition. Both traversals maintain a visited marker array so cyclic graphs never trigger infinite loops during exploration. Together, BFS, DFS, and weighted Dijkstra shortest paths form the algorithmic backbone of web crawlers, social network recommendations, dependency resolvers, and citation graphs.

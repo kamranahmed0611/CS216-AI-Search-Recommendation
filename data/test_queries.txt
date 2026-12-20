@@ -1,8 +1,6 @@
-MULTI-MEETING REVERSAL|Team TS3006: LCD screen vs speech cut|TS3006|Team TS3006 planned both an LCD screen and speech recognition. When costs forced a cut, which did they drop, which did they keep, and why?
-PEAK PROPOSAL VS CONCESSION|Team TS3008: Kinetic power vs battery|TS3008|In Team TS3008, what kinetic power solution was advocated in meeting d, and what battery remote did they ultimately concede to?
-SPOKEN CURRENCY & TRADE-OFF|Team ES2015: Operating cost & cuts|ES2015|What was Team ES2015 operating cost total in euros, and what LCD or solar features did they sacrifice?
-US/UK ALIGNMENT & TONE|Team ES2012: Favorite animal & tone|ES2012|In ES2012a, what favorite animal did Speaker A choose during the whiteboard exercise, and what tone did the team show?
-MATERIAL SWITCH|Team ES2003: Casing material reversal|ES2003|Team ES2003 leaned towards one material for the case and switched to another. What changed and why?
-TITANIUM PROPOSAL|Team TS3009: Titanium back replacement|TS3009|Team TS3009 planned a titanium back. Who proposed replacing it, what replaced it, and was titanium kept?
-PRICE BRACKET|Team IS1002: Target price vs 89 Euro push|IS1002|What selling price bracket did Team IS1002 settle on and who pushed for eighty-nine euros?
-GLOBAL SHAPE SEARCH|All Teams: Banana shape & rubber case|AUTO|banana shape rubber spongy case remote control
+AI & NLP|RAG & Hybrid Retrieval|ALL|How does Retrieval-Augmented Generation combine BM25 and neural models?
+DSA|AVL Tree Rotations|DSA|How do AVL trees stay balanced using rotations?
+DSA|Dijkstra & Min-Heap|DSA|How does Dijkstra shortest path use a min-heap priority queue?
+Databases & IR|Okapi BM25 Ranking|Databases & IR|How does Okapi BM25 rank documents using term frequency and IDF?
+Systems|TCP Congestion Control|Systems|How does TCP congestion control avoid network collapse?
+AI & NLP|Transformer Self-Attention|AI & NLP|How does the Transformer self-attention mechanism replace recurrence?

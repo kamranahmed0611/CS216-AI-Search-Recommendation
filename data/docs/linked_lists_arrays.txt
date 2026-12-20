@@ -1,0 +1,8 @@
+Title: Fundamental Algorithms: Linked Lists and Contiguous Arrays
+Author: Donald E. Knuth
+Source: The Art of Computer Programming Vol. 1 1968
+Year: 1968
+Category: DSA
+URL: https://www-cs-faculty.stanford.edu/~knuth/taocp.html
+
+Contiguous dynamic arrays and pointer-linked lists represent the two most fundamental sequential memory layouts in computer science, each trading off random access against structural mutability. A dynamic array stores elements back-to-back in a single memory block, providing O(1) indexed access and superior CPU cache prefetching during sequential scans. When a dynamic array fills its allocated capacity, geometric resizing doubles the buffer and copies existing items, achieving amortized O(1) append time at the back while mid-array insertions cost O(N). A doubly linked list links independently allocated nodes via previous and next pointers, allowing O(1) insertion, deletion, and bidirectional neighbor traversal once a node pointer is known. Unlike arrays, linked list nodes never invalidate existing pointers during growth, making them well suited for storing ordered document sentences with instant previous-sentence and next-sentence context lookups. However, pointer chasing across heap-allocated linked nodes incurs extra memory overhead and more CPU cache misses than scanning a contiguous array. Well-engineered systems combine both layouts: dynamic arrays for compact posting lists and heaps, and doubly linked lists for ordered text streams and LRU caches.

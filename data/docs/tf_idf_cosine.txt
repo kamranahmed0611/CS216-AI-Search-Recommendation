@@ -1,0 +1,8 @@
+Title: Term-Weighting Approaches in Automatic Text Retrieval (TF-IDF and Cosine Similarity)
+Author: Gerard Salton and Christopher Buckley
+Source: Information Processing and Management 1988
+Year: 1988
+Category: Databases & IR
+URL: https://dl.acm.org/doi/10.1016/0306-4573(88)90021-0
+
+The vector space model represents every document and search query as a high-dimensional sparse vector whose coordinates correspond to weighted vocabulary terms. Term Frequency measures how often a word occurs within a single document, while Inverse Document Frequency scales down ubiquitous terms and amplifies rare topic-specific keywords. Multiplying TF by IDF produces a weight that is high when a term occurs frequently in one focused document yet rarely across the rest of the corpus. Cosine similarity compares two document vectors by computing the dot product divided by the product of their Euclidean norms, measuring the angle between them rather than raw magnitude. Because normalization removes length bias, two articles covering the same concept at different lengths still achieve a high cosine similarity score near one. Vector space cosine similarity also drives document clustering, plagiarism detection, and semantic edge construction in connected concept knowledge graphs. Although Okapi BM25 and neural embeddings refined ranking quality, TF-IDF cosine similarity remains a transparent, fast cornerstone of text mining and information retrieval.

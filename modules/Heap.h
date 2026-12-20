@@ -4,14 +4,10 @@
 #include "DynamicArray.h"
 
 // ============================================================================
-// Heap.h — Unified Binary Heap & Heap Sort Templates (Non-Linear DS)
-// ----------------------------------------------------------------------------
-// Role in Project:
-//   - MaxHeap<T> (BinaryHeap<T, true>): Extracts Top-K BM25 + Stage-Weighted
-//     search results without sorting every candidate (O(N log K)).
-//   - MinHeap<T> (BinaryHeap<T, false>): Drives Dijkstra's priority queue in
-//     WeightedGraph for shortest semantic meeting traversal (O((V+E) log V)).
-//   - manualHeapSortDesc / Asc: In-place O(N log N) deterministic sorting.
+// Heap.h - Binary Heap (MaxHeap / MinHeap) & HeapSort (DS #6)
+//   - MaxHeap<T>: Extracts Top-K BM25 search results in O(N log K).
+//   - MinHeap<T>: Priority queue for Dijkstra shortest path in O((V+E) log V).
+//   - manualHeapSortDesc / Asc: In-place O(N log N) sorting.
 // ============================================================================
 
 template <typename T, bool IsMax>

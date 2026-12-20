@@ -1,0 +1,8 @@
+Title: Virtual Memory and Paging Systems
+Author: Peter J. Denning
+Source: ACM Computing Surveys 1970
+Year: 1970
+Category: Systems
+URL: https://dl.acm.org/doi/10.1145/356571.356573
+
+Virtual memory gives every running process the illusion of its own private, contiguous address space that is isolated from other programs and potentially larger than physical RAM. The operating system and hardware Memory Management Unit divide virtual and physical memory into fixed-size pages and frames, translating virtual addresses through multi-level page tables on every memory reference. Because walking page tables in RAM on every instruction would be slow, CPUs include a fast hardware Translation Lookaside Buffer that caches recent virtual-to-physical mappings in a single clock cycle. When a process accesses a virtual page not currently resident in physical RAM, the hardware raises a page fault so the kernel loads the missing page from disk or allocates a fresh zeroed frame. If physical memory is full, a page replacement algorithm such as Least Recently Used approximation or the Clock algorithm evicts an inactive page to make room. Denning working set model proved that if a system allocates fewer frames than a process actively references, continuous page faults trigger thrashing and collapse CPU utilization. Virtual memory also enables copy-on-write process forking, shared libraries, and memory-mapped file I/O across every modern operating system.

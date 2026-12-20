@@ -1,0 +1,8 @@
+Title: Stacks and Queues: Linear Access Disciplines
+Author: Edsger W. Dijkstra and Donald E. Knuth
+Source: Fundamental Algorithms 1968
+Year: 1968
+Category: DSA
+URL: https://en.wikipedia.org/wiki/Stack_(abstract_data_type)
+
+Stacks and queues are restricted linear abstract data types that enforce disciplined O(1) insertion and removal at designated ends of a sequence. A stack follows the Last-In First-Out policy where push adds an element to the top and pop removes the most recently pushed element. Computer architectures rely on hardware call stacks to manage function frames, return addresses, and local variables, while applications use stacks for expression parsing, undo history, and browser back-navigation. A queue follows the First-In First-Out policy where enqueue appends to the rear and dequeue removes from the front, preserving arrival order fairly across competing tasks. Implementing a queue with a circular array ring buffer or a head-tail linked list guarantees strict O(1) enqueue and dequeue without shifting elements in memory. Queues drive Breadth-First Search frontier expansion, asynchronous speech synthesis buffers, operating system process scheduling, and producer-consumer network packet pipelines. By constraining access to well-defined endpoints, stacks and queues eliminate indexing bugs and provide predictable constant-time behavior across algorithms and systems software.

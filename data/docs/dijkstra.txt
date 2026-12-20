@@ -1,0 +1,8 @@
+Title: A Note on Two Problems in Connexion with Graphs (Dijkstra Algorithm)
+Author: Edsger W. Dijkstra
+Source: Numerische Mathematik 1959
+Year: 1959
+Category: DSA
+URL: https://link.springer.com/article/10.1007/BF01386390
+
+Dijkstra shortest path algorithm computes the minimum-cost path from a single source vertex to all reachable vertices in a weighted graph with non-negative edge weights. The algorithm maintains a tentative distance array initialized to infinity for all nodes except the source at zero, along with a visited set of finalized vertices. Using a binary min-heap priority queue, Dijkstra repeatedly extracts the unvisited vertex with the smallest tentative distance in O(log V) time rather than scanning every vertex linearly. For each outgoing edge from the extracted vertex, an edge relaxation step checks whether traveling through the current vertex offers a strictly shorter path to the neighbor and updates the priority queue accordingly. With an adjacency list and binary min-heap, the total runtime is O((V + E) log V), which scales efficiently to sparse road networks, internet routing tables, and semantic knowledge graphs. Recording a predecessor array during each relaxation allows the exact shortest path to any destination vertex to be reconstructed in reverse order from target back to source. Because greedy finalization assumes future edges cannot reduce already settled distances, negative edge weights invalidate Dijkstra and require Bellman-Ford instead.

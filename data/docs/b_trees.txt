@@ -1,0 +1,8 @@
+Title: Organization and Maintenance of Large Ordered Indexes (B-Trees)
+Author: Rudolf Bayer and Edward M. McCreight
+Source: Acta Informatica 1972
+Year: 1972
+Category: Databases & IR
+URL: https://link.springer.com/article/10.1007/BF00288683
+
+A B-tree is a self-balancing multi-way search tree engineered specifically for block-oriented disk and SSD storage where minimizing page reads dominates performance. Unlike binary search trees such as AVL trees that hold one key per node, each B-tree node stores hundreds of sorted keys aligned to a single filesystem or database page. High branching factor keeps tree height extremely shallow, allowing a database index with hundreds of millions of rows to be searched in just three or four disk page reads. All leaf nodes remain at the exact same depth because insertions split full nodes upward toward the root and deletions borrow or merge sibling nodes to preserve minimum occupancy. In practice, relational databases such as PostgreSQL, MySQL InnoDB, and SQLite use B+ trees, which store all data pointers in leaf nodes and link adjacent leaves sequentially. Linked leaf pages enable blazing-fast range scans and ORDER BY queries once the starting key is located in logarithmic O(log N) time. B+ trees thus bridge balanced tree theory and hardware storage physics to power nearly every modern database index and filesystem directory.

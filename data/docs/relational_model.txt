@@ -1,0 +1,8 @@
+Title: A Relational Model of Data for Large Shared Data Banks (SQL)
+Author: Edgar F. Codd
+Source: Communications of the ACM 1970
+Year: 1970
+Category: Databases & IR
+URL: https://dl.acm.org/doi/10.1145/362384.362685
+
+The relational model organizes structured data into mathematical relations represented as tables of rows called tuples and named columns called attributes. By separating logical schema design from physical disk layout, the relational model gives applications data independence so indexes and storage engines can evolve without breaking application code. Primary keys uniquely identify each tuple in a table, while foreign keys enforce referential integrity across related tables without duplicating mutable records. Normalization rules decompose tables into Third Normal Form and Boyce-Codd Normal Form to eliminate update, insertion, and deletion anomalies caused by redundant data. Relational algebra defines a closed set of declarative operators including selection, projection, union, difference, and join that form the mathematical foundation of SQL. Declarative queries let users specify what data they want while a cost-based query optimizer chooses the fastest physical execution plan using B+ tree indexes and hash joins. Codd relational model transformed enterprise computing and remains the bedrock of transactional databases worldwide.

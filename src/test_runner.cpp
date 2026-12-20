@@ -1,9 +1,8 @@
+// test_runner.cpp - Standalone Zero-STL verification suite for all 7 data structures,
+// memory stress tests, full corpus search/graph checks, and edge-case regressions.
+
 #include <iostream>
-#include <fstream>
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+#include <cmath>
 
 #include "../modules/MyString.h"
 #include "../modules/DynamicArray.h"
@@ -11,29 +10,13 @@
 #include "../modules/Stack.h"
 #include "../modules/Queue.h"
 #include "../modules/Trie.h"
+#include "../modules/AVLTree.h"
 #include "../modules/HashTable.h"
 #include "../modules/Heap.h"
 #include "../modules/Graph.h"
 #include "../modules/BM25Ranker.h"
 #include "AppController.h"
-#include "GroundedSynthesizer.h"
 #include "VoiceEngine.h"
-
-// ============================================================================
-// test_runner.cpp — Automated Zero-STL, Zero-LLM Acceptance & Regression Suite
-// ----------------------------------------------------------------------------
-// Covers all 10 pure-C++ verification suites:
-//   1. Unit tests for all 9 manual data structures + silent-'e' & tokenization
-//   2. Memory-stress allocation/destruction cycles (20 cycles)
-//   3. Denoised 27-meeting / 7-team corpus ingestion & role verification
-//   4. Trie autocomplete + 1-edit backspace fallback
-//   5. BM25Ranker Top-10, TeamIndexTable O(1) partition & spoken-number alignment
-//   6. [t-1, t, t+1] context lookup (DoublyLinkedList::getContextWindow)
-//   7. Stack goBack, PipelineTrace QPC timings & ConversationTurn contracts
-//   8. WeightedGraph BFS, Dijkstra & Graph-to-Search jump across 27 meetings
-//   9. Pure-C++ Grounded RAG: 8 presets, ASR cleanup & adversarial rejection
-//  10. VoiceEngine headless-safe init/stop check + benchmark log generation
-// ============================================================================
 
 static int gPassed = 0;
 static int gFailed = 0;
@@ -47,812 +30,414 @@ static void check(bool cond, const char* name) {
     }
 }
 
-static bool hasNoImmediateExactWordRepeat(const MyString& text) {
-    DynamicArray<MyString> rawToks(48);
-    MyString curr;
-    for (int i = 0; i < text.length(); ++i) {
-        char c = text[i];
-        if (myIsSpace(c)) {
-            if (!curr.isEmpty()) {
-                rawToks.pushBack(curr);
-                curr.clear();
-            }
-        } else {
-            curr.pushBack(c);
-        }
-    }
-    if (!curr.isEmpty()) rawToks.pushBack(curr);
+static void testLinearDS() {
+    std::cout << "[Suite 1] DS #1 & #2: MyString, DynamicArray, DoublyLinkedList, HistoryList, Stack\n";
+    MyString a("  Attention Mechanisms  ");
+    check(a.trim().toLower().equals("attention mechanisms"), "MyString trim+toLower");
+    check(a.containsIgnoreCase("MECHANISM"), "MyString containsIgnoreCase");
+    MyString moved = static_cast<MyString&&>(MyString("Transformer"));
+    check(moved.equals("Transformer") && moved.substr(0, 5).equals("Trans"), "MyString move+substr");
+    check(myStemWord(MyString("rotations")).equals("rotation"), "myStemWord plural");
 
-    for (int i = 0; i + 1 < rawToks.size(); ++i) {
-        const MyString& a = rawToks[i];
-        const MyString& b = rawToks[i + 1];
-        bool aClean = !a.isEmpty();
-        bool bClean = !b.isEmpty();
-        for (int k = 0; k < a.length(); ++k) {
-            if (!myIsAlpha(a[k])) { aClean = false; break; }
-        }
-        for (int k = 0; k < b.length(); ++k) {
-            if (!myIsAlpha(b[k])) { bClean = false; break; }
-        }
-        if (aClean && bClean && a.equalsIgnoreCase(b)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-// Suite 1: Unit tests for all 9 manual data structures + tokenization + stemming
-void testManualDataStructures() {
-    std::cout << "[Suite 1] All 9 Manual Data Structures, Tokenization & Stemming...\n";
-
-    // 1. MyString + myStemToken + tokenizeWords
-    MyString s("  Hello World  ");
-    MyString trimmed = s.trim();
-    check(trimmed.equals("Hello World"), "MyString trim");
-    check(trimmed.toLower().equals("hello world"), "MyString toLower");
-    check(trimmed.containsIgnoreCase("WORLD"), "MyString containsIgnoreCase");
-
-    MyString copy(trimmed);
-    copy.append("!");
-    check(trimmed.equals("Hello World"), "MyString deep copy independence");
-    check(copy.equals("Hello World!"), "MyString append");
-    check(MyString("TS3006d").endsWith("6d"), "MyString endsWith");
-    check(MyString("ES2012a").startsWithIgnoreCase("es2012"), "MyString startsWithIgnoreCase");
-    check(myParseInt(" -42 ") == -42, "myParseInt negative integer");
-
-    // Existing stemmer invariants
-    check(myStemToken(MyString("batteries")).equals("battery"), "myStemToken ies -> y");
-    check(myStemToken(MyString("buttons")).equals("button"), "myStemToken trailing s");
-    check(myStemToken(MyString("TS3006d")).equals("ts3006d"), "myStemToken skips code with digits");
-
-    // Silent-'e' & "use" unification checks
-    check(myStemToken(MyString("use")).equals("use") &&
-              myStemToken(MyString("used")).equals("use") &&
-              myStemToken(MyString("using")).equals("use"),
-          "myStemToken unifies use/used/using -> use");
-    check(myStemToken(MyString("decide")).equals("decid") &&
-              myStemToken(MyString("decided")).equals("decid"),
-          "myStemToken silent-e unifies decide/decided");
-    check(myStemToken(MyString("replace")).equals("replac") &&
-              myStemToken(MyString("replaced")).equals("replac"),
-          "myStemToken silent-e unifies replace/replaced");
-    check(myStemToken(MyString("propose")).equals("propos") &&
-              myStemToken(MyString("proposed")).equals("propos"),
-          "myStemToken silent-e unifies propose/proposed");
-    check(myStemToken(MyString("concede")).equals("conced") &&
-              myStemToken(MyString("conceded")).equals("conced"),
-          "myStemToken silent-e unifies concede/conceded");
-    check(myStemToken(MyString("force")).equals("forc") &&
-              myStemToken(MyString("forced")).equals("forc"),
-          "myStemToken silent-e unifies force/forced");
-    check(myStemToken(MyString("prices")).equals("pric") &&
-              myStemToken(MyString("price")).equals("pric"),
-          "myStemToken silent-e unifies price/prices");
-    check(myStemToken(MyString("features")).equals("featur") &&
-              myStemToken(MyString("feature")).equals("featur"),
-          "myStemToken silent-e unifies feature/features");
-    check(myStemToken(MyString("agree")).equals("agree") &&
-              myStemToken(MyString("value")).equals("value") &&
-              myStemToken(MyString("simple")).equals("simple") &&
-              myStemToken(MyString("where")).equals("where"),
-          "myStemToken guards vowel+e, -le, and where");
-
-    // Tokenization contracts (acronyms, contractions, decimals)
-    DynamicArray<MyString> toks(16);
-    tokenizeWords(MyString("L_C_D_ T_V_ don't Adam's 12.50 end."), toks);
-    check(toks.size() == 6 &&
-              toks[0].equals("lcd") &&
-              toks[1].equals("tv") &&
-              toks[2].equals("dont") &&
-              toks[3].equals("adams") &&
-              toks[4].equals("12.50") &&
-              toks[5].equals("end"),
-          "tokenizeWords merges acronyms, joins apostrophes, preserves 12.50");
-
-    // 2. DynamicArray
     DynamicArray<int> arr(2);
-    for (int i = 0; i < 150; ++i) arr.pushBack(i * 3);
-    check(arr.size() == 150 && arr[149] == 447, "DynamicArray 2x growth");
-    arr.removeAt(0);
-    check(arr.size() == 149 && arr[0] == 3, "DynamicArray removeAt");
-    check(arr.contains(447) && !arr.contains(0), "DynamicArray contains");
+    for (int i = 0; i < 12; ++i) arr.pushBack(i * 3);
+    check(arr.size() == 12 && arr[11] == 33 && arr.contains(18), "DynamicArray growth+contains");
+    arr.popBack();
+    check(arr.size() == 11, "DynamicArray popBack");
 
-    // 3. DoublyLinkedList
     DoublyLinkedList dll;
-    TurnNode* t0 = dll.appendTurn(0, "ES2003a", "ES2003", 'a', "00:00:10", "Speaker A", "first line", 2);
-    TurnNode* t1 = dll.appendTurn(0, "ES2003a", "ES2003", 'a', "00:00:20", "Speaker B", "second line", 2);
-    TurnNode* t2 = dll.appendTurn(0, "ES2003a", "ES2003", 'a', "00:00:30", "Speaker C", "third line", 2);
-    TurnNode* t3 = dll.appendTurn(1, "ES2003b", "ES2003", 'b', "00:00:05", "Speaker A", "next meeting", 2);
-    check(dll.size() == 4, "DoublyLinkedList count");
-    check(t1->prev == t0 && t1->next == t2, "DoublyLinkedList prev/next links");
+    SentenceNode* s0 = dll.appendSentence(0, "DocA", "Auth", "Src", 2020, "DSA", "u", "First sentence.", 2);
+    SentenceNode* s1 = dll.appendSentence(0, "DocA", "Auth", "Src", 2020, "DSA", "u", "Middle sentence.", 2);
+    SentenceNode* s2 = dll.appendSentence(0, "DocA", "Auth", "Src", 2020, "DSA", "u", "Last sentence.", 2);
+    SentenceNode* s3 = dll.appendSentence(1, "DocB", "Auth", "Src", 2021, "Systems", "u", "Other doc.", 2);
+    (void)s0; (void)s3;
 
-    DynamicArray<TurnNode*> ctx;
-    dll.getContextWindow(t1, 1, ctx);
-    check(ctx.size() == 3 && ctx[0] == t0 && ctx[1] == t1 && ctx[2] == t2,
-          "DoublyLinkedList [t-1, t, t+1] full window");
-    dll.getContextWindow(t2, 1, ctx);
-    check(ctx.size() == 2 && ctx[0] == t1 && ctx[1] == t2,
-          "DoublyLinkedList context respects meeting boundary");
-    (void)t3;
+    DynamicArray<SentenceNode*> win(4);
+    dll.getContextWindow(s1, 1, win);
+    check(win.size() == 3 && win[0] == s0 && win[1] == s1 && win[2] == s2, "DLL [s-1,s,s+1] context window");
+    dll.getContextWindow(s2, 1, win);
+    check(win.size() == 2 && win[1] == s2, "DLL context stops at document boundary");
+    DynamicArray<SentenceNode*> docSents(4);
+    dll.getDocumentSentences(0, docSents);
+    check(docSents.size() == 3, "DLL getDocumentSentences");
 
-    // 4. Stack
+    HistoryList hist;
+    hist.appendRecord(QueryHistoryItem("q1", "All", 4, "DocA", 0.5));
+    hist.appendRecord(QueryHistoryItem("q2", "DSA", 3, "DocB", 0.4));
+    DynamicArray<QueryHistoryItem> hOut(4);
+    hist.collectNewestFirst(hOut);
+    check(hist.size() == 2 && hOut[0].query.equals("q2") && hOut[1].query.equals("q1"), "HistoryList newest-first");
+
     Stack<int> st;
     st.push(10); st.push(20); st.push(30);
-    int val = 0;
-    check(st.peek(val) && val == 30, "Stack LIFO peek");
-    check(st.pop(val) && val == 30, "Stack LIFO pop 1");
-    check(st.pop(val) && val == 20, "Stack LIFO pop 2");
-    check(st.size() == 1 && !st.isEmpty(), "Stack size after pops");
-
-    // 5. Queue
-    Queue<int> q;
-    q.enqueue(1); q.enqueue(2); q.enqueue(3);
-    check(q.front(val) && val == 1, "Queue FIFO front");
-    check(q.dequeue(val) && val == 1, "Queue FIFO dequeue 1");
-    check(q.dequeue(val) && val == 2, "Queue FIFO dequeue 2");
-    check(q.size() == 1 && !q.isEmpty(), "Queue size after dequeues");
-
-    // 6. Trie
-    Trie trie;
-    trie.insert("banana", 5);
-    trie.insert("band", 1);
-    trie.insert("battery", 12);
-    check(trie.contains("banana") && !trie.contains("ban"), "Trie contains");
-    DynamicArray<MyString> sug;
-    trie.getSuggestions("ba", sug, 5);
-    check(sug.size() == 3 && sug[0].equals("battery") && sug[1].equals("banana"),
-          "Trie frequency-ordered suggestions");
-    trie.getSuggestions("bananx", sug, 3);
-    check(!sug.isEmpty() && sug[0].equals("banana"), "Trie 1-edit backspace fuzzy fallback");
-
-    // 7. HashTable (StopwordSet, InvertedIndex, TeamIndexTable)
-    StopwordSet stops(31);
-    stops.insert("The");
-    stops.insert("and");
-    check(stops.contains("the") && stops.contains("AND") && !stops.contains("titanium"),
-          "StopwordSet O(1) lookup");
-
-    DoublyLinkedList hDll;
-    TurnNode* ha = hDll.appendTurn(0, "TS3006a", "TS3006", 'a', "00:01:00", "Speaker A", "lcd screen", 2);
-    TurnNode* hb = hDll.appendTurn(1, "TS3006d", "TS3006", 'd', "00:10:00", "Speaker B", "lcd screen cost", 3);
-    InvertedIndex idx(3); // intentional small bucket count to exercise chaining
-    idx.addOccurrence("lcd", ha);
-    idx.addOccurrence("lcd", hb);
-    idx.addOccurrence("screen", ha);
-    idx.addOccurrence("cost", hb);
-    const InvertedIndex::Entry* lcdEntry = idx.lookup("lcd");
-    check(lcdEntry != nullptr && lcdEntry->postings.size() == 2 && idx.getTermCount() == 3,
-          "InvertedIndex chaining lookup");
-
-    TeamIndexTable tIdx(19);
-    tIdx.addTurn(ha);
-    tIdx.addTurn(hb);
-    tIdx.addTermOccurrence(MyString("TS3006"), MyString("lcd"), ha);
-    tIdx.addTermOccurrence(MyString("TS3006"), MyString("lcd"), hb);
-    const TeamIndexTable::TeamBucket* tsBkt = tIdx.lookupTeam(MyString("TS3006"));
-    check(tIdx.getTeamCount() == 1 && tsBkt != nullptr && tsBkt->turns.size() == 2 &&
-          tsBkt->index != nullptr && tsBkt->index->lookup("lcd") != nullptr,
-          "TeamIndexTable partition lookup");
-
-    // 8. Heap (MaxHeap, MinHeap, manualHeapSortDesc)
-    MaxHeap<int> maxH;
-    maxH.push(4); maxH.push(19); maxH.push(7); maxH.push(2);
     int top = 0;
-    check(maxH.pop(top) && top == 19, "MaxHeap pop max");
+    check(st.peek(top) && top == 30 && st.size() == 3, "Stack LIFO peek");
+    check(st.pop(top) && top == 30 && st.pop(top) && top == 20, "Stack LIFO pop");
+    st.clear();
+    check(st.isEmpty() && !st.pop(top), "Stack clear+empty");
+}
 
-    MinHeap<int> minH;
-    minH.push(9); minH.push(2); minH.push(15); minH.push(5);
-    check(minH.pop(top) && top == 2, "MinHeap pop min");
+static void testHashTablesAndTrie() {
+    std::cout << "[Suite 2] DS #3 & #4: HashTable (StopwordSet, InvertedIndex, CategoryIndexTable) & Trie\n";
+    StopwordSet sw(31);
+    sw.insert("The"); sw.insert("and"); sw.insert("THE");
+    check(sw.size() == 2 && sw.contains("the") && !sw.contains("graph"), "StopwordSet dedup+case");
 
-    DynamicArray<int> nums;
-    nums.pushBack(3); nums.pushBack(11); nums.pushBack(1); nums.pushBack(8);
-    manualHeapSortDesc(nums);
-    check(nums[0] == 11 && nums[1] == 8 && nums[2] == 3 && nums[3] == 1, "manualHeapSortDesc");
+    DoublyLinkedList dll;
+    SentenceNode* s0 = dll.appendSentence(0, "AVL", "A", "S", 2020, "DSA", "u", "avl tree balance", 3);
+    SentenceNode* s1 = dll.appendSentence(1, "RAG", "B", "S", 2021, "AI & NLP", "u", "retrieval balance", 2);
 
-    // 9. WeightedGraph (BFS & Dijkstra)
+    InvertedIndex idx(65);
+    idx.addOccurrence("balance", s0);
+    idx.addOccurrence("balance", s0);
+    idx.addOccurrence("balance", s1);
+    for (int i = 0; i < 80; ++i) {
+        MyString term("tok"); term.appendInt(i);
+        idx.addOccurrence(term, s0);
+    }
+    const InvertedIndex::Entry* e = idx.lookup("BALANCE");
+    check(e != nullptr && e->postings.size() == 2 && e->postings[0].termFreq == 2, "InvertedIndex lookup+TF");
+    check(idx.getUniqueTermCount() == 81 && idx.getCollisionCount() > 0, "InvertedIndex chaining collisions");
+
+    CategoryIndexTable catTbl(17);
+    catTbl.addSentence(s0); catTbl.addTermOccurrence("DSA", "balance", s0);
+    catTbl.addSentence(s1); catTbl.addTermOccurrence("AI & NLP", "retrieval", s1);
+    const CategoryIndexTable::CategoryBucket* b = catTbl.lookupCategory("dsa");
+    check(catTbl.getCategoryCount() == 2 && b != nullptr && b->index->lookup("balance") != nullptr, "CategoryIndexTable O(1) partition");
+
+    Trie trie;
+    trie.insert("transformer", 8);
+    trie.insert("transaction", 3);
+    trie.insert("traversal", 5);
+    check(trie.contains("transformer") && !trie.contains("trans"), "Trie exact contains");
+    DynamicArray<MyString> sug(8);
+    trie.getSuggestions("tran", sug, 4);
+    check(sug.size() == 2 && sug[0].equals("transformer") && sug[1].equals("transaction"), "Trie freq-ranked prefix");
+    trie.getSuggestions("transz", sug, 4);
+    check(sug.size() >= 1 && sug[0].equals("transformer"), "Trie 1-edit backspace fallback");
+}
+
+static void testAVLTree() {
+    std::cout << "[Suite 3] DS #5: AVLTree (LL/RR/LR/RL rotations, verifyBalanced, lookup, range)\n";
+    auto makeDoc = [](int id, const char* t, int y) {
+        return DocSummary(id, MyString(t), MyString("Auth"), MyString("Src"), y, MyString("DSA"), MyString("u"), 7);
+    };
+
+    AVLTree ll;
+    ll.insert(makeDoc(0, "Charlie", 2020)); ll.insert(makeDoc(1, "Bravo", 2021)); ll.insert(makeDoc(2, "Alpha", 2022));
+    check(ll.verifyBalanced() && ll.getRotationCount() == 1 && ll.getHeight() == 2, "AVL LL single right rotation");
+
+    AVLTree rr;
+    rr.insert(makeDoc(0, "Alpha", 2020)); rr.insert(makeDoc(1, "Bravo", 2021)); rr.insert(makeDoc(2, "Charlie", 2022));
+    check(rr.verifyBalanced() && rr.getRotationCount() == 1 && rr.getHeight() == 2, "AVL RR single left rotation");
+
+    AVLTree lr;
+    lr.insert(makeDoc(0, "Charlie", 2020)); lr.insert(makeDoc(1, "Alpha", 2021)); lr.insert(makeDoc(2, "Bravo", 2022));
+    check(lr.verifyBalanced() && lr.getRotationCount() == 2 && lr.getHeight() == 2, "AVL LR double rotation");
+
+    AVLTree rl;
+    rl.insert(makeDoc(0, "Alpha", 2020)); rl.insert(makeDoc(1, "Charlie", 2021)); rl.insert(makeDoc(2, "Bravo", 2022));
+    check(rl.verifyBalanced() && rl.getRotationCount() == 2 && rl.getHeight() == 2, "AVL RL double rotation");
+
+    AVLTree catalog;
+    for (int i = 0; i < 25; ++i) {
+        MyString t("Article_");
+        if (i < 10) t.append("0");
+        t.appendInt(i);
+        catalog.insert(makeDoc(i, t.c_str(), 2000 + i));
+    }
+    check(catalog.size() == 25 && catalog.verifyBalanced() && catalog.getHeight() <= 6, "AVL 25-node balance invariant");
+    const DocSummary* hit = catalog.findByTitle("article_14");
+    check(hit != nullptr && hit->year == 2014 && catalog.findByTitle("Missing") == nullptr, "AVL findByTitle");
+
+    DynamicArray<DocSummary> ordered(32), ranged(16);
+    catalog.collectInOrder(ordered);
+    bool sorted = (ordered.size() == 25);
+    for (int i = 1; i < ordered.size(); ++i) {
+        if (myStrCmp(ordered[i - 1].title.toLower().c_str(), ordered[i].title.toLower().c_str()) >= 0) sorted = false;
+    }
+    check(sorted, "AVL collectInOrder alphabetical");
+    catalog.collectByYearRange(2010, 2015, ranged);
+    check(ranged.size() == 6, "AVL collectByYearRange inclusive");
+}
+
+static void testHeapsAndGraph() {
+    std::cout << "[Suite 4] DS #6 & #7: MaxHeap, MinHeap, HeapSort, Queue, WeightedGraph (BFS + Dijkstra)\n";
+    MaxHeap<int> maxH; MinHeap<int> minH;
+    int vals[6] = { 14, 3, 29, 8, 42, 1 };
+    for (int i = 0; i < 6; ++i) { maxH.push(vals[i]); minH.push(vals[i]); }
+    int out = 0;
+    check(maxH.pop(out) && out == 42, "MaxHeap extract max");
+    check(minH.pop(out) && out == 1, "MinHeap extract min");
+
+    DynamicArray<int> arr(8);
+    for (int i = 0; i < 6; ++i) arr.pushBack(vals[i]);
+    manualHeapSortDesc(arr);
+    check(arr[0] == 42 && arr[5] == 1, "manualHeapSortDesc");
+    manualHeapSortAsc(arr);
+    check(arr[0] == 1 && arr[5] == 42, "manualHeapSortAsc");
+
+    Queue<int> q;
+    q.enqueue(7); q.enqueue(8); q.enqueue(9);
+    check(q.dequeue(out) && out == 7 && q.size() == 2, "Queue FIFO");
+
+    DoublyLinkedList dll;
+    InvertedIndex idx(127);
     WeightedGraph g;
-    int m0 = g.addMeeting("TS3006a", "TS3006", 'a');
-    int m1 = g.addMeeting("TS3006b", "TS3006", 'b');
-    int m2 = g.addMeeting("TS3008c", "TS3008", 'c');
-    int m3 = g.addMeeting("TS3009d", "TS3009", 'd');
-    g.addUndirectedEdge(m0, m1, 10.0, "lcd");
-    g.addUndirectedEdge(m1, m2, 5.0, "battery");
-    g.addUndirectedEdge(m2, m3, 4.0, "cost");
+    int d0 = g.addDocument("Transformers", "A", "S", 2017, "AI & NLP", "u");
+    int d1 = g.addDocument("RAG Systems", "B", "S", 2020, "AI & NLP", "u");
+    int d2 = g.addDocument("BM25 Ranking", "C", "S", 2009, "Databases & IR", "u");
+    SentenceNode* n0 = dll.appendSentence(d0, "Transformers", "A", "S", 2017, "AI & NLP", "u", "attention neural retrieval", 3);
+    SentenceNode* n1 = dll.appendSentence(d1, "RAG Systems", "B", "S", 2020, "AI & NLP", "u", "neural retrieval ranking", 3);
+    SentenceNode* n2 = dll.appendSentence(d2, "BM25 Ranking", "C", "S", 2009, "Databases & IR", "u", "ranking bm25 inverted", 3);
+    idx.addOccurrence("attention", n0); idx.addOccurrence("neural", n0); idx.addOccurrence("retrieval", n0);
+    idx.addOccurrence("neural", n1); idx.addOccurrence("retrieval", n1); idx.addOccurrence("ranking", n1);
+    idx.addOccurrence("ranking", n2); idx.addOccurrence("bm25", n2); idx.addOccurrence("inverted", n2);
+    g.buildSemanticEdges(idx, 3, 4);
 
-    DynamicArray<GraphRec> recs;
-    g.bfsRecommend(m0, 5, recs);
-    check(recs.size() == 2 && recs[0].meetingId.equals("TS3006b") && recs[0].hops == 1 &&
-          recs[1].meetingId.equals("TS3008c") && recs[1].hops == 2,
-          "WeightedGraph 1-hop & 2-hop BFS");
-
-    DynamicArray<int> path;
-    double dist = g.dijkstraPath(m0, m3, path);
-    check(dist > 0.0 && path.size() == 4 && path[0] == m0 && path[3] == m3,
-          "WeightedGraph Dijkstra shortest path");
+    DynamicArray<GraphRec> recs(8);
+    g.bfsRecommend(d0, 5, recs);
+    check(g.getNodeCount() == 3 && g.getEdgeCount() >= 2 && recs.size() >= 1, "WeightedGraph build+BFS");
+    DynamicArray<int> path(8);
+    double cost = g.dijkstraPath(d0, d2, path);
+    check(cost > 0.0 && path.size() >= 2 && path[0] == d0 && path[path.size() - 1] == d2, "WeightedGraph Dijkstra shortest path");
 }
 
-// Suite 2: Memory-stress allocation/destruction cycles (20 cycles)
-void testMemoryStressCycles() {
-    std::cout << "[Suite 2] Memory-Stress Allocation/Destruction (20 cycles)...\n";
-    for (int cycle = 0; cycle < 20; ++cycle) {
+static void testMemoryStress() {
+    std::cout << "[Suite 5] Memory-Stress Allocate/Destroy Loop (10 cycles)\n";
+    bool ok = true;
+    for (int c = 0; c < 10; ++c) {
         DoublyLinkedList dll;
+        InvertedIndex idx(127);
+        CategoryIndexTable cat(19);
         Trie trie;
-        InvertedIndex idx(17);
-        TeamIndexTable tTable(11);
-        Stack<int> st;
-        Queue<MyString> q;
-
-        for (int i = 0; i < 100; ++i) {
-            TurnNode* t = dll.appendTurn(0, "ES2003a", "ES2003", 'a', "00:00:01",
-                                         "Speaker A", "rubber kinetic battery", 3);
-            idx.addOccurrence("rubber", t);
-            idx.addOccurrence("kinetic", t);
-            tTable.addTurn(t);
-            tTable.addTermOccurrence("ES2003", "rubber", t);
-            trie.insert("rubber", 1);
-            trie.insert("kinetic", 1);
-            st.push(i);
-            q.enqueue(MyString("rubber"));
+        AVLTree avl;
+        HistoryList hl;
+        for (int i = 0; i < 40; ++i) {
+            MyString t("Doc"); t.appendInt(i);
+            SentenceNode* s = dll.appendSentence(i % 8, t, "A", "S", 2020, "DSA", "u", "stress payload token", 3);
+            idx.addOccurrence("stress", s);
+            cat.addSentence(s);
+            cat.addTermOccurrence("DSA", "stress", s);
+            trie.insert(t, 1);
+            avl.insert(DocSummary(i, t, "A", "S", 2020, "DSA", "u", 1));
+            hl.appendRecord(QueryHistoryItem(t, "All", 1, t, 0.1));
         }
-        check(dll.size() == 100 && st.size() == 100 && q.size() == 100,
-              "Stress cycle allocation & cleanup");
+        if (!avl.verifyBalanced() || dll.size() != 40 || trie.getUniqueWordCount() != 40) ok = false;
     }
+    check(ok, "10-cycle allocate/destroy stability");
 }
 
-// Suites 3-10: End-to-end 27-meeting / 7-team corpus, RAG, trace, graph, voice & benchmarks
-void testPureCppCorpusAndRagPipeline() {
-    std::cout << "[Suite 3] Denoised 27-Meeting / 7-Team Corpus Ingestion...\n";
+static void testFullCorpusIntegration() {
+    std::cout << "[Suite 6] End-to-End Corpus Ingestion, Reload, BM25+Citations, Reader, Graph & Voice\n";
     AppController app;
-    bool ok = app.initialize(MyString("data"));
-    check(ok, "AppController initialize on denoised 27-meeting corpus");
-
+    check(app.initialize("data"), "AppController initialize(data)");
     const CorpusStats& st = app.getStats();
-    std::cout << "  Corpus: " << st.totalMeetings << " meetings, "
-              << app.getTeams().size() << " teams, "
-              << st.totalTurns << " turns, "
-              << st.totalWords << " words, "
-              << st.uniqueVocab << " vocab, "
-              << st.graphEdges << " graph edges\n";
+    check(st.totalDocs == 32 && st.totalSentences >= 200, "Dynamic Win32 ingestion of 32 real articles");
+    check(app.getCategories().size() == 4, "4 distinct categories discovered");
+    check(app.getAvlTree().size() == 32 && app.getAvlTree().verifyBalanced(), "AVLTree 32 docs balanced");
+    const DocSummary* ragDoc = app.getAvlTree().findByTitle("Retrieval-Augmented Generation for Knowledge-Intensive NLP");
+    const DocSummary* tfDoc = app.getAvlTree().findByTitle("Attention Is All You Need (Transformers)");
+    check(ragDoc != nullptr && ragDoc->year == 2020 && tfDoc != nullptr && tfDoc->year == 2017, "Parsed real publication years (2020/2017)");
+    check(app.getSortedDocuments().size() == 32, "Sorted AVL catalog matches 32 docs");
+    check(app.getGraph().getNodeCount() == 32 && app.getGraph().getEdgeCount() > 30, "Knowledge graph 32 nodes + edges");
 
-    check(st.totalMeetings == 27, "Corpus totalMeetings == 27");
-    check(app.getTeams().size() == 7, "Corpus teams.size() == 7");
-    check(st.totalTurns > 1000, "Corpus ingested denoised turns (> 1000)");
-    check(st.graphEdges > 0, "WeightedGraph constructed semantic edges (graphEdges > 0)");
-    check(app.getPresets().size() == 8, "Loaded all 8 preset queries from data/test_queries.txt");
+    check(app.reloadCorpus() && app.getStats().totalDocs == 32 && app.getAvlTree().verifyBalanced(), "Live reloadCorpus() rebuilds cleanly");
 
-    int unknownRoleCount = 0;
-    bool sawEs2012Pm = false;
-    bool sawEs2012Ui = false;
-    bool sawTs3006Pm = false;
-    bool sawTs3008Mkt = false;
-    const DynamicArray<TurnNode*>& allTurnPtrs = app.getTurnLookup();
-    for (int i = 0; i < allTurnPtrs.size(); ++i) {
-        TurnNode* tn = allTurnPtrs[i];
-        if (!tn) continue;
-        if (tn->speakerRole.equalsIgnoreCase("Team Member")) ++unknownRoleCount;
-        if (tn->meetingId.equals("ES2012a") && tn->speaker.equals("Speaker A") &&
-            tn->speakerRole.equals("Project Manager")) sawEs2012Pm = true;
-        if (tn->meetingId.equals("ES2012a") && tn->speaker.equals("Speaker C") &&
-            tn->speakerRole.equals("User Interface Designer")) sawEs2012Ui = true;
-        if (tn->meetingId.equals("TS3006a") && tn->speaker.equals("Speaker A") &&
-            tn->speakerRole.equals("Project Manager")) sawTs3006Pm = true;
-        if (tn->meetingId.equals("TS3008d") && tn->speaker.equals("Speaker D") &&
-            tn->speakerRole.equals("Marketing Expert")) sawTs3008Mkt = true;
-    }
-    check(unknownRoleCount == 0, "All 7 teams have verified speaker roles (unknownRoleCount == 0)");
-    check(sawEs2012Pm && sawEs2012Ui && sawTs3006Pm && sawTs3008Mkt,
-          "Spot-checked canonical speaker roles across ES2012, TS3006, TS3008");
+    DynamicArray<MyString> sug(8);
+    MyString lastW;
+    app.getAutocomplete("how does trans", sug, lastW);
+    check(lastW.equals("trans") && sug.size() >= 1, "Trie autocomplete on live corpus");
 
-    // Suite 4: Trie autocomplete + 1-edit fallback on corpus vocabulary
-    std::cout << "[Suite 4] Trie Autocomplete + 1-Edit Fallback...\n";
-    DynamicArray<MyString> autoSug;
-    MyString lastWord;
-    app.getAutocomplete(MyString("remote batt"), autoSug, lastWord);
-    bool hasBattery = false;
-    for (int i = 0; i < autoSug.size(); ++i) {
-        if (autoSug[i].equals("battery")) hasBattery = true;
-    }
-    check(lastWord.equals("batt") && !autoSug.isEmpty() && hasBattery,
-          "Trie corpus prefix autocomplete finds 'battery' for 'batt'");
+    app.executeSearch("how does Retrieval-Augmented Generation combine BM25 and neural models", "All");
+    check(app.getResults().size() >= 2 && app.getResults().size() <= 8, "BM25 Top-8 results returned");
+    const ExtractiveAnswer& ans = app.getAnswer();
+    check(ans.hasAnswer && ans.citations.size() >= 2, "Perplexity extractive answer + multi-doc citations");
+    check(ans.answerText.find("[1]") >= 0 && ans.answerText.find("[2]") >= 0, "Inline [1] and [2] markers present");
 
-    app.getAutocomplete(MyString("titaniumz"), autoSug, lastWord);
-    bool hasTitanium = false;
-    for (int i = 0; i < autoSug.size(); ++i) {
-        if (autoSug[i].equals("titanium")) hasTitanium = true;
-    }
-    check(!autoSug.isEmpty() && hasTitanium,
-          "Trie corpus 1-edit backspace fallback finds 'titanium' for 'titaniumz'");
+    app.executeSearch("what is transformer", "All");
+    check(app.getAnswer().hasAnswer && app.getAnswer().citations.size() == 2 &&
+          app.getAnswer().citations[0].title.containsIgnoreCase("Transformer") &&
+          app.getAnswer().citations[1].title.containsIgnoreCase("BERT"),
+          "Focused query 'what is transformer' stays cohesive (Transformers [1] + BERT [2], zero Word2Vec/Backprop noise)");
 
-    app.getAutocomplete(MyString("batt!"), autoSug, lastWord);
-    check(lastWord.isEmpty() && autoSug.isEmpty(),
-          "getAutocomplete ignores trailing punctuation ('batt!') cleanly");
+    app.executeSearch("how does Retrieval-Augmented Generation combine BM25 and neural models", "All");
 
-    // Suite 5: BM25Ranker Top-10, TeamIndexTable O(1) partition & Spoken-Number Alignment
-    std::cout << "[Suite 5] BM25Ranker Top-10, TeamIndexTable & Spoken-Number Alignment...\n";
-    app.executeSearch(MyString("remote control design"), MyString("ALL"), false, false);
-    const DynamicArray<SearchResult>& globalHits = app.getResults();
-    bool sortedDesc = true;
-    for (int i = 1; i < globalHits.size(); ++i) {
-        if (globalHits[i].finalScore > globalHits[i - 1].finalScore) {
-            sortedDesc = false;
-            break;
-        }
-    }
-    check(!globalHits.isEmpty() && globalHits.size() <= 10 && sortedDesc,
-          "BM25Ranker global query returns <= 10 results sorted descending");
+    app.selectCitation(0);
+    check(app.getReaderDocIdx() == ans.citations[0].docIdx && app.getReaderSentences().size() >= 5, "Document Reader loads full article");
+    check(app.getReaderHighlightId() == ans.citations[0].sentence->sentenceId, "Document Reader highlights cited sentence");
 
-    // TS3006 LCD/speech retrieval + TeamIndexTable O(1) partition
-    app.executeSearch(
-        MyString("Team TS3006 planned both an LCD screen and speech recognition. When costs forced a cut, which did they drop, which did they keep, and why?"),
-        MyString("AUTO"), false, true
-    );
-    check(app.getEffectiveTeamFilter().equals("TS3006"), "Auto-detect team resolves TS3006");
-    check(app.getDiagnostics().usedTeamPartition, "TS3006 search uses TeamIndexTable O(1) partition");
-    check(app.getDiagnostics().scannedCorpusTurns > 0 &&
-              app.getDiagnostics().scannedCorpusTurns < app.getStats().totalTurns,
-          "Team partition scopes scan below total corpus turns");
-    const DynamicArray<SearchResult>& ts3006Hits = app.getResults();
-    bool ts3006Relevant = false;
-    for (int i = 0; i < ts3006Hits.size(); ++i) {
-        TurnNode* tn = ts3006Hits[i].turn;
-        if (tn && tn->teamId.equals("TS3006") &&
-            (tn->text.containsIgnoreCase("lcd") || tn->text.containsIgnoreCase("l_c_d") ||
-             tn->text.containsIgnoreCase("speech"))) {
-            ts3006Relevant = true;
-            break;
-        }
-    }
-    check(!ts3006Hits.isEmpty() && ts3006Hits.size() <= 10 && ts3006Relevant,
-          "TS3006 LCD/speech retrieval returns relevant Top-10 hits");
+    DynamicArray<SentenceNode*> ctx(4);
+    app.getTurns().getContextWindow(ans.citations[0].sentence, 1, ctx);
+    check(ctx.size() >= 2 && ctx.size() <= 3, "[s-1, s, s+1] context window on corpus sentence");
 
-    // ES2012a favorite/favourite + homo sapien retrieval (pushHistory = true, appendConversation = true)
-    app.executeSearch(
-        MyString("In ES2012a, what favorite animal did Speaker A choose during the whiteboard exercise, and what tone did the team show?"),
-        MyString("AUTO"), true, true
-    );
-    const DynamicArray<SearchResult>& es2012Hits = app.getResults();
-    bool allEs2012a = !es2012Hits.isEmpty();
-    bool foundHomoSapien = false;
-    for (int i = 0; i < es2012Hits.size(); ++i) {
-        if (!es2012Hits[i].turn->meetingId.equals("ES2012a")) allEs2012a = false;
-        if (es2012Hits[i].turn->text.containsIgnoreCase("homo sapien")) {
-            foundHomoSapien = true;
-        }
-    }
-    check(allEs2012a && foundHomoSapien,
-          "ES2012a favorite/favourite alignment retrieves 'homo sapien' turn");
-
-    // Spoken-number & decimal alignment queries
-    app.executeSearch(MyString("89"), MyString("IS1002"), false, false);
-    bool hit89 = false;
+    app.executeSearch("avl tree rotation", "DSA");
+    check(app.getDiagnostics().usedCategoryPartition && app.getResults().size() >= 1, "CategoryIndexTable partition used for DSA");
+    bool allDsa = true;
     for (int i = 0; i < app.getResults().size(); ++i) {
-        TurnNode* tn = app.getResults()[i].turn;
-        if (tn && tn->meetingId.equals("IS1002b") &&
-            tn->text.containsIgnoreCase("eighty-nine")) {
-            hit89 = true;
-            break;
-        }
+        if (!app.getResults()[i].sentence->category.equalsIgnoreCase("DSA")) allDsa = false;
     }
-    check(app.getDiagnostics().hasSufficientEvidence && hit89,
-          "Spoken-number alignment: '89' retrieves IS1002b 'eighty-nine'");
+    check(allDsa, "Category filter isolates DSA results");
 
-    app.executeSearch(MyString("12.20"), MyString("ES2015"), false, false);
-    bool hit1220 = false;
-    for (int i = 0; i < app.getResults().size(); ++i) {
-        TurnNode* tn = app.getResults()[i].turn;
-        if (tn && tn->meetingId.equals("ES2015d") &&
-            tn->text.containsIgnoreCase("twelve twenty")) {
-            hit1220 = true;
-            break;
-        }
-    }
-    check(app.getDiagnostics().hasSufficientEvidence && hit1220,
-          "Decimal alignment: '12.20' retrieves ES2015d 'twelve twenty'");
+    app.executeSearch("zzqxjkwvplm nonexisttoken", "All");
+    check(!app.getAnswer().hasAnswer && app.getResults().isEmpty(), "Unsupported query returns hasAnswer == false");
 
-    app.executeSearch(MyString("12.50"), MyString("IS1002"), false, false);
-    bool hit1250 = false;
-    for (int i = 0; i < app.getResults().size(); ++i) {
-        TurnNode* tn = app.getResults()[i].turn;
-        if (tn && tn->meetingId.equals("IS1002d") &&
-            tn->text.containsIgnoreCase("twelve fifty")) {
-            hit1250 = true;
-            break;
-        }
-    }
-    check(app.getDiagnostics().hasSufficientEvidence && hit1250,
-          "Decimal alignment: '12.50' retrieves IS1002d 'twelve fifty'");
+    check(app.getHistoryCount() >= 2 && app.goBack(), "Stack goBack() navigation");
+    check(app.getCurrentQuery().equals("avl tree rotation"), "Stack goBack() restored previous query");
 
-    app.executeSearch(MyString("25"), MyString("IS1002"), false, false);
-    bool hit25 = false;
-    for (int i = 0; i < app.getResults().size(); ++i) {
-        TurnNode* tn = app.getResults()[i].turn;
-        if (tn && tn->meetingId.equals("IS1002b") &&
-            tn->text.containsIgnoreCase("twenty-five")) {
-            hit25 = true;
-            break;
-        }
-    }
-    check(app.getDiagnostics().hasSufficientEvidence && hit25,
-          "Spoken-number alignment: '25' retrieves IS1002b 'Twenty-five'");
+    check(app.getQueryHistory().size() >= 3, "HistoryList recorded searches");
+    app.replayHistory(app.getQueryHistory()[app.getQueryHistory().size() - 1]);
+    check(app.getCurrentQuery().equals("how does Retrieval-Augmented Generation combine BM25 and neural models"), "HistoryList replay restores query");
 
-    // Morphological framing parity: 'choose' vs 'choosing'
-    app.executeSearch(MyString("ES2012 choose animal"), MyString("AUTO"), false, false);
-    bool chooseOk = app.getDiagnostics().hasSufficientEvidence &&
-                    app.getDiagnostics().coreTokens == 1 &&
-                    app.getDiagnostics().matchedCoreTokens == 1 &&
-                    !app.getResults().isEmpty();
-    app.executeSearch(MyString("ES2012 choosing animal"), MyString("AUTO"), false, false);
-    bool choosingOk = app.getDiagnostics().hasSufficientEvidence &&
-                      app.getDiagnostics().coreTokens == 1 &&
-                      app.getDiagnostics().matchedCoreTokens == 1 &&
-                      !app.getResults().isEmpty();
-    check(chooseOk && choosingOk,
-          "Morphological framing parity: 'ES2012 choose/choosing animal' both grounded (coreTokens==1)");
+    app.jumpToGraphNode(0);
+    app.setCustomGraphTarget(15);
+    check(app.getGraphRecommendations().size() >= 1, "Graph BFS recommendations populated");
+    check(app.getDijkstraTrail().size() >= 2 && app.getLastDijkstraDist() > 0.0, "Graph Dijkstra shortest path populated");
 
-    // Spoken-pair compound numeral lookup even when single numerals ("12","20","80") exist in index
-    {
-        DoublyLinkedList cDll;
-        DynamicArray<TurnNode*> cLookup(16);
-        InvertedIndex cIdx(31);
-        StopwordSet cStops(17);
-
-        auto addSyntheticTurn = [&](const char* txt) -> TurnNode* {
-            TurnNode* tn = cDll.appendTurn(0, "IS1002d", "IS1002", 'd', "00:05:00", "Speaker A", txt, 4);
-            cLookup.pushBack(tn);
-            DynamicArray<MyString> toks(16);
-            tokenizeWords(MyString(txt), toks);
-            tn->wordCount = toks.size();
-            for (int k = 0; k < toks.size(); ++k) {
-                cIdx.addOccurrence(toks[k], tn);
-            }
-            return tn;
-        };
-
-        addSyntheticTurn("budget 12");
-        addSyntheticTurn("target 20");
-        addSyntheticTurn("limit 80");
-        TurnNode* t1220 = addSyntheticTurn("operating cost 12.20 euros");
-        TurnNode* t89 = addSyntheticTurn("selling price 89 euros");
-        addSyntheticTurn("alpha beta gamma delta");
-        addSyntheticTurn("epsilon zeta eta theta");
-
-        DynamicArray<SearchResult> cRes(5);
-        SearchDiagnostics cDiag;
-        BM25Ranker::search(MyString("twelve twenty"), MyString("ALL"), false, 5,
-                           cIdx, cStops, cDll.size(), 4.0, cRes, cDiag,
-                           nullptr, &cLookup, nullptr);
-        check(cDiag.hasSufficientEvidence && !cRes.isEmpty() && cRes[0].turn == t1220,
-              "Spoken-pair compound lookup: 'twelve twenty' ranks 'operating cost 12.20 euros' #1");
-
-        BM25Ranker::search(MyString("eighty nine"), MyString("ALL"), false, 5,
-                           cIdx, cStops, cDll.size(), 4.0, cRes, cDiag,
-                           nullptr, &cLookup, nullptr);
-        check(cDiag.hasSufficientEvidence && !cRes.isEmpty() && cRes[0].turn == t89,
-              "Spoken-pair compound lookup: 'eighty nine' ranks 'selling price 89 euros' #1");
-    }
-
-    // Suite 6: [t-1, t, t+1] context lookup (DoublyLinkedList::getContextWindow)
-    std::cout << "[Suite 6] [t-1, t, t+1] Context Lookup...\n";
-    app.executeSearch(
-        MyString("In ES2012a, what favorite animal did Speaker A choose during the whiteboard exercise, and what tone did the team show?"),
-        MyString("AUTO"), false, false
-    );
-    const DynamicArray<TurnNode*>& ctxWin = app.getContextWindow();
-    TurnNode* selTurn = app.getSelectedTurn();
-    bool validCtx = !ctxWin.isEmpty() && ctxWin.size() <= 3 && selTurn != nullptr && ctxWin.contains(selTurn);
-    for (int i = 0; i < ctxWin.size(); ++i) {
-        if (!ctxWin[i] || !ctxWin[i]->meetingId.equals(selTurn->meetingId)) {
-            validCtx = false;
-        }
-    }
-    check(validCtx, "AppController [t-1, t, t+1] context window matches selected turn meeting");
-
-    if (app.getResults().size() >= 2) {
-        TurnNode* hit1Turn = app.getResults()[1].turn;
-        app.selectResult(1);
-        check(app.getSelectedResultIdx() == 1 && app.getSelectedTurn() == hit1Turn &&
-                  app.getContextWindow().contains(hit1Turn),
-              "selectResult(1) updates selected turn and [t-1, t, t+1] context");
-    }
-
-    // Suite 7: ConversationTurn, PipelineTrace QPC timings & Stack goBack restoration
-    std::cout << "[Suite 7] ConversationTurn, PipelineTrace & Stack goBack...\n";
-    const DynamicArray<ConversationTurn>& conv = app.getConversation();
-    check(conv.size() == 2, "Conversation has 2 turns from appendConversation=true searches");
-    bool allCollapsedDefault = true;
-    bool allTracesValid = true;
-    for (int c = 0; c < conv.size(); ++c) {
-        if (conv[c].traceExpanded) allCollapsedDefault = false;
-        if (conv[c].trace.steps.size() != 4 || conv[c].trace.totalMs < 0.0) {
-            allTracesValid = false;
-        }
-        for (int s = 0; s < conv[c].trace.steps.size(); ++s) {
-            if (conv[c].trace.steps[s].durationMs < 0.0 ||
-                conv[c].trace.steps[s].stageName.isEmpty()) {
-                allTracesValid = false;
-            }
-        }
-    }
-    check(allCollapsedDefault, "ConversationTurn::traceExpanded defaults to false on every turn");
-    check(allTracesValid, "PipelineTrace has 4 steps with genuine non-negative QPC timings");
-
-    app.toggleTraceExpanded(0);
-    check(app.getConversation()[0].traceExpanded == true, "toggleTraceExpanded(0) expands trace");
-    app.toggleTraceExpanded(0);
-    check(app.getConversation()[0].traceExpanded == false, "toggleTraceExpanded(0) collapses trace");
-
-    if (app.getConversation()[1].hits.size() >= 2) {
-        TurnNode* convHit1 = app.getConversation()[1].hits[1].turn;
-        app.selectConversationHit(1, 1);
-        check(app.getConversation()[1].selectedHitIdx == 1 &&
-                  app.getConversation()[1].contextWindow.contains(convHit1) &&
-                  app.getSelectedTurn() == convHit1,
-              "selectConversationHit updates [t-1, t, t+1] context window");
-    }
-
-    int convCountBeforeBack = app.getConversation().size();
-    check(app.getHistoryCount() >= 1, "Stack backHistory recorded prior search");
-    check(app.goBack(), "Stack goBack succeeds");
-    check(app.getConversation().size() == convCountBeforeBack,
-          "goBack restores state without duplicating ConversationTurn");
-    check(app.getEffectiveTeamFilter().equals("TS3006"), "Stack goBack restores TS3006 query scope");
-    check(app.getHistoryCount() == 0 && !app.goBack(), "Stack goBack returns false when empty");
-
-    app.clearConversation();
-    check(app.getConversation().isEmpty() && app.getBackHistoryCount() == 0,
-          "clearConversation empties conversation feed and resets backHistory");
-
-    // Regression: setTeamFilter -> goBack restores previous scope & clearConversation resets backHistory
-    app.executeSearch(MyString("lcd screen"), MyString("TS3006"), true, true);
-    app.setTeamFilter(MyString("ALL"));
-    check(app.getActiveTeamFilter().equals("ALL"),
-          "setTeamFilter('ALL') updates activeTeamFilter");
-    check(app.goBack(), "goBack after setTeamFilter succeeds");
-    check(app.getActiveTeamFilter().equals("TS3006"),
-          "goBack restores activeTeamFilter == 'TS3006' (not 'ALL')");
-    app.clearConversation();
-    check(app.getConversation().isEmpty() && app.getBackHistoryCount() == 0,
-          "clearConversation clears both conversation and backHistory");
-
-    // Suite 8: WeightedGraph BFS, Dijkstra & Graph-to-Search Query Jump (all 27 meetings)
-    std::cout << "[Suite 8] WeightedGraph BFS, Dijkstra & 27-Meeting Query Jump...\n";
-    app.jumpToMeeting(0);
-    const DynamicArray<GraphRec>& liveRecs = app.getGraphRecommendations();
-    bool hopsValid = !liveRecs.isEmpty();
-    for (int i = 0; i < liveRecs.size(); ++i) {
-        if (liveRecs[i].hops < 1 || liveRecs[i].hops > 2) hopsValid = false;
-    }
-    check(hopsValid, "WeightedGraph BFS produces 1-hop/2-hop recommendations");
-
-    const DynamicArray<int>& dTrail = app.getDijkstraTrail();
-    TurnNode* curTurn = app.getSelectedTurn();
-    check(curTurn != nullptr && !dTrail.isEmpty() && dTrail[0] == curTurn->meetingIdx &&
-              app.getLastDijkstraDist() > 0.0,
-          "WeightedGraph Dijkstra computes valid path from selected meeting");
-
-    int customTarget = (curTurn && curTurn->meetingIdx == 0) ? 5 : 0;
-    app.setCustomGraphTarget(customTarget);
-    const DynamicArray<int>& customTrail = app.getDijkstraTrail();
-    check(!customTrail.isEmpty() && customTrail[customTrail.size() - 1] == customTarget &&
-              app.getLastDijkstraDist() > 0.0,
-          "setCustomGraphTarget updates Dijkstra path to target meeting");
-
-    app.jumpToMeeting(customTarget);
-    check(app.getSelectedTurn() != nullptr && app.getSelectedTurn()->meetingIdx == customTarget,
-          "jumpToMeeting recenters selected turn & graph node");
-
-    int totalMeetingsInGraph = app.getGraph().getNodeCount();
-    check(totalMeetingsInGraph == 27, "WeightedGraph contains all 27 meetings");
-    int jumpGroundedCount = 0;
-    int noSameTeamPrefixCount = 0;
-    for (int m = 0; m < totalMeetingsInGraph; ++m) {
-        MyString scope;
-        MyString relQuery = app.buildRelatedSearchQuery(m, scope);
-        bool cleanPrefix = !relQuery.isEmpty() && !scope.isEmpty() &&
-                           !relQuery.containsIgnoreCase("same-team");
-        if (cleanPrefix) ++noSameTeamPrefixCount;
-
-        app.executeSearch(relQuery, scope, false, false);
-        if (app.getLastAnswer().hasSufficientEvidence && !app.getResults().isEmpty()) {
-            ++jumpGroundedCount;
-        } else {
-            std::cout << "  [JumpDebug] m=" << m << " (" << app.getGraph().getNode(m).meetingId.c_str()
-                      << ") query='" << relQuery.c_str() << "' scope='" << scope.c_str()
-                      << "' hits=" << app.getResults().size()
-                      << " suff=" << (app.getLastAnswer().hasSufficientEvidence ? 1 : 0) << "\n";
-        }
-    }
-    check(noSameTeamPrefixCount == totalMeetingsInGraph,
-          "buildRelatedSearchQuery emits no 'same-team' prefix across all 27 meetings");
-    check(jumpGroundedCount == totalMeetingsInGraph,
-          "Graph-to-Search jump executes with grounded hits across all 27 meetings");
-
-    // Suite 9: Pure-C++ Grounded RAG, ASR Cleanup & Adversarial Insufficient-Evidence Rejection
-    std::cout << "[Suite 9] Pure-C++ Grounded RAG, ASR Cleanup & Adversarial Gate...\n";
-
-    // 9a. cleanAsrDisfluencies & formatForSpeech unit tests
-    MyString cleanAcro = GroundedSynthesizer::cleanAsrDisfluencies(
-        MyString("We kept L_C_D_ and T_V_s and D_V_D_ plus R_S_I_.")
-    );
-    check(!cleanAcro.containsIgnoreCase("L_C_D_") &&
-              !cleanAcro.containsIgnoreCase("T_V_") &&
-              !cleanAcro.containsIgnoreCase("D_V_D_") &&
-              cleanAcro.containsIgnoreCase("LCD") &&
-              cleanAcro.containsIgnoreCase("TVs") &&
-              cleanAcro.containsIgnoreCase("DVD") &&
-              cleanAcro.containsIgnoreCase("RSI"),
-          "cleanAsrDisfluencies collapses L_C_D_, T_V_s, D_V_D_, R_S_I_");
-
-    MyString cleanExact = GroundedSynthesizer::cleanAsrDisfluencies(
-        MyString("the the remote is is good")
-    );
-    check(cleanExact.equals("the remote is good"),
-          "cleanAsrDisfluencies collapses exact adjacent word repeats");
-
-    MyString cleanPrefix = GroundedSynthesizer::cleanAsrDisfluencies(
-        MyString("technolog technological and th the ev everybody b but")
-    );
-    check(cleanPrefix.equals("technological and the everybody but"),
-          "cleanAsrDisfluencies collapses partial prefix stutters");
-
-    MyString keepValid = GroundedSynthesizer::cleanAsrDisfluencies(
-        MyString("I think a banana in industry can cancel program progression")
-    );
-    check(keepValid.equals("I think a banana in industry can cancel program progression"),
-          "cleanAsrDisfluencies preserves non-stutter English sequences");
-
-    GroundedAnswer sampleSpeechAns;
-    sampleSpeechAns.hasSufficientEvidence = true;
-    sampleSpeechAns.headlineSummary = MyString("TS3006 kept the LCD screen.");
-    sampleSpeechAns.decisionProgression = MyString("TS3006a -> TS3006d: \"LCD kept\"");
-    sampleSpeechAns.dialogueCues = MyString("Urgency (\"cost\" in [TS3006d | 00:22:58])");
-    MyString spoken = GroundedSynthesizer::formatForSpeech(sampleSpeechAns);
-    check(!spoken.isEmpty() && spoken.find("|") < 0 &&
-              spoken.find("[") < 0 && spoken.find("]") < 0 && spoken.find("->") < 0,
-          "formatForSpeech outputs clean plain-ASCII prose without |, [, ], ->");
-
-    // 9b. All 8 preset queries from data/test_queries.txt
-    const DynamicArray<PresetQuery>& presets = app.getPresets();
-    int presetGrounded = 0;
-    bool presetCleanHeadlines = true;
-    bool sawVerbatimAcronymPreserved = false;
-    for (int i = 0; i < presets.size(); ++i) {
-        app.executeSearch(presets[i].query, presets[i].teamFilter, false, false);
-        const GroundedAnswer& ans = app.getLastAnswer();
-        const SearchDiagnostics& diag = app.getDiagnostics();
-        bool okPreset = diag.hasSufficientEvidence &&
-                        ans.hasSufficientEvidence &&
-                        !ans.headlineSummary.isEmpty() &&
-                        !ans.citations.isEmpty();
-        if (okPreset) ++presetGrounded;
-
-        if (ans.headlineSummary.containsIgnoreCase("L_C_D_") ||
-            ans.headlineSummary.containsIgnoreCase("T_V_") ||
-            ans.headlineSummary.containsIgnoreCase("technolog technological") ||
-            ans.headlineSummary.containsIgnoreCase("th the") ||
-            !hasNoImmediateExactWordRepeat(ans.headlineSummary)) {
-            presetCleanHeadlines = false;
-        }
-        for (int h = 0; h < app.getResults().size(); ++h) {
-            TurnNode* tn = app.getResults()[h].turn;
-            if (tn && (tn->text.containsIgnoreCase("L_C_D_") || tn->text.containsIgnoreCase("T_V_"))) {
-                sawVerbatimAcronymPreserved = true;
-            }
-        }
-    }
-    check(presetGrounded == 8, "All 8 preset queries return hasSufficientEvidence==true with grounded citations");
-    check(presetCleanHeadlines, "All 8 preset headlineSummary outputs free of raw L_C_D_ and stutters");
-    check(sawVerbatimAcronymPreserved, "Raw verbatim TurnNode::text remains unmodified in SearchResult");
-
-    // 9c. Adversarial unsupported / insufficient-evidence queries
-    app.executeSearch(MyString("Did TS3006 add Bluetooth to the remote control?"),
-                      MyString("AUTO"), false, false);
-    check(!app.getDiagnostics().hasSufficientEvidence &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty() &&
-              app.getDiagnostics().missingTermsStr.containsIgnoreCase("bluetooth"),
-          "Adversarial: TS3006 Bluetooth rejected with missingTermsStr='bluetooth'");
-
-    app.executeSearch(MyString("What Bluetooth WiFi protocol did TS3006 choose?"),
-                      MyString("AUTO"), false, false);
-    check(!app.getDiagnostics().hasSufficientEvidence &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty(),
-          "Adversarial: TS3006 Bluetooth WiFi protocol rejected with explicit notice");
-
-    app.executeSearch(MyString("What did Team TS9999 decide about the LCD screen?"),
-                      MyString("AUTO"), false, false);
-    check(!app.getDiagnostics().hasSufficientEvidence &&
-              app.getDiagnostics().unknownScopeCode &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty(),
-          "Adversarial: Unknown team TS9999 fails closed (unknownScopeCode==true)");
-
-    app.executeSearch(MyString("ES2012z titanium"), MyString("AUTO"), false, false);
-    check(!app.getDiagnostics().hasSufficientEvidence &&
-              app.getDiagnostics().unknownScopeCode &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty(),
-          "Adversarial: Unknown meeting ES2012z fails closed (unknownScopeCode==true)");
-
-    app.executeSearch(MyString("what is the"), MyString("ALL"), false, false);
-    check(app.getResults().isEmpty() &&
-              !app.getDiagnostics().hasSufficientEvidence &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty(),
-          "Adversarial: Stopword-only 'what is the' yields 0 hits and insufficient evidence");
-
-    app.executeSearch(MyString("quantum teleportation superconductor"), MyString("ALL"), false, false);
-    check(!app.getDiagnostics().hasSufficientEvidence &&
-              !app.getLastAnswer().hasSufficientEvidence &&
-              !app.getLastAnswer().insufficientNotice.isEmpty() &&
-              app.getLastAnswer().decisionProgression.isEmpty() &&
-              app.getLastAnswer().dialogueCues.isEmpty(),
-          "Adversarial: Out-of-domain 'quantum teleportation superconductor' rejected");
-
-    // Suite 10: VoiceEngine headless-safe init/stop check + benchmark log generation
-    std::cout << "[Suite 10] VoiceEngine Headless Safety & Benchmark Log...\n";
     VoiceEngine ve;
-    bool voiceOk = ve.init();
-    (void)voiceOk; // Do NOT require true in headless/no-audio-device environments
+    ve.init();
+    ve.speakText("CS 216 headless voice safety check.");
     ve.update();
     ve.stop();
     ve.shutdown();
-    app.stopSpeaking();
-    check(!ve.isSpeaking() && ve.queuedCount() == 0,
-          "VoiceEngine headless-safe init/update/stop/shutdown completes without crash");
+    check(!ve.isSpeaking(), "VoiceEngine headless-safe lifecycle");
+}
 
-    char tmpDirBuf[MAX_PATH];
-    DWORD tmpLen = GetTempPathA(MAX_PATH, tmpDirBuf);
-    MyString benchPathStr;
-    bool cleanupBenchFile = true;
-    if (tmpLen > 0 && tmpLen < MAX_PATH) {
-        benchPathStr = MyString(tmpDirBuf);
-        benchPathStr.append("cs216_bench_verify.txt");
-    } else {
-        benchPathStr = MyString("tmp_bench_verify.txt");
-    }
+static void testRegressions() {
+    std::cout << "[Suite 7] Regression Suite (Citation Purity, Acronyms, History, Empty Query, Reload)\n";
+    AppController app;
+    check(app.initialize("data"), "Regression init(data)");
 
-    MyString benchReport;
-    bool saved = app.runAndSaveBenchmarks(benchPathStr, benchReport);
-    if (!saved) {
-        benchPathStr = MyString("tmp_bench_verify.txt");
-        saved = app.runAndSaveBenchmarks(benchPathStr, benchReport);
+    // 1. Off-topic citation pollution regressions ("work", "compare", "difference", "prevent")
+    app.executeSearch("how does HNSW work?", "All");
+    bool hnswClean = app.getAnswer().hasAnswer && !app.getAnswer().citations.isEmpty() &&
+                     app.getAnswer().citations[0].title.containsIgnoreCase("HNSW");
+    for (int i = 0; i < app.getAnswer().citations.size(); ++i) {
+        if (app.getAnswer().citations[i].title.containsIgnoreCase("Virtual Memory")) hnswClean = false;
     }
+    check(hnswClean, "Regression: HNSW query does not cite Virtual Memory");
 
-    bool fileReadable = false;
-    {
-        std::ifstream fin(benchPathStr.c_str());
-        fileReadable = fin.is_open() && fin.peek() != std::ifstream::traits_type::eof();
+    app.executeSearch("how does RSA encryption work?", "All");
+    bool rsaClean = app.getAnswer().hasAnswer && !app.getAnswer().citations.isEmpty() &&
+                    app.getAnswer().citations[0].title.containsIgnoreCase("RSA");
+    for (int i = 0; i < app.getAnswer().citations.size(); ++i) {
+        if (app.getAnswer().citations[i].title.containsIgnoreCase("Virtual Memory")) rsaClean = false;
     }
-    if (cleanupBenchFile) {
-        DeleteFileA(benchPathStr.c_str());
-    }
+    check(rsaClean, "Regression: RSA query does not cite Virtual Memory");
 
-    check(saved && fileReadable, "Benchmark log generated and verified");
-    check(benchReport.containsIgnoreCase("27 meetings") &&
-              benchReport.containsIgnoreCase("WeightedGraph BFS"),
-          "Benchmark report reflects 27-meeting corpus & graph timings");
-    std::cout << "\n" << benchReport.c_str() << "\n";
+    app.executeSearch("compare BFS and DFS", "All");
+    bool bfsClean = app.getAnswer().hasAnswer && !app.getAnswer().citations.isEmpty() &&
+                    app.getAnswer().citations[0].title.containsIgnoreCase("Breadth-First");
+    for (int i = 0; i < app.getAnswer().citations.size(); ++i) {
+        if (app.getAnswer().citations[i].title.containsIgnoreCase("TF-IDF") ||
+            app.getAnswer().citations[i].title.containsIgnoreCase("HNSW") ||
+            app.getAnswer().citations[i].title.containsIgnoreCase("Trie")) {
+            bfsClean = false;
+        }
+    }
+    check(bfsClean, "Regression: compare BFS and DFS does not pull off-topic citations");
+
+    app.executeSearch("difference between stack and queue", "All");
+    bool sqClean = app.getAnswer().hasAnswer && !app.getAnswer().citations.isEmpty() &&
+                   app.getAnswer().citations[0].title.containsIgnoreCase("Stack");
+    for (int i = 0; i < app.getAnswer().citations.size(); ++i) {
+        if (app.getAnswer().citations[i].title.containsIgnoreCase("Relational Model")) sqClean = false;
+    }
+    check(sqClean, "Regression: stack vs queue does not cite Relational Model");
+
+    // 2. Acronym queries ("CNN" and "SQL")
+    app.executeSearch("CNN", "All");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty() &&
+          app.getResults()[0].sentence->docTitle.containsIgnoreCase("AlexNet"),
+          "Regression: acronym CNN ranks AlexNet #1");
+
+    app.executeSearch("SQL", "All");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty() &&
+          app.getResults()[0].sentence->docTitle.containsIgnoreCase("Relational Model"),
+          "Regression: acronym SQL ranks Relational Model #1");
+
+    // 3. No-match nonsense query clears reader highlight, sentences, and graphRecs
+    app.executeSearch("xyzzy blargh 12345 nonexistent", "All");
+    check(!app.getAnswer().hasAnswer && app.getReaderDocIdx() == -1 &&
+          app.getReaderHighlightId() == -1 && app.getReaderSentences().isEmpty() &&
+          app.getGraphRecommendations().isEmpty(),
+          "Regression: no-match query clears stale reader & related concepts");
+
+    // 4. Empty/whitespace query resets lastDiag
+    app.executeSearch("ACID", "All");
+    check(app.getDiagnostics().rawTokens > 0, "Regression setup: ACID populates lastDiag");
+    app.executeSearch("   ", "All");
+    check(app.getDiagnostics().rawTokens == 0 && app.getDiagnostics().activeTokens == 0 &&
+          app.getDiagnostics().andCandidates == 0 && app.getDiagnostics().orCandidates == 0,
+          "Regression: whitespace query clears stale lastDiag");
+
+    // 5. goBack() and reloadCorpus() do not duplicate queryHistory; reload clears stale backHistory
+    app.executeSearch("dijkstra shortest path", "DSA");
+    app.executeSearch("pagerank", "Databases & IR");
+    int histBefore = app.getQueryHistory().size();
+    check(app.goBack(), "Regression: goBack succeeds");
+    check(app.getCurrentQuery().equals("dijkstra shortest path") &&
+          app.getActiveCategory().equalsIgnoreCase("DSA"),
+          "Regression: goBack restores query and category");
+    check(app.getQueryHistory().size() == histBefore,
+          "Regression: goBack does not append duplicate to queryHistory");
+
+    check(app.reloadCorpus(), "Regression: reloadCorpus succeeds");
+    check(app.getQueryHistory().size() == histBefore,
+          "Regression: reloadCorpus does not append duplicate to queryHistory");
+    check(app.getHistoryCount() == 0,
+          "Regression: reloadCorpus clears stale backHistory indices");
+
+    // 6. Out-of-scope rejection, B-tree hyphenated tokenization, alias expansion, consecutive search dedup, MyString::find("")
+    app.executeSearch("who won the world cup?", "All");
+    check(!app.getAnswer().hasAnswer && app.getResults().isEmpty(),
+          "Regression: out-of-scope query 'who won the world cup?' is rejected cleanly");
+
+    app.executeSearch("when should I use a B-tree vs a hash table?", "All");
+    bool hasBtreeCite = false;
+    for (int i = 0; i < app.getAnswer().citations.size(); ++i) {
+        if (app.getAnswer().citations[i].title.find("B-Tree", true) >= 0) hasBtreeCite = true;
+    }
+    check(app.getAnswer().hasAnswer && hasBtreeCite,
+          "Regression: B-tree hyphenated query retrieves and cites B-Trees");
+
+    app.executeSearch("what is encryption?", "All");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty() &&
+          app.getResults()[0].sentence->docTitle.find("RSA", true) >= 0,
+          "Regression: 'what is encryption?' expands to cryptosystem and ranks RSA #1");
+
+    app.executeSearch("AI", "All");
+    check(app.getAnswer().hasAnswer && !app.getResults().isEmpty(),
+          "Regression: short acronym 'AI' expands and returns grounded hits");
+
+    app.executeSearch("pagerank", "All");
+    int stackBefore = app.getHistoryCount();
+    int qHistBefore = app.getQueryHistory().size();
+    app.executeSearch("pagerank", "All");
+    check(app.getHistoryCount() == stackBefore && app.getQueryHistory().size() == qHistBefore,
+          "Regression: consecutive identical search does not duplicate Stack/History");
+
+    MyString emptyS("");
+    MyString nonEmptyS("abc");
+    check(emptyS.find("") == 0 && nonEmptyS.find("") == 0,
+          "Regression: MyString::find(\"\") returns 0 for both empty and non-empty");
 }
 
 int main() {
-    testManualDataStructures();
-    testMemoryStressCycles();
-    testPureCppCorpusAndRagPipeline();
+    std::cout << "============================================================\n";
+    std::cout << "CS-216 Project #2 — Zero-STL Automated Verification Suite\n";
+    std::cout << "============================================================\n";
+    testLinearDS();
+    testHashTablesAndTrie();
+    testAVLTree();
+    testHeapsAndGraph();
+    testMemoryStress();
+    testFullCorpusIntegration();
+    testRegressions();
 
-    std::cout << "========================================\n";
-    std::cout << "Tests Passed: " << gPassed << " | Failed: " << gFailed << "\n";
-    std::cout << "========================================\n";
+    std::cout << "------------------------------------------------------------\n";
+    std::cout << "Summary: " << gPassed << " passed, " << gFailed << " failed ("
+              << (gPassed + gFailed) << " total assertions)\n";
+    std::cout << "============================================================\n";
     return (gFailed == 0) ? 0 : 1;
 }

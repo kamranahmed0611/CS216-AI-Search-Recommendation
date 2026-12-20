@@ -1,0 +1,8 @@
+Title: BERT: Pre-training of Deep Bidirectional Transformers
+Author: Jacob Devlin et al.
+Source: NAACL 2019
+Year: 2019
+Category: AI & NLP
+URL: https://arxiv.org/abs/1810.04805
+
+BERT stands for Bidirectional Encoder Representations from Transformers and learns deep contextual word representations by conditioning jointly on left and right context in every layer. Unlike left-to-right autoregressive models, BERT trains a multi-layer Transformer encoder using a masked language modeling objective that randomly hides fifteen percent of input tokens and predicts them from surrounding context. A companion next-sentence prediction task trains the encoder to model relationships between pairs of sentences, which directly benefits question answering and natural language inference. Pre-training on massive unlabeled corpora such as Wikipedia and BooksCorpus yields a general-purpose linguistic backbone that captures syntax, coreference, and world knowledge. Fine-tuning requires adding only a single lightweight output layer and updating all parameters end-to-end on downstream tasks without task-specific architectural engineering. Contextual embeddings from BERT also power dense passage retrieval and neural reranking pipelines that complement classical BM25 search engines. When introduced, BERT achieved state-of-the-art results across eleven natural language processing benchmarks including SQuAD and GLUE.

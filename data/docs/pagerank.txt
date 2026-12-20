@@ -1,0 +1,8 @@
+Title: The PageRank Citation Ranking: Bringing Order to the Web
+Author: Lawrence Page, Sergey Brin, Rajeev Motwani, and Terry Winograd
+Source: Stanford InfoLab 1998
+Year: 1998
+Category: Databases & IR
+URL: https://ilpubs.stanford.edu:8090/422/
+
+PageRank measures the global authority of web pages by modeling the hyperlink structure of the internet as a directed citation graph. Each outgoing hyperlink acts as a weighted vote of confidence, where a link from an already authoritative page transfers far more importance than a link from an obscure page. Mathematically, PageRank represents the stationary probability distribution of a random surfer who clicks random outgoing links with probability d around 0.85 and teleports to a random page with probability one minus d. The teleportation damping factor guarantees that the underlying Markov chain is irreducible and aperiodic, preventing rank sinks in dead-end pages or isolated cycles. Computing PageRank on billions of pages uses iterative power iteration over a sparse adjacency matrix until node scores converge within a tiny tolerance. Combining query-independent PageRank authority with query-dependent lexical scores such as BM25 allowed early Google Search to defeat keyword spamming on the open web. Beyond web search, personalized PageRank and random walk algorithms power academic citation analysis, knowledge graph ranking, and social recommendations.

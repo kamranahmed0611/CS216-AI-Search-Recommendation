@@ -1,0 +1,8 @@
+Title: Computer Architecture: CPU Memory Hierarchy and Caching
+Author: John L. Hennessy and David A. Patterson
+Source: Morgan Kaufmann 2017
+Year: 2017
+Category: Systems
+URL: https://www.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1
+
+Modern processors bridge the massive speed gap between multi-gigahertz CPU cores and slower main DRAM through a multi-level hierarchy of fast SRAM caches. Small L1 instruction and data caches sit directly beside each core with latencies of roughly four clock cycles, backed by larger L2 caches and a shared last-level L3 cache before reaching DRAM. Hardware caches exploit temporal locality by keeping recently accessed words resident and spatial locality by fetching entire sixty-four-byte cache lines together on every miss. Set-associative cache organizations map each memory address to a small set of candidate slots using bit fields for tag, set index, and byte offset, balancing hit rate against lookup hardware cost. Multi-core processors maintain a consistent shared view of memory using hardware cache coherence protocols such as MESI that track Modified, Exclusive, Shared, and Invalid states per cache line. Data structure layout directly impacts cache efficiency because contiguous dynamic arrays trigger automatic hardware prefetching while pointer-heavy linked lists suffer frequent cache misses. Understanding CPU cache lines, false sharing, and locality is essential for writing high-performance search engines, databases, and numerical kernels.

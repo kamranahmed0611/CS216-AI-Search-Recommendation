@@ -1,0 +1,8 @@
+Title: Retrieval-Augmented Generation for Knowledge-Intensive NLP
+Author: Patrick Lewis et al.
+Source: NeurIPS 2020
+Year: 2020
+Category: AI & NLP
+URL: https://arxiv.org/abs/2005.11401
+
+Retrieval-Augmented Generation combines parametric neural language models with a non-parametric external document index to answer knowledge-intensive questions accurately. Given an input query, a retriever searches a corpus using lexical scoring such as Okapi BM25 or dense vector similarity to fetch the top relevant passages. Hybrid retrieval systems often pair sparse BM25 inverted index rankings with dense neural embeddings to capture both exact keyword matches and semantic paraphrases. The retrieved passages are then concatenated with the user query and passed to a sequence-to-sequence Transformer generator that synthesizes a grounded response. Grounding generation in retrieved evidence significantly reduces factual hallucinations compared to standalone language models relying purely on memorized weights. Because the external knowledge base is decoupled from neural parameters, facts can be updated, audited, or cited without retraining the underlying model. Inline source citations map each generated claim directly back to its supporting document, improving transparency and verifiability for end users. RAG outperforms closed-book parametric models on open-domain question answering while generating more specific, diverse, and factual text.

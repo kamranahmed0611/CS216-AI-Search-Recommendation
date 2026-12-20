@@ -9,13 +9,14 @@
 #include "HashTable.h"
 
 // ============================================================================
-// Graph.h — Weighted Semantic Meeting Graph (Non-Linear DS)
+// Graph.h — Weighted Semantic Document Knowledge Graph (Non-Linear DS)
 // ----------------------------------------------------------------------------
-// Role in Project: Models AMI meetings as graph vertices linked by
-//   top-K normalized TF-IDF cosine similarity edges + intra-team session edges.
+// Role in Project: Models knowledge-base documents as vertices linked by
+//   top-K normalized TF-IDF cosine similarity edges + same-category affinity.
 // Algorithms:
-//   - buildSemanticEdges(): Computes document-weighted IDF dot products ->
-//       normalizes cosine similarity -> extracts Top-K neighbors via MaxHeap.
+//   - buildSemanticEdges(): Computes document-weighted TF-IDF dot products ->
+//       normalizes cosine * 100 + 10.0 same-category bonus -> extracts Top-K
+//       neighbors via manualHeapSortDesc.
 //   - bfsRecommend(): Level-order Queue<int> exploration across 1 & 2 hops.
 //   - dijkstraPath(): Shortest semantic cost trail (`100 / (sim + 1)`) via
 //       MinHeap<DijkstraNode>.
@@ -31,7 +32,7 @@ struct GraphEdge {
     GraphEdge(int t, double w, const MyString& topics)
         : targetIdx(t),
           weight(w),
-          distance(1.0 / (w + 0.05)),
+          distance(100.0 / (w + 1.0)),
           sharedTopics(topics) {}
 
     bool operator<(const GraphEdge& other) const {
@@ -39,32 +40,43 @@ struct GraphEdge {
     }
 };
 
-struct MeetingNode {
-    int idx;
-    MyString meetingId;
-    MyString teamId;
-    char stage;
-    int turnCount;
+struct DocNode {
+    int docIdx;
+    MyString title;
+    MyString author;
+    MyString source;
+    int year;
+    MyString category;
+    MyString url;
+    int sentenceCount;
     DynamicArray<GraphEdge> adj;
 
-    MeetingNode()
-        : idx(-1), meetingId(""), teamId(""), stage('a'), turnCount(0), adj(6) {}
+    DocNode()
+        : docIdx(-1),
+          title(""),
+          author(""),
+          source(""),
+          year(0),
+          category(""),
+          url(""),
+          sentenceCount(0),
+          adj(6) {}
 };
 
 struct GraphRec {
-    int meetingIdx;
-    MyString meetingId;
-    MyString teamId;
-    char stage;
+    int docIdx;
+    MyString title;
+    MyString category;
+    int year;
     int hops;
     double score;
     MyString viaTopics;
 
     GraphRec()
-        : meetingIdx(-1),
-          meetingId(""),
-          teamId(""),
-          stage('a'),
+        : docIdx(-1),
+          title(""),
+          category(""),
+          year(0),
           hops(0),
           score(0.0),
           viaTopics("") {}
@@ -89,57 +101,17 @@ struct DijkstraNode {
 
 class WeightedGraph {
 private:
-    DynamicArray<MeetingNode> nodes;
+    DynamicArray<DocNode> nodes;
     int totalEdges;
-
-public:
-    WeightedGraph() : nodes(32), totalEdges(0) {}
-
-    void clear() {
-        nodes.clear();
-        totalEdges = 0;
-    }
-
-    int addMeeting(const MyString& meetingId, const MyString& teamId, char stage) {
-        for (int i = 0; i < nodes.size(); ++i) {
-            if (nodes[i].meetingId.equalsIgnoreCase(meetingId)) return i;
-        }
-        MeetingNode m;
-        m.idx = nodes.size();
-        m.meetingId = meetingId;
-        m.teamId = teamId;
-        m.stage = stage;
-        m.turnCount = 0;
-        nodes.pushBack(m);
-        return m.idx;
-    }
-
-    void incrementMeetingTurns(int meetingIdx) {
-        if (meetingIdx >= 0 && meetingIdx < nodes.size()) {
-            nodes[meetingIdx].turnCount += 1;
-        }
-    }
-
-    int findMeetingIndex(const MyString& meetingId) const {
-        for (int i = 0; i < nodes.size(); ++i) {
-            if (nodes[i].meetingId.equalsIgnoreCase(meetingId)) return i;
-        }
-        return -1;
-    }
-
-    void addUndirectedEdge(int u, int v, double weight, const MyString& topics) {
-        if (u < 0 || v < 0 || u >= nodes.size() || v >= nodes.size() || u == v) return;
-        nodes[u].adj.pushBack(GraphEdge(v, weight, topics));
-        nodes[v].adj.pushBack(GraphEdge(u, weight, topics));
-        ++totalEdges;
-    }
 
     struct PairTopTopics {
         MyString terms[3];
         double scores[3];
+
         PairTopTopics() {
             for (int i = 0; i < 3; ++i) scores[i] = 0.0;
         }
+
         void consider(const MyString& term, double contrib) {
             for (int i = 0; i < 3; ++i) {
                 if (terms[i].equals(term)) {
@@ -156,13 +128,15 @@ public:
                 scores[minIdx] = contrib;
             }
         }
+
         MyString formatSorted() const {
-            // Sort 3 items descending manually
             int order[3] = { 0, 1, 2 };
             for (int i = 0; i < 2; ++i) {
                 for (int j = i + 1; j < 3; ++j) {
                     if (scores[order[j]] > scores[order[i]]) {
-                        int tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+                        int tmp = order[i];
+                        order[i] = order[j];
+                        order[j] = tmp;
                     }
                 }
             }
@@ -177,10 +151,50 @@ public:
         }
     };
 
-    // Builds semantic edges across all meetings via TF-IDF Cosine Similarity
-    void buildSemanticEdges(const InvertedIndex& index, int totalTurns, int maxNeighbors = 6) {
+public:
+    WeightedGraph() : nodes(32), totalEdges(0) {}
+
+    void clear() {
+        nodes.clear();
+        totalEdges = 0;
+    }
+
+    int addDocument(const MyString& title, const MyString& author,
+                    const MyString& source, int year,
+                    const MyString& category, const MyString& url) {
+        for (int i = 0; i < nodes.size(); ++i) {
+            if (nodes[i].title.equalsIgnoreCase(title)) return i;
+        }
+        DocNode d;
+        d.docIdx = nodes.size();
+        d.title = title;
+        d.author = author;
+        d.source = source;
+        d.year = year;
+        d.category = category;
+        d.url = url;
+        d.sentenceCount = 0;
+        nodes.pushBack(d);
+        return d.docIdx;
+    }
+
+    void incrementDocSentences(int docIdx) {
+        if (docIdx >= 0 && docIdx < nodes.size()) {
+            nodes[docIdx].sentenceCount += 1;
+        }
+    }
+
+    int findDocIndex(const MyString& title) const {
+        for (int i = 0; i < nodes.size(); ++i) {
+            if (nodes[i].title.equalsIgnoreCase(title)) return i;
+        }
+        return -1;
+    }
+
+    // Builds semantic edges across all documents via TF-IDF Cosine Similarity + same-category bonus
+    void buildSemanticEdges(const InvertedIndex& index, int totalSentences, int maxNeighbors = 6) {
         int n = nodes.size();
-        if (n <= 1 || totalTurns <= 0) return;
+        if (n <= 1 || totalSentences <= 0) return;
 
         for (int i = 0; i < n; ++i) nodes[i].adj.clear();
         totalEdges = 0;
@@ -192,56 +206,47 @@ public:
         for (int i = 0; i < totalPairs; ++i) pairDot[i] = 0.0;
         for (int i = 0; i < n; ++i) normSq[i] = 0.0;
 
-        DynamicArray<const InvertedIndex::Entry*> entries(index.getTermCount() + 8);
+        DynamicArray<const InvertedIndex::Entry*> entries(index.getUniqueTermCount() + 8);
         index.getAllEntries(entries);
 
-        int* meetingTF = new int[n];
-        for (int i = 0; i < n; ++i) meetingTF[i] = 0;
-        DynamicArray<int> activeMeetings(48);
-        int maxAllowedMeetings = (n * 45) / 100;
-        if (maxAllowedMeetings < 4) maxAllowedMeetings = n;
+        int* docTF = new int[n];
+        for (int i = 0; i < n; ++i) docTF[i] = 0;
+        DynamicArray<int> activeDocs(48);
+        int maxAllowedDocs = (n * 65) / 100;
+        if (maxAllowedDocs < 4) maxAllowedDocs = n;
 
         for (int eIdx = 0; eIdx < entries.size(); ++eIdx) {
             const InvertedIndex::Entry* entry = entries[eIdx];
             if (!entry || entry->term.length() < 3) continue;
-            int df = entry->postings.size();
-            if (df < 2) continue;
+            int postingCount = entry->postings.size();
+            if (postingCount < 2) continue;
 
-            activeMeetings.clear();
-            for (int p = 0; p < df; ++p) {
-                TurnNode* t = entry->postings[p].turn;
-                if (!t) continue;
-                int mIdx = t->meetingIdx;
-                if (mIdx >= 0 && mIdx < n) {
-                    if (meetingTF[mIdx] == 0) activeMeetings.pushBack(mIdx);
-                    meetingTF[mIdx] += entry->postings[p].termFreq;
+            activeDocs.clear();
+            for (int p = 0; p < postingCount; ++p) {
+                SentenceNode* s = entry->postings[p].sentence;
+                if (!s) continue;
+                int dIdx = s->docIdx;
+                if (dIdx >= 0 && dIdx < n) {
+                    if (docTF[dIdx] == 0) activeDocs.pushBack(dIdx);
+                    docTF[dIdx] += entry->postings[p].termFreq;
                 }
             }
 
-            // Filter to substantive meeting discussions (tf >= 2 in meeting, or rare exact domain terms)
-            DynamicArray<int> discMeetings(activeMeetings.size());
-            for (int a = 0; a < activeMeetings.size(); ++a) {
-                int mIdx = activeMeetings[a];
-                if (meetingTF[mIdx] >= 2) {
-                    discMeetings.pushBack(mIdx);
-                }
-            }
-
-            int mCount = discMeetings.size();
-            if (mCount >= 2 && mCount <= maxAllowedMeetings) {
-                double idf = std::log((static_cast<double>(n) + 1.0) / (static_cast<double>(mCount) + 0.5)) + 0.5;
-                if (idf > 0.25) {
-                    for (int a = 0; a < mCount; ++a) {
-                        int u = discMeetings[a];
-                        double wu = (1.0 + std::log(static_cast<double>(meetingTF[u]))) * idf;
+            int dCount = activeDocs.size();
+            if (dCount >= 2 && dCount <= maxAllowedDocs) {
+                double idf = std::log((static_cast<double>(n) + 1.0) / (static_cast<double>(dCount) + 0.5)) + 0.5;
+                if (idf > 0.20) {
+                    for (int a = 0; a < dCount; ++a) {
+                        int u = activeDocs[a];
+                        double wu = (1.0 + std::log(static_cast<double>(docTF[u]))) * idf;
                         normSq[u] += wu * wu;
                     }
-                    for (int a = 0; a < mCount; ++a) {
-                        int u = discMeetings[a];
-                        double wu = (1.0 + std::log(static_cast<double>(meetingTF[u]))) * idf;
-                        for (int b = a + 1; b < mCount; ++b) {
-                            int v = discMeetings[b];
-                            double wv = (1.0 + std::log(static_cast<double>(meetingTF[v]))) * idf;
+                    for (int a = 0; a < dCount; ++a) {
+                        int u = activeDocs[a];
+                        double wu = (1.0 + std::log(static_cast<double>(docTF[u]))) * idf;
+                        for (int b = a + 1; b < dCount; ++b) {
+                            int v = activeDocs[b];
+                            double wv = (1.0 + std::log(static_cast<double>(docTF[v]))) * idf;
                             int lo = (u < v) ? u : v;
                             int hi = (u < v) ? v : u;
                             int cell = lo * n + hi;
@@ -253,14 +258,14 @@ public:
                 }
             }
 
-            for (int a = 0; a < activeMeetings.size(); ++a) {
-                meetingTF[activeMeetings[a]] = 0;
+            for (int a = 0; a < activeDocs.size(); ++a) {
+                docTF[activeDocs[a]] = 0;
             }
         }
 
-        delete[] meetingTF;
+        delete[] docTF;
 
-        // Keep top-K strongest normalized cosine + team-continuity neighbors per meeting
+        // Keep top-K strongest normalized cosine + same-category neighbors per document
         for (int i = 0; i < n; ++i) {
             DynamicArray<GraphEdge> candidates(n);
             for (int j = 0; j < n; ++j) {
@@ -276,15 +281,13 @@ public:
                 double simScore = cosine * 100.0;
 
                 MyString topics = pairTop[cell].formatSorted();
-                if (nodes[i].teamId.equalsIgnoreCase(nodes[j].teamId)) {
-                    int diff = nodes[j].stage - nodes[i].stage;
-                    if (diff < 0) diff = -diff;
-                    simScore += (diff == 1) ? 18.0 : 9.0;
-                    if (topics.isEmpty()) topics = MyString("same-team session");
-                    else topics = MyString("same-team: ") + topics;
+                if (!nodes[i].category.isEmpty() &&
+                    nodes[i].category.equalsIgnoreCase(nodes[j].category)) {
+                    simScore += 10.0;
+                    if (topics.isEmpty()) topics = MyString("same category: ") + nodes[i].category;
                 }
 
-                if (simScore > 2.5) {
+                if (simScore > 1.5) {
                     GraphEdge ge(j, simScore, topics);
                     ge.distance = 100.0 / (simScore + 1.0);
                     candidates.pushBack(ge);
@@ -304,7 +307,7 @@ public:
         delete[] pairTop;
     }
 
-    // BFS Recommendation using manual Queue<int>
+    // BFS Recommendation using manual Queue<int> (1-hop & 2-hop semantic cluster)
     void bfsRecommend(int startIdx, int maxRecs,
                       DynamicArray<GraphRec>& outRecs) const {
         outRecs.clear();
@@ -331,7 +334,7 @@ public:
 
         int curr = -1;
         while (q.dequeue(curr)) {
-            if (hopDist[curr] >= 2) continue; // 1-hop & 2-hop semantic cluster
+            if (hopDist[curr] >= 2) continue;
 
             const DynamicArray<GraphEdge>& edges = nodes[curr].adj;
             for (int i = 0; i < edges.size(); ++i) {
@@ -348,10 +351,10 @@ public:
                     q.enqueue(nxt);
 
                     GraphRec rec;
-                    rec.meetingIdx = nxt;
-                    rec.meetingId = nodes[nxt].meetingId;
-                    rec.teamId = nodes[nxt].teamId;
-                    rec.stage = nodes[nxt].stage;
+                    rec.docIdx = nxt;
+                    rec.title = nodes[nxt].title;
+                    rec.category = nodes[nxt].category;
+                    rec.year = nodes[nxt].year;
                     rec.hops = hopDist[nxt];
                     rec.score = pathScore[nxt];
                     rec.viaTopics = via[nxt];
@@ -436,7 +439,7 @@ public:
 
     int getNodeCount() const { return nodes.size(); }
     int getEdgeCount() const { return totalEdges; }
-    const MeetingNode& getNode(int idx) const { return nodes[idx]; }
+    const DocNode& getNode(int idx) const { return nodes[idx]; }
 };
 
 #endif // GRAPH_H

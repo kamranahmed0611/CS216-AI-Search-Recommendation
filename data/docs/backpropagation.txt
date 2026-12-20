@@ -1,0 +1,8 @@
+Title: Learning Representations by Back-Propagating Errors
+Author: David E. Rumelhart, Geoffrey E. Hinton, and Ronald J. Williams
+Source: Nature 1986
+Year: 1986
+Category: AI & NLP
+URL: https://www.nature.com/articles/323533a0
+
+Backpropagation is the foundational reverse-mode automatic differentiation algorithm used to train multi-layer neural networks via gradient descent. During the forward pass, input activations propagate layer by layer through weighted linear transformations and nonlinear activation functions to produce a prediction and scalar loss value. In the backward pass, the algorithm applies the chain rule of calculus recursively from the output layer back to the input layer to compute the exact partial derivative of the loss with respect to every weight. By caching intermediate forward activations, backpropagation computes all gradients in time proportional to a single forward evaluation rather than perturbing each weight individually. These gradients guide optimizers such as stochastic gradient descent and Adam to iteratively adjust internal weights and discover useful hidden feature representations. Unlike single-layer perceptrons that could only solve linearly separable problems, multi-layer networks trained with backpropagation can approximate arbitrary continuous functions. Every modern deep learning architecture, including convolutional networks, Transformers, and diffusion models, relies on backpropagation for end-to-end training.

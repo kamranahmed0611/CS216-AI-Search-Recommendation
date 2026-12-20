@@ -1,0 +1,8 @@
+Title: An Algorithm for the Organization of Information (AVL Trees)
+Author: Georgy Adelson-Velsky and Evgenii Landis
+Source: Soviet Mathematics Doklady 1962
+Year: 1962
+Category: DSA
+URL: https://en.wikipedia.org/wiki/AVL_tree
+
+An AVL tree is the earliest self-balancing binary search tree, maintaining strict height balance so that every search, insertion, and deletion runs in worst-case logarithmic O(log N) time. Every node stores its subtree height and maintains a balance factor equal to the left subtree height minus the right subtree height, which must always remain in the set minus one, zero, or plus one. Whenever an insertion or deletion violates this invariant and pushes a balance factor to plus two or minus two, the tree restores balance immediately using constant-time pointer rotations. Single right rotations resolve left-left imbalances and single left rotations resolve right-right imbalances, while double rotations handle left-right and right-left zig-zag cases. Because the height of an AVL tree with N nodes is strictly bounded by approximately 1.44 log2 N, lookups require fewer comparisons on average than in looser balanced trees such as red-black trees. In-order traversal of an AVL tree visits all stored keys in sorted ascending order in linear O(N) time without any additional sorting pass. Range queries over sorted keys or publication years prune irrelevant subtrees directly, making AVL trees ideal for in-memory document catalogs and ordered indexes.

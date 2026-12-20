@@ -1,0 +1,8 @@
+Title: The Probabilistic Relevance Framework: BM25 and Beyond
+Author: Stephen Robertson and Hugo Zaragoza
+Source: Foundations and Trends in Information Retrieval 2009
+Year: 2009
+Category: Databases & IR
+URL: https://www.nowpublishers.com/article/Details/INR-019
+
+Okapi BM25 is a probabilistic lexical ranking function that scores how relevant a document or sentence is to a search query using term frequency, inverse document frequency, and document length normalization. Inverse document frequency downweights common terms that appear across many documents and boosts rare, discriminative query words according to a smoothed logarithmic formula. Unlike raw TF-IDF where term score grows linearly without bound, BM25 applies a saturating curve controlled by parameter k1 so repeating a word many times yields diminishing returns. Document length normalization controlled by parameter b penalizes overly long documents that match query words merely by chance while protecting concise, focused passages. Typical production defaults set k1 around 1.2 to 1.5 and b near 0.75, delivering strong retrieval accuracy across diverse text collections without neural training. Executing BM25 over a hash-based inverted index followed by max-heap top-K extraction retrieves the best matches in sub-millisecond latency. Even in modern Retrieval-Augmented Generation pipelines, BM25 remains a gold-standard lexical baseline and hybrid search partner alongside dense neural embeddings.

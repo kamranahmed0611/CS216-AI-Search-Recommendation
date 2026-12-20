@@ -1,0 +1,8 @@
+Title: Architectural Styles and the Design of Network-Based Software Architectures (HTTP and REST)
+Author: Roy Thomas Fielding
+Source: UC Irvine Doctoral Dissertation 2000
+Year: 2000
+Category: Systems
+URL: https://ics.uci.edu/~fielding/pubs/dissertation/top.htm
+
+HTTP and Representational State Transfer define the stateless client-server architectural principles that enabled the World Wide Web to scale globally across billions of devices. In REST, every piece of information is modeled as a uniquely addressable resource identified by a Uniform Resource Identifier and manipulated through a uniform set of HTTP verbs including GET, POST, PUT, and DELETE. Statelessness requires each client request to carry all authentication and context needed for the server to process it, eliminating server-side session affinity and enabling effortless horizontal load balancing. Explicit cache-control headers allow browsers, reverse proxies, and Content Delivery Networks to reuse safe GET responses locally, cutting origin server load and round-trip latency dramatically. Layered system boundaries let security firewalls, TLS terminators, and API gateways sit transparently between clients and backend microservices without modifying application semantics. Modern HTTP/2 and HTTP/3 protocols preserve these core semantics while adding binary multiplexing, header compression, and QUIC UDP transport to eliminate head-of-line blocking. Together, HTTP and REST form the universal communication fabric connecting web browsers, mobile apps, and cloud APIs.

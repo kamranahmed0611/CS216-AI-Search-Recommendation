@@ -1,0 +1,8 @@
+Title: Denoising Diffusion Probabilistic Models
+Author: Jonathan Ho, Ajay Jain, and Pieter Abbeel
+Source: NeurIPS 2020
+Year: 2020
+Category: AI & NLP
+URL: https://arxiv.org/abs/2006.11239
+
+Denoising Diffusion Probabilistic Models generate high-fidelity images and audio by learning to reverse a gradual Markov chain that corrupts data with Gaussian noise. In the fixed forward diffusion process, small amounts of random noise are added step by step until an original image becomes indistinguishable from pure isotropic Gaussian noise. A deep neural network, typically a U-Net or Diffusion Transformer, is trained with a simple mean-squared-error objective to predict the noise added at any chosen timestep. During generation, sampling starts from pure random noise and iteratively subtracts predicted noise across dozens or hundreds of reverse denoising steps to synthesize sharp, coherent samples. Unlike Generative Adversarial Networks, diffusion models avoid unstable minimax adversarial training and mode collapse while achieving superior sample diversity and likelihood coverage. Classifier-free guidance conditions the denoising network on text embeddings from language encoders so prompts steer image synthesis with fine semantic control. Latent diffusion variants compress images into a compact autoencoder space before running diffusion, cutting compute costs dramatically while preserving visual quality.

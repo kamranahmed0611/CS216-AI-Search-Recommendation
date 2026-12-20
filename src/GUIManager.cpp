@@ -1,5 +1,8 @@
+// GUIManager.cpp - SFML 3.0.2 desktop interface (Warm Light Editorial theme).
+// Renders Search (Hero + Answer Feed + Document Reader), Concept Graph (BFS + Dijkstra),
+// AVL Library drawer, and Query History drawer, with --screenshot verification mode.
+
 #include "GUIManager.h"
-#include "../modules/Heap.h"
 #include <cmath>
 #include <cstddef>
 
@@ -10,130 +13,90 @@
 
 namespace {
 
-int countLines(const MyString& s) {
-    int lines = 1;
-    for (int i = 0; i < s.length(); ++i) {
-        if (s[i] == '\n') ++lines;
-    }
-    return lines;
-}
+// Warm Alabaster Light Editorial Palette (Light Mode Only)
+const sf::Color COL_BG(246, 244, 239);          // #F6F4EF
+const sf::Color COL_DOT(221, 216, 204);         // #DDD8CC
+const sf::Color COL_WHITE(255, 255, 255);       // #FFFFFF
+const sf::Color COL_ALT(241, 239, 233);         // #F1EFE9
+const sf::Color COL_BORDER(223, 219, 210);      // #DFDBD2
+const sf::Color COL_INK(24, 27, 34);            // #181B22
+const sf::Color COL_MUTED(100, 108, 122);       // #646C7A
+const sf::Color COL_CORAL(224, 79, 51);         // #E04F33
+const sf::Color COL_CORAL_BG(254, 241, 237);    // #FEF1ED
+const sf::Color COL_COBALT(37, 99, 235);        // #2563EB
+const sf::Color COL_COBALT_BG(239, 245, 255);   // #EFF5FF
+const sf::Color COL_EMERALD(22, 138, 86);       // #168A56
+const sf::Color COL_EMERALD_BG(236, 250, 243);  // #ECFAF3
+const sf::Color COL_AMBER(186, 117, 14);        // #BA750E
+const sf::Color COL_AMBER_BG(254, 248, 232);    // #FEF8E8
+const sf::Color COL_PLUM(124, 58, 237);         // #7C3AED
+const sf::Color COL_PLUM_BG(245, 240, 255);     // #F5F0FF
+const sf::Color COL_SHADOW_1(24, 27, 34, 8);
+const sf::Color COL_SHADOW_2(24, 27, 34, 15);
+const sf::Color COL_RING(230, 226, 217);
+const sf::Color COL_EDGE(206, 201, 191);
 
 float snapPx(float v) { return std::floor(v + 0.5f); }
 float clampF(float v, float lo, float hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
 float minF(float a, float b) { return (a < b) ? a : b; }
 float maxF(float a, float b) { return (a > b) ? a : b; }
-float absF(float v) { return (v < 0.0f) ? -v : v; }
 
-MyString fmtInt(int v) {
-    char buf[32];
-    myIntToStr(v, buf, 32);
-    return MyString(buf);
-}
+MyString fmtInt(int v) { char b[32]; myIntToStr(v, b, 32); return MyString(b); }
+MyString fmtDouble(double v, int dec) { char b[48]; myDoubleToStr(v, dec, b, 48); return MyString(b); }
 
-MyString fmtDouble(double v, int dec) {
-    char buf[48];
-    myDoubleToStr(v, dec, buf, 48);
-    return MyString(buf);
-}
-
-MyString fmtChar(char c) {
-    char buf[2] = { c, '\0' };
-    return MyString(buf);
-}
-
-MyString truncateWithEllipsis(const MyString& s, int maxLen) {
+MyString truncateStr(const MyString& s, int maxLen) {
     if (s.length() <= maxLen || maxLen < 4) return s;
-    MyString out = s.substr(0, maxLen - 3);
-    out.append("...");
-    return out;
+    return s.substr(0, maxLen - 3) + MyString("...");
 }
 
-MyString cleanTopicLabel(const MyString& raw) {
-    MyString s = raw.trim();
-    if (s.isEmpty()) return MyString("");
-
-    int pos = s.find("same-team session", true);
-    while (pos >= 0) {
-        MyString left = s.substr(0, pos);
-        MyString right = s.substr(pos + 17, s.length() - pos - 17);
-        s = (left + MyString(" ") + right).trim();
-        pos = s.find("same-team session", true);
+void splitLines(const MyString& s, DynamicArray<MyString>& out) {
+    out.clear();
+    int start = 0;
+    for (int i = 0; i <= s.length(); ++i) {
+        if (i == s.length() || s[i] == '\n') {
+            out.pushBack(s.substr(start, i - start));
+            start = i + 1;
+        }
     }
-
-    pos = s.find("same-team:", true);
-    while (pos >= 0) {
-        MyString left = s.substr(0, pos);
-        MyString right = s.substr(pos + 10, s.length() - pos - 10);
-        s = (left + MyString(" ") + right).trim();
-        pos = s.find("same-team:", true);
-    }
-
-    while (!s.isEmpty() && (s[0] == ',' || s[0] == ':' || myIsSpace(s[0]))) {
-        s = s.substr(1, s.length() - 1);
-    }
-    return s.trim();
+    if (out.isEmpty()) out.pushBack(MyString(""));
 }
 
-ClickRect clipClickRect(const ClickRect& r, float minY, float maxY) {
-    float top = maxF(r.y, minY);
-    float bot = minF(r.y + r.h, maxY);
-    if (bot <= top) return ClickRect();
-    return ClickRect(r.x, top, r.w, bot - top);
-}
-
-ClickRect clipClickRectBox(const ClickRect& r, float minX, float minY, float maxX, float maxY) {
-    float left = maxF(r.x, minX);
-    float right = minF(r.x + r.w, maxX);
-    float top = maxF(r.y, minY);
-    float bot = minF(r.y + r.h, maxY);
-    if (right <= left || bot <= top) return ClickRect();
-    return ClickRect(left, top, right - left, bot - top);
-}
-
-sf::View pushClippedViewport(sf::RenderWindow& win, unsigned int winW, unsigned int winH,
-                             float x, float y, float w, float h) {
+sf::View pushViewport(sf::RenderWindow& win, unsigned int winW, unsigned int winH,
+                      float x, float y, float w, float h) {
     sf::View prev = win.getView();
-    if (w < 1.0f) w = 1.0f;
-    if (h < 1.0f) h = 1.0f;
-    sf::View v(sf::FloatRect({x, y}, {w, h}));
+    sf::View v(sf::FloatRect({x, y}, {maxF(1.0f, w), maxF(1.0f, h)}));
     v.setViewport(sf::FloatRect(
         {x / static_cast<float>(winW), y / static_cast<float>(winH)},
-        {w / static_cast<float>(winW), h / static_cast<float>(winH)}
+        {maxF(1.0f, w) / static_cast<float>(winW), maxF(1.0f, h) / static_cast<float>(winH)}
     ));
     win.setView(v);
     return prev;
 }
 
-struct DedupGraphEdge {
-    int u;
-    int v;
-    double weight;
-    MyString topics;
+bool containsInt(const DynamicArray<int>& arr, int val) {
+    for (int i = 0; i < arr.size(); ++i) if (arr[i] == val) return true;
+    return false;
+}
 
-    DedupGraphEdge() : u(-1), v(-1), weight(0.0), topics("") {}
-};
-
-struct NeighborConn {
-    int neighborIdx;
-    double weight;
-    MyString topics;
-
-    NeighborConn() : neighborIdx(-1), weight(0.0), topics("") {}
-    bool operator<(const NeighborConn& o) const {
-        if (weight != o.weight) return weight < o.weight;
-        return neighborIdx > o.neighborIdx;
+bool isDijkstraEdge(const DynamicArray<int>& trail, int u, int v) {
+    for (int i = 0; i + 1 < trail.size(); ++i) {
+        if ((trail[i] == u && trail[i + 1] == v) || (trail[i] == v && trail[i + 1] == u)) return true;
     }
-};
+    return false;
+}
 
 } // namespace
 
-void GUIManager::enableWindowsDpiAwareness() {
+// ============================================================================
+// Setup, Palette Helpers & Drawing Primitives
+// ============================================================================
+
+void GUIManager::enableDpiAwareness() {
     HMODULE user32 = LoadLibraryA("user32.dll");
     if (user32) {
-        typedef BOOL(WINAPI* SetDpiCtxFn)(void*);
-        SetDpiCtxFn fn = reinterpret_cast<SetDpiCtxFn>(
-            reinterpret_cast<void*>(GetProcAddress(user32, "SetProcessDpiAwarenessContext"))
-        );
+        typedef BOOL(WINAPI* SetDpiFn)(void*);
+        SetDpiFn fn = reinterpret_cast<SetDpiFn>(
+            reinterpret_cast<void*>(GetProcAddress(user32, "SetProcessDpiAwarenessContext")));
         if (fn && fn(reinterpret_cast<void*>(static_cast<long long>(-4)))) {
             FreeLibrary(user32);
             return;
@@ -143,326 +106,184 @@ void GUIManager::enableWindowsDpiAwareness() {
     SetProcessDPIAware();
 }
 
+sf::Color GUIManager::categoryColor(const MyString& cat) {
+    if (cat.containsIgnoreCase("ai") || cat.containsIgnoreCase("nlp")) return COL_COBALT;
+    if (cat.containsIgnoreCase("dsa")) return COL_EMERALD;
+    if (cat.containsIgnoreCase("data") || cat.containsIgnoreCase("ir")) return COL_AMBER;
+    if (cat.containsIgnoreCase("sys")) return COL_PLUM;
+    return COL_CORAL;
+}
+
+sf::Color GUIManager::categoryBgColor(const MyString& cat) {
+    if (cat.containsIgnoreCase("ai") || cat.containsIgnoreCase("nlp")) return COL_COBALT_BG;
+    if (cat.containsIgnoreCase("dsa")) return COL_EMERALD_BG;
+    if (cat.containsIgnoreCase("data") || cat.containsIgnoreCase("ir")) return COL_AMBER_BG;
+    if (cat.containsIgnoreCase("sys")) return COL_PLUM_BG;
+    return COL_CORAL_BG;
+}
+
 GUIManager::GUIManager(AppController& controller)
-    : winW(1440),
-      winH(900),
-      fontLoaded(false),
-      monoLoaded(false),
-      app(controller),
-      activeView(0),
-      inputBuffer(""),
-      selectedTeamMode("AUTO"),
-      searchFocused(true),
-      teamMenuOpen(false),
-      startersMenuOpen(false),
-      suggestions(8),
-      autocompleteToken(""),
-      hoveredSuggestion(-1),
-      conversationScrollY(0.0f),
-      conversationContentH(0.0f),
-      convViewTop(64.0f),
-      convViewBottom(820.0f),
-      scrollToLatestPending(false),
-      toastMessage(""),
-      toastTimer(0.0f),
-      caretTimer(0.0f),
-      dotGridVerts(sf::PrimitiveType::Points),
-      dotGridBuiltW(0),
-      dotGridBuiltH(0),
-      presetChipRects(12),
-      starterPopChipRects(12),
-      teamOptionRects(16),
-      teamOptions(16),
-      suggestionRects(8),
-      traceToggleRects(16),
-      traceEvidenceRects(64),
-      traceSpeakCtxRects(16),
-      traceStopCtxRects(16),
-      traceInspectGraphRects(16),
-      answerListenRects(16),
-      answerStopRects(16),
-      answerInspectGraphRects(16),
-      selectedGraphTeam("ALL"),
-      minGraphWeight(0.0),
-      graphZoom(1.0f),
-      graphPanX(0.0f),
-      graphPanY(0.0f),
-      isPanningGraph(false),
-      panDragged(false),
-      panStartMouseX(0.0f),
-      panStartMouseY(0.0f),
-      panLastMouseX(0.0f),
-      panLastMouseY(0.0f),
-      pickDijkstraTargetMode(false),
-      hoveredGraphNodeIdx(-1),
-      graphSideScrollY(0.0f),
-      graphSideContentH(0.0f),
-      graphSideViewTop(0.0f),
-      graphSideViewBottom(0.0f),
-      graphSideX(0.0f),
-      graphSideW(340.0f),
-      graphFilterTeamRects(10),
-      graphFilterTeamLabels(10),
-      graphNodeRects(32),
-      graphNodeIds(32),
-      graphConnRects(32),
-      graphConnIds(32),
-      graphRecRects(16),
-      graphRecIds(16),
-      layoutNodeX(32),
-      layoutNodeY(32),
-      layoutTeamNames(8),
-      layoutTeamCenterX(8),
-      layoutTeamCenterY(8),
-      graphLayoutBuilt(false) {
-    graphWeightValues[0] = 0.0;
-    graphWeightValues[1] = 15.0;
-    graphWeightValues[2] = 25.0;
-    graphWeightValues[3] = 35.0;
-    populateTeamOptions();
+    : winW(1440), winH(900), fontLoaded(false), monoLoaded(false),
+      app(controller), activeTab(0), drawerMode(0), forceHeroView(false),
+      readerExplicitlyOpened(false), traceExpanded(false),
+      inputBuffer(""), categoryOptions(8), categoryIdx(0), inputFocused(true),
+      suggestions(8), autocompleteWord(""),
+      feedScrollY(0.0f), feedContentH(0.0f),
+      readerScrollY(0.0f), readerContentH(0.0f),
+      drawerScrollY(0.0f), drawerContentH(0.0f),
+      graphListScrollY(0.0f), graphListContentH(0.0f),
+      caretTimer(0.0f), toastTimer(0.0f), toastMessage(""),
+      lastReaderDocIdx(-1), lastReaderHighlightId(-1),
+      suggRects(8), heroCatRects(8), presetRects(8),
+      sourceCardRects(8), relatedChipRects(8), relatedChipQueries(8),
+      drawerItemRects(40), drawerDocIds(40),
+      graphNodeRects(24), graphRecRects(16), dijkstraStepRects(12),
+      graphNodeIds(24), graphRecIds(16), dijkstraStepIds(12) {
+    populateCategoryOptions();
 }
 
-void GUIManager::populateTeamOptions() {
-    teamOptions.clear();
-    teamOptions.pushBack(MyString("AUTO"));
-    teamOptions.pushBack(MyString("ALL"));
-
-    graphFilterTeamLabels.clear();
-    graphFilterTeamLabels.pushBack(MyString("ALL"));
-
-    const DynamicArray<MyString>& corpusTeams = app.getTeams();
-    for (int i = 0; i < corpusTeams.size(); ++i) {
-        if (!teamOptions.contains(corpusTeams[i])) {
-            teamOptions.pushBack(corpusTeams[i]);
-        }
-        if (!graphFilterTeamLabels.contains(corpusTeams[i])) {
-            graphFilterTeamLabels.pushBack(corpusTeams[i]);
-        }
+void GUIManager::populateCategoryOptions() {
+    categoryOptions.clear();
+    categoryOptions.pushBack(MyString("All"));
+    const DynamicArray<MyString>& cats = app.getCategories();
+    for (int i = 0; i < cats.size(); ++i) {
+        if (!categoryOptions.contains(cats[i])) categoryOptions.pushBack(cats[i]);
     }
+    if (categoryIdx >= categoryOptions.size()) categoryIdx = 0;
 }
 
-void GUIManager::ensureGraphLayout() {
-    const WeightedGraph& graph = app.getGraph();
-    int n = graph.getNodeCount();
-    if (graphLayoutBuilt && layoutNodeX.size() == n) return;
-
-    layoutNodeX.clear();
-    layoutNodeY.clear();
-    layoutTeamNames.clear();
-    layoutTeamCenterX.clear();
-    layoutTeamCenterY.clear();
-
-    if (n <= 0) {
-        graphLayoutBuilt = true;
+void GUIManager::syncCategoryIdxFromApp() {
+    const MyString& active = app.getActiveCategory();
+    if (active.isEmpty() || active.equalsIgnoreCase("ALL") || active.equalsIgnoreCase("All")) {
+        categoryIdx = 0;
         return;
     }
-
-    for (int i = 0; i < n; ++i) {
-        const MyString& tid = graph.getNode(i).teamId;
-        if (!layoutTeamNames.contains(tid)) {
-            layoutTeamNames.pushBack(tid);
+    for (int i = 0; i < categoryOptions.size(); ++i) {
+        if (categoryOptions[i].equalsIgnoreCase(active)) {
+            categoryIdx = i;
+            return;
         }
     }
-
-    // Sort team names alphabetically for deterministic placement
-    for (int i = 0; i + 1 < layoutTeamNames.size(); ++i) {
-        for (int j = i + 1; j < layoutTeamNames.size(); ++j) {
-            if (layoutTeamNames[j] < layoutTeamNames[i]) {
-                MyString tmp = layoutTeamNames[i];
-                layoutTeamNames[i] = layoutTeamNames[j];
-                layoutTeamNames[j] = tmp;
-            }
-        }
-    }
-
-    // 7-team staggered 2-row cluster layout (virtual space ~900x520 centered at 0,0)
-    static const float kCluster7X[7] = { -330.0f, -110.0f, 110.0f, 330.0f, -220.0f, 0.0f, 220.0f };
-    static const float kCluster7Y[7] = { -148.0f, -148.0f, -148.0f, -148.0f, 148.0f, 148.0f, 148.0f };
-    const double PI = 3.14159265358979323846;
-
-    int tCount = layoutTeamNames.size();
-    for (int t = 0; t < tCount; ++t) {
-        float cx = (t < 7) ? kCluster7X[t] : static_cast<float>((t - 3) * 200);
-        float cy = (t < 7) ? kCluster7Y[t] : 0.0f;
-        layoutTeamCenterX.pushBack(cx);
-        layoutTeamCenterY.pushBack(cy);
-    }
-
-    for (int i = 0; i < n; ++i) {
-        layoutNodeX.pushBack(0.0f);
-        layoutNodeY.pushBack(0.0f);
-    }
-
-    for (int t = 0; t < tCount; ++t) {
-        DynamicArray<int> members(6);
-        for (int i = 0; i < n; ++i) {
-            if (graph.getNode(i).teamId.equalsIgnoreCase(layoutTeamNames[t])) {
-                members.pushBack(i);
-            }
-        }
-        // Sort members by stage (a, b, c, d)
-        for (int a = 0; a + 1 < members.size(); ++a) {
-            for (int b = a + 1; b < members.size(); ++b) {
-                if (graph.getNode(members[b]).stage < graph.getNode(members[a]).stage) {
-                    int tmp = members[a];
-                    members[a] = members[b];
-                    members[b] = tmp;
-                }
-            }
-        }
-
-        float cx = layoutTeamCenterX[t];
-        float cy = layoutTeamCenterY[t];
-        int mCount = members.size();
-        float clusterR = (mCount <= 1) ? 0.0f : ((mCount <= 3) ? 56.0f : 62.0f);
-        double startAng = (mCount == 4) ? (-3.0 * PI / 4.0) : (-PI / 2.0);
-        for (int k = 0; k < mCount; ++k) {
-            double ang = startAng + (2.0 * PI * static_cast<double>(k)) / static_cast<double>(mCount > 0 ? mCount : 1);
-            int nodeIdx = members[k];
-            layoutNodeX[nodeIdx] = cx + clusterR * static_cast<float>(std::cos(ang));
-            layoutNodeY[nodeIdx] = cy + clusterR * static_cast<float>(std::sin(ang));
-        }
-    }
-
-    graphLayoutBuilt = true;
+    categoryIdx = 0;
 }
 
-ThemePalette GUIManager::getPalette() const {
-    ThemePalette p;
-    p.bg           = sf::Color(246, 244, 239);
-    p.dotGrid      = sf::Color(214, 210, 200);
-    p.surface      = sf::Color(255, 255, 255);
-    p.surfaceAlt   = sf::Color(240, 238, 232);
-    p.border       = sf::Color(223, 219, 210);
-    p.borderStrong = sf::Color(186, 181, 170);
-    p.text         = sf::Color(24, 27, 34);
-    p.muted        = sf::Color(100, 108, 122);
-    p.coral        = sf::Color(224, 79, 51);
-    p.coralBg      = sf::Color(254, 241, 237);
-    p.blue         = sf::Color(37, 99, 235);
-    p.blueBg       = sf::Color(239, 245, 255);
-    p.green        = sf::Color(22, 138, 86);
-    p.greenBg      = sf::Color(236, 250, 243);
-    p.amber        = sf::Color(186, 117, 14);
-    p.amberBg      = sf::Color(254, 248, 232);
-    p.red          = sf::Color(208, 52, 62);
-    p.shadow       = sf::Color(24, 27, 34, 16);
-    return p;
+bool GUIManager::isHeroMode() const {
+    return forceHeroView || (app.getCurrentQuery().isEmpty() && !readerExplicitlyOpened);
 }
 
-void GUIManager::rebuildDotGrid() {
-    ThemePalette p = getPalette();
-    const int step = 28;
-    const int offset = step / 2;
-    int cols = static_cast<int>(winW) / step + 2;
-    int rows = static_cast<int>(winH) / step + 2;
-    dotGridVerts.setPrimitiveType(sf::PrimitiveType::Points);
-    dotGridVerts.resize(static_cast<std::size_t>(cols * rows));
-    int idx = 0;
-    for (int y = offset; y < static_cast<int>(winH); y += step) {
-        for (int x = offset; x < static_cast<int>(winW); x += step) {
-            dotGridVerts[idx].position = {static_cast<float>(x), static_cast<float>(y)};
-            dotGridVerts[idx].color = p.dotGrid;
-            ++idx;
+MyString GUIManager::fitTextToWidth(const MyString& text, unsigned int size, float maxW,
+                                    bool mono, bool bold) const {
+    if (text.isEmpty() || maxW <= 20.0f) return text;
+    if (measureText(text, size, mono, bold) <= maxW) return text;
+    int lo = 1;
+    int hi = text.length();
+    int best = 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        MyString cand = text.substr(0, mid) + MyString("...");
+        if (measureText(cand, size, mono, bold) <= maxW) {
+            best = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
         }
     }
-    dotGridVerts.resize(static_cast<std::size_t>(idx));
-    dotGridBuiltW = winW;
-    dotGridBuiltH = winH;
+    return text.substr(0, best) + MyString("...");
 }
 
 bool GUIManager::initWindow(bool fixedScreenshotSize) {
-    enableWindowsDpiAwareness();
-
+    enableDpiAwareness();
     fontLoaded = uiFont.openFromFile("C:/Windows/Fonts/segoeui.ttf");
     if (!fontLoaded) fontLoaded = uiFont.openFromFile("C:/Windows/Fonts/arial.ttf");
     monoLoaded = monoFont.openFromFile("C:/Windows/Fonts/consola.ttf");
-    if (!monoLoaded) {
-        monoFont = uiFont;
-        monoLoaded = fontLoaded;
-    }
+    if (!monoLoaded) { monoFont = uiFont; monoLoaded = fontLoaded; }
     if (!fontLoaded) return false;
-
-    uiFont.setSmooth(false);
-    monoFont.setSmooth(false);
 
     if (fixedScreenshotSize) {
         winW = 1440;
         winH = 900;
     } else {
         sf::Vector2u desk = sf::VideoMode::getDesktopMode().size;
-        winW = (desk.x > 1500) ? 1440u : (desk.x > 1060 ? desk.x - 60u : 1024u);
-        winH = (desk.y > 980)  ? 900u  : (desk.y > 760  ? desk.y - 80u : 720u);
+        winW = (desk.x > 1500u) ? 1440u : (desk.x > 1100u ? 1280u : 1024u);
+        winH = (desk.y > 960u)  ? 900u  : (desk.y > 840u  ? 820u  : 720u);
     }
 
     sf::ContextSettings ctx;
     ctx.antiAliasingLevel = 8;
-
-    window.create(
-        sf::VideoMode({winW, winH}),
-        "AI Search & Meeting Memory Engine — Pure C++ RAG",
-        sf::Style::Default,
-        sf::State::Windowed,
-        ctx
-    );
+    window.create(sf::VideoMode({winW, winH}), "Perplexity C++ | CS-216 Knowledge Engine",
+                  sf::Style::Default, sf::State::Windowed, ctx);
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(true);
-    window.requestFocus();
-
-    if (!fixedScreenshotSize) {
-        HWND hwnd = reinterpret_cast<HWND>(window.getNativeHandle());
-        if (hwnd) {
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-            SetForegroundWindow(hwnd);
-        }
-    }
-
     window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(winW), static_cast<float>(winH)})));
-    rebuildDotGrid();
-    ensureGraphLayout();
     return true;
 }
 
-void GUIManager::drawRoundedRect(float x, float y, float w, float h, float radius,
-                                 sf::Color fill, sf::Color outline, float thickness) {
+void GUIManager::drawDotGrid(float x, float y, float w, float h) {
+    const float step = 24.0f;
+    sf::VertexArray dots(sf::PrimitiveType::Triangles);
+    for (float py = snapPx(y + 12.0f); py < y + h - 4.0f; py += step) {
+        for (float px = snapPx(x + 12.0f); px < x + w - 4.0f; px += step) {
+            sf::Vertex v0{{px, py}, COL_DOT};
+            sf::Vertex v1{{px + 2.0f, py}, COL_DOT};
+            sf::Vertex v2{{px + 2.0f, py + 2.0f}, COL_DOT};
+            sf::Vertex v3{{px, py + 2.0f}, COL_DOT};
+            dots.append(v0); dots.append(v1); dots.append(v2);
+            dots.append(v0); dots.append(v2); dots.append(v3);
+        }
+    }
+    window.draw(dots);
+}
+
+void GUIManager::drawRoundedRect(float x, float y, float w, float h, float r,
+                                 sf::Color fill, sf::Color outline, float thick) {
     if (w <= 0.0f || h <= 0.0f) return;
-    float r = clampF(radius, 1.0f, minF(w * 0.5f, h * 0.5f));
-    const int segs = 7;
-    sf::ConvexShape shape(static_cast<std::size_t>(segs * 4));
+    float rad = clampF(r, 1.0f, minF(w * 0.5f, h * 0.5f));
+    const int segs = 6;
     const double PI = 3.14159265358979323846;
-
+    sf::ConvexShape shape(static_cast<std::size_t>(segs * 4));
     float sx = snapPx(x), sy = snapPx(y), sw = snapPx(w), sh = snapPx(h);
-    float cx[4] = { sx + sw - r, sx + sw - r, sx + r, sx + r };
-    float cy[4] = { sy + r,      sy + sh - r, sy + sh - r, sy + r };
-    double startA[4] = { -PI / 2.0, 0.0, PI / 2.0, PI };
-
-    int ptIdx = 0;
-    for (int corner = 0; corner < 4; ++corner) {
+    float cx[4] = { sx + sw - rad, sx + sw - rad, sx + rad, sx + rad };
+    float cy[4] = { sy + rad, sy + sh - rad, sy + sh - rad, sy + rad };
+    double ang0[4] = { -PI * 0.5, 0.0, PI * 0.5, PI };
+    int idx = 0;
+    for (int c = 0; c < 4; ++c) {
         for (int k = 0; k < segs; ++k) {
-            double ang = startA[corner] + (PI / 2.0) * static_cast<double>(k) / static_cast<double>(segs - 1);
-            shape.setPoint(static_cast<std::size_t>(ptIdx++), {
-                cx[corner] + r * static_cast<float>(std::cos(ang)),
-                cy[corner] + r * static_cast<float>(std::sin(ang))
+            double a = ang0[c] + (PI * 0.5) * static_cast<double>(k) / static_cast<double>(segs - 1);
+            shape.setPoint(static_cast<std::size_t>(idx++), {
+                cx[c] + rad * static_cast<float>(std::cos(a)),
+                cy[c] + rad * static_cast<float>(std::sin(a))
             });
         }
     }
     shape.setFillColor(fill);
     shape.setOutlineColor(outline);
-    shape.setOutlineThickness(thickness);
+    shape.setOutlineThickness(thick);
     window.draw(shape);
 }
 
-void GUIManager::drawElevatedCard(float x, float y, float w, float h, float radius,
-                                  sf::Color fill, sf::Color outline, float thickness) {
-    drawRoundedRect(x, y + 4.0f, w, h, radius, sf::Color(24, 27, 34, 8), sf::Color::Transparent, 0.0f);
-    drawRoundedRect(x, y + 2.0f, w, h, radius, sf::Color(24, 27, 34, 15), sf::Color::Transparent, 0.0f);
-    drawRoundedRect(x, y, w, h, radius, fill, outline, thickness);
+void GUIManager::drawElevatedCard(float x, float y, float w, float h, float r,
+                                  sf::Color fill, sf::Color outline, float thick) {
+    drawRoundedRect(x, y + 4.0f, w, h, r + 1.0f, COL_SHADOW_1, sf::Color::Transparent, 0.0f);
+    drawRoundedRect(x, y + 2.0f, w, h, r, COL_SHADOW_2, sf::Color::Transparent, 0.0f);
+    drawRoundedRect(x, y, w, h, r, fill, outline, thick);
+}
+
+void GUIManager::drawThickLine(float x1, float y1, float x2, float y2, float thick, sf::Color col) {
+    float dx = x2 - x1, dy = y2 - y1;
+    float len = std::sqrt(dx * dx + dy * dy);
+    if (len < 0.5f) return;
+    sf::RectangleShape bar({len, thick});
+    bar.setOrigin({0.0f, thick * 0.5f});
+    bar.setPosition({x1, y1});
+    bar.setRotation(sf::radians(std::atan2(dy, dx)));
+    bar.setFillColor(col);
+    window.draw(bar);
 }
 
 void GUIManager::drawText(const MyString& str, float x, float y, unsigned int size,
-                          sf::Color color, bool useMono, bool bold) {
+                          sf::Color color, bool mono, bool bold) {
     if (!fontLoaded || str.isEmpty()) return;
-    const sf::Font& f = (useMono && monoLoaded) ? monoFont : uiFont;
+    const sf::Font& f = (mono && monoLoaded) ? monoFont : uiFont;
     sf::Text txt(f, sf::String(str.c_str()), size);
     if (bold) txt.setStyle(sf::Text::Bold);
     txt.setPosition({snapPx(x), snapPx(y)});
@@ -470,113 +291,65 @@ void GUIManager::drawText(const MyString& str, float x, float y, unsigned int si
     window.draw(txt);
 }
 
-float GUIManager::measureTextWidth(const MyString& str, unsigned int size,
-                                   bool useMono, bool bold) const {
+float GUIManager::measureText(const MyString& str, unsigned int size, bool mono, bool bold) const {
     if (!fontLoaded || str.isEmpty()) return 0.0f;
-    const sf::Font& f = (useMono && monoLoaded) ? monoFont : uiFont;
+    const sf::Font& f = (mono && monoLoaded) ? monoFont : uiFont;
     sf::Text txt(f, sf::String(str.c_str()), size);
     if (bold) txt.setStyle(sf::Text::Bold);
     return txt.getLocalBounds().size.x;
 }
 
-void GUIManager::drawPill(const MyString& label, float x, float y, float h,
-                          sf::Color bg, sf::Color outline, sf::Color fg,
-                          unsigned int fontSize, float padX,
-                          bool withDot, sf::Color dotCol) {
-    float tw = measureTextWidth(label, fontSize);
-    float dotSpace = withDot ? 12.0f : 0.0f;
-    float w = tw + padX * 2.0f + dotSpace;
+float GUIManager::drawPill(const MyString& label, float x, float y, float h,
+                           sf::Color bg, sf::Color outline, sf::Color fg,
+                           unsigned int fontSize, float padX, bool bold) {
+    float w = measureText(label, fontSize, false, bold) + padX * 2.0f;
     drawRoundedRect(x, y, w, h, h * 0.5f, bg, outline, 1.0f);
-
-    float tx = x + padX;
-    if (withDot) {
-        float dr = 3.5f;
-        sf::CircleShape dot(dr);
-        dot.setFillColor(dotCol);
-        dot.setPosition({snapPx(x + padX), snapPx(y + (h - dr * 2.0f) * 0.5f)});
-        window.draw(dot);
-        tx += 12.0f;
-    }
-    float ty = y + (h - static_cast<float>(fontSize) * 1.25f) * 0.5f;
-    drawText(label, tx, ty, fontSize, fg, false, false);
+    drawText(label, x + padX, y + (h - static_cast<float>(fontSize) * 1.28f) * 0.5f, fontSize, fg, false, bold);
+    return w;
 }
 
-void GUIManager::drawCrispVectorLogo(float x, float y, float size) {
-    ThemePalette p = getPalette();
-    drawElevatedCard(x, y, size, size, size * 0.24f, p.surface, p.borderStrong, 1.1f);
-
-    float x1 = x + size * 0.28f, y1 = y + size * 0.68f;
-    float x2 = x + size * 0.50f, y2 = y + size * 0.28f;
-    float x3 = x + size * 0.74f, y3 = y + size * 0.62f;
-
-    sf::Vertex lines[6] = {
-        {{x1, y1}, p.borderStrong}, {{x2, y2}, p.borderStrong},
-        {{x2, y2}, p.borderStrong}, {{x3, y3}, p.borderStrong},
-        {{x1, y1}, p.borderStrong}, {{x3, y3}, p.borderStrong}
-    };
-    window.draw(lines, 6, sf::PrimitiveType::Lines);
-
-    float nr = size * 0.12f;
-    auto drawNode = [&](float nx, float ny, float rad, sf::Color col) {
-        sf::CircleShape c(rad);
-        c.setFillColor(col);
-        c.setPosition({nx - rad, ny - rad});
-        window.draw(c);
-        float hr = rad * 0.36f;
-        sf::CircleShape h(hr);
-        h.setFillColor(sf::Color(255, 255, 255, 210));
-        h.setPosition({nx - rad * 0.45f, ny - rad * 0.45f});
-        window.draw(h);
-    };
-    drawNode(x1, y1, nr, p.blue);
-    drawNode(x2, y2, nr * 1.12f, p.coral);
-    drawNode(x3, y3, nr, p.green);
-}
-
-MyString GUIManager::wrapTextManual(const MyString& text, const sf::Font& f,
-                                    unsigned int charSize, float maxWidth, bool bold) const {
-    if (text.isEmpty() || maxWidth < 36.0f) return text;
+MyString GUIManager::wrapText(const MyString& text, unsigned int size, float maxW, int maxLines, bool bold) const {
+    if (text.isEmpty() || maxW < 40.0f) return text;
     MyString out, line, word;
+    int lineCount = 1;
+    bool truncated = false;
 
     auto flushWord = [&]() {
-        if (word.isEmpty()) return;
-        MyString candidate = line.isEmpty() ? word : (line + MyString(" ") + word);
-        sf::Text probe(f, sf::String(candidate.c_str()), charSize);
-        if (bold) probe.setStyle(sf::Text::Bold);
-        if (probe.getLocalBounds().size.x <= maxWidth) {
-            line = candidate;
-        } else {
-            if (!line.isEmpty()) {
-                out.append(line);
-                out.pushBack('\n');
-                line = word;
+        if (word.isEmpty() || truncated) return;
+        MyString cand = line.isEmpty() ? word : (line + MyString(" ") + word);
+        if (measureText(cand, size, false, bold) <= maxW) {
+            line = cand;
+        } else if (!line.isEmpty()) {
+            if (maxLines > 0 && lineCount >= maxLines) {
+                int cut = line.length() > 4 ? line.length() - 3 : line.length();
+                out = out + line.substr(0, cut) + MyString("...");
+                line.clear();
+                truncated = true;
             } else {
-                MyString chunk;
-                for (int k = 0; k < word.length(); ++k) {
-                    MyString nxt = chunk;
-                    nxt.pushBack(word[k]);
-                    sf::Text tp(f, sf::String(nxt.c_str()), charSize);
-                    if (bold) tp.setStyle(sf::Text::Bold);
-                    if (tp.getLocalBounds().size.x > maxWidth && !chunk.isEmpty()) {
-                        out.append(chunk);
-                        out.pushBack('\n');
-                        chunk.clear();
-                    }
-                    chunk.pushBack(word[k]);
-                }
-                line = chunk;
+                out = out + line + MyString("\n");
+                ++lineCount;
+                line = word;
             }
+        } else {
+            line = word;
         }
         word.clear();
     };
 
-    for (int i = 0; i < text.length(); ++i) {
+    for (int i = 0; i < text.length() && !truncated; ++i) {
         char c = text[i];
         if (c == '\r') continue;
         if (c == '\n') {
             flushWord();
-            out.append(line);
-            out.pushBack('\n');
+            if (truncated) break;
+            if (maxLines > 0 && lineCount >= maxLines) {
+                out = out + line;
+                line.clear();
+                truncated = true;
+                break;
+            }
+            out = out + line + MyString("\n");
+            ++lineCount;
             line.clear();
         } else if (c == ' ' || c == '\t') {
             flushWord();
@@ -585,2119 +358,1697 @@ MyString GUIManager::wrapTextManual(const MyString& text, const sf::Font& f,
         }
     }
     flushWord();
-    if (!line.isEmpty()) out.append(line);
+    if (!truncated && !line.isEmpty()) out = out + line;
     return out;
 }
 
 void GUIManager::applySuggestion(int idx) {
     if (idx < 0 || idx >= suggestions.size()) return;
-    MyString chosen = suggestions[idx];
     int cut = inputBuffer.length();
     while (cut > 0 && myIsAlphaNum(inputBuffer[cut - 1])) --cut;
-    inputBuffer = inputBuffer.substr(0, cut);
-    inputBuffer.append(chosen);
-    inputBuffer.pushBack(' ');
+    inputBuffer = inputBuffer.substr(0, cut) + suggestions[idx] + MyString(" ");
     suggestions.clear();
-    hoveredSuggestion = -1;
 }
 
-void GUIManager::triggerSearch(const MyString& query, const MyString& teamMode) {
+void GUIManager::runSearch(const MyString& query, const MyString& catMode) {
     MyString trimmed = query.trim();
-    if (trimmed.isEmpty()) {
-        toastMessage = "Type a query or click a starter query chip.";
-        toastTimer = 2.0f;
-        return;
+    if (trimmed.isEmpty()) return;
+    MyString mode = (catMode.isEmpty() || catMode.equalsIgnoreCase("All")) ? MyString("ALL") : catMode;
+    for (int i = 0; i < categoryOptions.size(); ++i) {
+        if (categoryOptions[i].equalsIgnoreCase(catMode)) { categoryIdx = i; break; }
     }
-    selectedTeamMode = teamMode.isEmpty() ? MyString("AUTO") : teamMode;
+    if (mode.equalsIgnoreCase("ALL")) categoryIdx = 0;
+
+    inputBuffer = trimmed;
     suggestions.clear();
-    teamMenuOpen = false;
-    startersMenuOpen = false;
-    hoveredSuggestion = -1;
-    activeView = 0;
-    app.executeSearch(trimmed, selectedTeamMode, true, true);
-    inputBuffer.clear();
-    scrollToLatestPending = true;
+    forceHeroView = false;
+    readerExplicitlyOpened = false;
+    drawerMode = 0;
+    activeTab = 0;
+    feedScrollY = 0.0f;
+    readerScrollY = 0.0f;
+    app.executeSearch(trimmed, mode, true);
 }
 
-void GUIManager::jumpToGraphForTurn(const ConversationTurn& turn) {
-    int targetMeetingIdx = -1;
-    if (turn.selectedHitIdx >= 0 && turn.selectedHitIdx < turn.hits.size() && turn.hits[turn.selectedHitIdx].turn) {
-        targetMeetingIdx = turn.hits[turn.selectedHitIdx].turn->meetingIdx;
-    } else if (!turn.answer.citations.isEmpty() && turn.answer.citations[0].turn) {
-        targetMeetingIdx = turn.answer.citations[0].turn->meetingIdx;
-    } else if (!turn.hits.isEmpty() && turn.hits[0].turn) {
-        targetMeetingIdx = turn.hits[0].turn->meetingIdx;
+// ============================================================================
+// Top Navigation Bar & Toast
+// ============================================================================
+
+void GUIManager::drawTopBar(float mx, float my) {
+    float wf = static_cast<float>(winW);
+    sf::RectangleShape shadow({wf, 3.0f});
+    shadow.setPosition({0.0f, 56.0f});
+    shadow.setFillColor(COL_SHADOW_1);
+    window.draw(shadow);
+
+    sf::RectangleShape bg({wf, 56.0f});
+    bg.setFillColor(COL_WHITE);
+    window.draw(bg);
+
+    sf::RectangleShape sep({wf, 1.0f});
+    sep.setPosition({0.0f, 55.0f});
+    sep.setFillColor(COL_BORDER);
+    window.draw(sep);
+
+    // Left: Vector Node Logo + Brand Title (click returns to Hero view)
+    logoRect = ClickRect(20.0f, 10.0f, 194.0f, 36.0f);
+    bool logoHover = logoRect.contains(mx, my);
+    drawRoundedRect(24.0f, 14.0f, 28.0f, 28.0f, 8.0f,
+                    logoHover ? sf::Color(206, 66, 39) : COL_CORAL, COL_CORAL, 0.0f);
+    drawThickLine(32.0f, 24.0f, 44.0f, 21.0f, 1.6f, COL_WHITE);
+    drawThickLine(32.0f, 24.0f, 41.0f, 34.0f, 1.6f, COL_WHITE);
+    drawThickLine(44.0f, 21.0f, 41.0f, 34.0f, 1.4f, sf::Color(255, 255, 255, 190));
+    float nx[3] = {32.0f, 44.0f, 41.0f};
+    float ny[3] = {24.0f, 21.0f, 34.0f};
+    for (int i = 0; i < 3; ++i) {
+        sf::CircleShape node(2.8f);
+        node.setOrigin({2.8f, 2.8f});
+        node.setPosition({nx[i], ny[i]});
+        node.setFillColor(COL_WHITE);
+        window.draw(node);
     }
-
-    if (targetMeetingIdx >= 0 && targetMeetingIdx < app.getGraph().getNodeCount()) {
-        app.jumpToMeeting(targetMeetingIdx);
-        const MyString& tid = app.getGraph().getNode(targetMeetingIdx).teamId;
-        if (!selectedGraphTeam.equalsIgnoreCase("ALL") && !selectedGraphTeam.equalsIgnoreCase(tid)) {
-            selectedGraphTeam = tid;
-        }
-    }
-    teamMenuOpen = false;
-    startersMenuOpen = false;
-    suggestions.clear();
-    graphSideScrollY = 0.0f;
-    activeView = 1;
-}
-
-void GUIManager::drawTopNavBar(const ThemePalette& p, float mx, float my) {
-    const float barH = 56.0f;
-    float winWf = static_cast<float>(winW);
-
-    sf::RectangleShape barBg({winWf, barH});
-    barBg.setPosition({0.0f, 0.0f});
-    barBg.setFillColor(sf::Color(255, 255, 255, 248));
-    window.draw(barBg);
-
-    sf::RectangleShape barLine({winWf, 1.0f});
-    barLine.setPosition({0.0f, barH});
-    barLine.setFillColor(p.border);
-    window.draw(barLine);
-
-    sf::RectangleShape barShade({winWf, 3.0f});
-    barShade.setPosition({0.0f, barH + 1.0f});
-    barShade.setFillColor(sf::Color(24, 27, 34, 9));
-    window.draw(barShade);
-
-    // Left: Crisp vector logo + AI SEARCH + 27 Meetings | 7 Teams pill
-    float padX = 18.0f;
-    float logoSz = 26.0f;
-    drawCrispVectorLogo(padX, (barH - logoSz) * 0.5f, logoSz);
-
-    float brandX = padX + logoSz + 10.0f;
-    float brandW = measureTextWidth(MyString("AI SEARCH"), 14, false, true);
-    drawText(MyString("AI SEARCH"), brandX, 19.0f, 14, p.text, false, true);
-    float brandRight = brandX + brandW;
+    drawText(MyString("PERPLEXITY C++"), 60.0f, 17.0f, 16, COL_INK, false, true);
 
     const CorpusStats& st = app.getStats();
-    MyString badge = fmtInt(st.totalMeetings) + MyString(" Meetings | ") + fmtInt(app.getTeams().size()) + MyString(" Teams");
-    float badgeW = measureTextWidth(badge, 10) + 18.0f;
-    float badgeX = brandRight + 12.0f;
-    drawPill(badge, badgeX, 16.0f, 24.0f, p.blueBg, p.border, p.blue, 10, 9.0f);
-    logoRect = ClickRect(padX - 4.0f, 10.0f, (badgeX + badgeW) - padX + 8.0f, 36.0f);
+    MyString corpusPill = fmtInt(st.totalDocs) + MyString(" Docs  |  ")
+                        + fmtInt(app.getCategories().size()) + MyString(" Categories");
+    drawPill(corpusPill, 220.0f, 15.0f, 26.0f, COL_ALT, COL_BORDER, COL_MUTED, 11, 10.0f, false);
 
-    // Center: Search | Graph 2-tab pill switcher
+    // Center: 2 Clean Tabs (Search | Graph)
+    float segW = 192.0f;
+    float segX = snapPx((wf - segW) * 0.5f);
+    drawRoundedRect(segX, 10.0f, segW, 36.0f, 18.0f, COL_ALT, COL_BORDER, 1.0f);
     const char* tabLabels[2] = { "Search", "Graph" };
-    float tabW[2] = {
-        measureTextWidth(MyString(tabLabels[0]), 12, false, activeView == 0) + 32.0f,
-        measureTextWidth(MyString(tabLabels[1]), 12, false, activeView == 1) + 32.0f
-    };
-    float totalTabsW = tabW[0] + tabW[1] + 8.0f;
-    float tabX = maxF(badgeX + badgeW + 14.0f, (winWf - totalTabsW) * 0.5f);
-    float tabY = 13.0f;
-    float tabH = 30.0f;
-
-    drawRoundedRect(tabX - 4.0f, tabY - 3.0f, totalTabsW + 8.0f, tabH + 6.0f, (tabH + 6.0f) * 0.5f,
-                    p.surfaceAlt, p.border, 1.0f);
-
-    for (int i = 0; i < 2; ++i) {
-        ClickRect r(tabX, tabY, tabW[i], tabH);
-        tabRects[i] = r;
-        bool active = (activeView == i);
-        bool hov = r.contains(mx, my);
-        if (active || hov) {
-            drawRoundedRect(r.x, r.y, r.w, r.h, tabH * 0.5f,
-                            active ? p.surface : p.bg,
-                            active ? p.coral : p.border, active ? 1.2f : 1.0f);
+    for (int t = 0; t < 2; ++t) {
+        float tx = segX + 3.0f + static_cast<float>(t) * 93.0f;
+        tabRects[t] = ClickRect(tx, 13.0f, 93.0f, 30.0f);
+        bool active = (activeTab == t);
+        bool hov = tabRects[t].contains(mx, my);
+        if (active) {
+            drawRoundedRect(tx, 13.0f, 93.0f, 30.0f, 15.0f, COL_WHITE, COL_BORDER, 1.0f);
+        } else if (hov) {
+            drawRoundedRect(tx, 13.0f, 93.0f, 30.0f, 15.0f, sf::Color(255, 255, 255, 130), sf::Color::Transparent, 0.0f);
         }
-        drawText(MyString(tabLabels[i]), r.x + 16.0f, r.y + 7.0f, 12,
-                 active ? p.coral : (hov ? p.text : p.muted), false, active);
-        tabX += tabW[i] + 8.0f;
+        MyString lbl(tabLabels[t]);
+        float tw = measureText(lbl, 13, false, active);
+        drawText(lbl, tx + (93.0f - tw) * 0.5f, 19.0f, 13, active ? COL_CORAL : COL_MUTED, false, active);
     }
 
-    // Right: Static status pill "Pure C++ RAG (Offline)" with emerald dot
-    MyString statusLbl("Pure C++ RAG (Offline)");
-    float statusW = measureTextWidth(statusLbl, 11) + 34.0f;
-    float statusX = winWf - 18.0f - statusW;
-    drawPill(statusLbl, statusX, 15.0f, 26.0f, p.greenBg, p.border, p.green, 11, 11.0f, true, p.green);
+    // Right: Library (AVL), History, Reload Docs
+    float rx = wf - 24.0f;
+    MyString reloadLbl("Reload Docs");
+    float reloadW = measureText(reloadLbl, 12, false, true) + 24.0f;
+    rx -= reloadW;
+    reloadBtnRect = ClickRect(rx, 12.0f, reloadW, 32.0f);
+    bool reloadHov = reloadBtnRect.contains(mx, my);
+    drawRoundedRect(rx, 12.0f, reloadW, 32.0f, 9.0f,
+                    reloadHov ? COL_CORAL_BG : COL_WHITE,
+                    reloadHov ? COL_CORAL : COL_BORDER, 1.0f);
+    drawText(reloadLbl, rx + 12.0f, 20.0f, 12, reloadHov ? COL_CORAL : COL_INK, false, true);
+
+    rx -= 8.0f;
+    int histCount = app.getQueryHistory().size();
+    MyString histLbl = (histCount > 0)
+        ? (MyString("History (") + fmtInt(histCount) + MyString(")"))
+        : MyString("History");
+    float histW = measureText(histLbl, 12, false, drawerMode == 2) + 24.0f;
+    rx -= histW;
+    historyBtnRect = ClickRect(rx, 12.0f, histW, 32.0f);
+    bool histActive = (drawerMode == 2);
+    bool histHov = historyBtnRect.contains(mx, my);
+    drawRoundedRect(rx, 12.0f, histW, 32.0f, 9.0f,
+                    histActive ? COL_COBALT_BG : (histHov ? COL_ALT : COL_WHITE),
+                    histActive ? COL_COBALT : COL_BORDER, 1.0f);
+    drawText(histLbl, rx + 12.0f, 20.0f, 12, histActive ? COL_COBALT : COL_INK, false, histActive);
+
+    rx -= 8.0f;
+    MyString libLbl("Library (AVL)");
+    float libW = measureText(libLbl, 12, false, drawerMode == 1) + 24.0f;
+    rx -= libW;
+    libraryBtnRect = ClickRect(rx, 12.0f, libW, 32.0f);
+    bool libActive = (drawerMode == 1);
+    bool libHov = libraryBtnRect.contains(mx, my);
+    drawRoundedRect(rx, 12.0f, libW, 32.0f, 9.0f,
+                    libActive ? COL_EMERALD_BG : (libHov ? COL_ALT : COL_WHITE),
+                    libActive ? COL_EMERALD : COL_BORDER, 1.0f);
+    drawText(libLbl, rx + 12.0f, 20.0f, 12, libActive ? COL_EMERALD : COL_INK, false, libActive);
 }
 
-void GUIManager::drawComposerBar(const ThemePalette& p, float mx, float my,
-                                 float colX, float colW, float compY, float compH) {
-    MyString backLbl = MyString("< Back (") + fmtInt(app.getHistoryCount()) + MyString(")");
-    MyString clearLbl("x Clear");
-    MyString startersLbl("Starters");
+void GUIManager::drawToast() {
+    if (toastTimer <= 0.0f || toastMessage.isEmpty()) return;
+    float tw = measureText(toastMessage, 12, false, true) + 34.0f;
+    float tx = static_cast<float>(winW) - tw - 24.0f;
+    float ty = 66.0f;
+    drawElevatedCard(tx, ty, tw, 34.0f, 10.0f, COL_EMERALD_BG, COL_EMERALD, 1.2f);
+    sf::CircleShape dot(4.0f);
+    dot.setOrigin({4.0f, 4.0f});
+    dot.setPosition({tx + 14.0f, ty + 17.0f});
+    dot.setFillColor(COL_EMERALD);
+    window.draw(dot);
+    drawText(toastMessage, tx + 24.0f, ty + 9.0f, 12, COL_EMERALD, false, true);
+}
 
-    float startersW = measureTextWidth(startersLbl, 11, false, true) + 22.0f;
-    float backW = measureTextWidth(backLbl, 11, false, true) + 22.0f;
-    float clearW = measureTextWidth(clearLbl, 11, false, true) + 20.0f;
+// ============================================================================
+// Tab 0 — Hero State (Perplexity Landing)
+// ============================================================================
 
-    float rightTotalW = startersW + 8.0f + backW + 8.0f + clearW;
-    float barW = maxF(320.0f, colW - rightTotalW - 10.0f);
-    composerBarRect = ClickRect(colX, compY, colW, compH);
+void GUIManager::drawHeroView(float mx, float my) {
+    float wf = static_cast<float>(winW);
+    float hf = static_cast<float>(winH);
+    bool compactH = (hf < 740.0f);
+    float heroW = minF(780.0f, wf - 80.0f);
+    float hx = snapPx((wf - heroW) * 0.5f);
+    float cy = compactH ? maxF(68.0f, (hf - 56.0f) * 0.05f + 54.0f)
+                        : maxF(86.0f, (hf - 56.0f) * 0.13f + 40.0f);
 
-    // Main input pill: [Team Scope v] | [Text Input] | [x] | [> Send]
-    drawElevatedCard(colX, compY, barW, compH, compH * 0.5f, p.surface,
-                     searchFocused ? p.coral : p.borderStrong, searchFocused ? 1.5f : 1.0f);
+    suggRects.clear();
+    heroCatRects.clear();
+    presetRects.clear();
+    backBtnRect = ClickRect();
+    catBtnRect = ClickRect();
+    traceToggleRect = ClickRect();
+    voiceBtnRect = ClickRect();
+    exploreGraphBtnRect = ClickRect();
+    sourceCardRects.clear();
+    relatedChipRects.clear();
 
-    MyString teamLbl = selectedTeamMode.equals("AUTO")
-        ? MyString("AUTO v")
-        : (selectedTeamMode.equals("ALL") ? MyString("ALL v") : (selectedTeamMode + MyString(" v")));
-    float tdW = maxF(82.0f, measureTextWidth(teamLbl, 11, false, true) + 22.0f);
-    teamDropRect = ClickRect(colX + 6.0f, compY + 6.0f, tdW, compH - 12.0f);
-    drawRoundedRect(teamDropRect.x, teamDropRect.y, teamDropRect.w, teamDropRect.h, (compH - 12.0f) * 0.5f,
-                    teamMenuOpen ? p.blueBg : p.surfaceAlt,
-                    teamMenuOpen ? p.blue : p.border, 1.0f);
-    drawText(teamLbl, teamDropRect.x + 11.0f, teamDropRect.y + 9.0f, 11,
-             teamMenuOpen ? p.blue : p.text, false, true);
+    // Eyebrow pill
+    MyString eyebrow("PURE C++17 ZERO-STL KNOWLEDGE ENGINE");
+    float ew = measureText(eyebrow, 11, false, true) + 24.0f;
+    drawPill(eyebrow, (wf - ew) * 0.5f, cy, 24.0f, COL_CORAL_BG, sf::Color(242, 188, 176), COL_CORAL, 11, 12.0f, true);
+    cy += 38.0f;
 
-    float btnD = compH - 12.0f;
-    searchBtnRect = ClickRect(colX + barW - btnD - 6.0f, compY + 6.0f, btnD, btnD);
-    sf::CircleShape sendCirc(btnD * 0.5f);
-    sendCirc.setFillColor(searchBtnRect.contains(mx, my) ? sf::Color(198, 62, 36) : p.coral);
-    sendCirc.setPosition({searchBtnRect.x, searchBtnRect.y});
-    window.draw(sendCirc);
-    float goW = measureTextWidth(MyString(">"), 13, true, true);
-    drawText(MyString(">"), searchBtnRect.x + (btnD - goW) * 0.5f, searchBtnRect.y + 8.0f, 13, sf::Color::White, true, true);
+    // Editorial Headline & Subtitle
+    MyString headline("Ask anything across your CS & AI Knowledge Base");
+    float hw = measureText(headline, 28, false, true);
+    drawText(headline, (wf - hw) * 0.5f, cy, 28, COL_INK, false, true);
+    cy += 42.0f;
 
-    float inX = teamDropRect.x + teamDropRect.w + 10.0f;
-    float inRight = searchBtnRect.x - 8.0f;
-    if (!inputBuffer.isEmpty()) {
-        float cSz = 22.0f;
-        inputClearIconRect = ClickRect(searchBtnRect.x - cSz - 8.0f, compY + (compH - cSz) * 0.5f, cSz, cSz);
-        bool cHov = inputClearIconRect.contains(mx, my);
-        drawRoundedRect(inputClearIconRect.x, inputClearIconRect.y, cSz, cSz, 11.0f, p.surfaceAlt,
-                        cHov ? p.coral : p.border, 1.0f);
-        drawText(MyString("x"), inputClearIconRect.x + 7.0f, inputClearIconRect.y + 3.0f, 11,
-                 cHov ? p.coral : p.muted, true, true);
-        inRight = inputClearIconRect.x - 8.0f;
-    } else {
-        inputClearIconRect = ClickRect();
-    }
+    MyString sub("Grounded offline synthesis with sentence-level citations, AVL catalog, and semantic concept graph.");
+    float sw = measureText(sub, 14, false, false);
+    drawText(sub, (wf - sw) * 0.5f, cy, 14, COL_MUTED, false, false);
+    cy += 38.0f;
 
-    float inW = maxF(60.0f, inRight - inX);
-    inputRect = ClickRect(inX, compY + 4.0f, inW, compH - 8.0f);
+    // Prominent Elevated Search Bar
+    inputRect = ClickRect(hx, cy, heroW, 56.0f);
+    drawElevatedCard(hx, cy, heroW, 56.0f, 16.0f, COL_WHITE,
+                     inputFocused ? COL_CORAL : COL_BORDER, inputFocused ? 1.6f : 1.0f);
 
-    bool caretOn = (static_cast<int>(caretTimer * 2.0f) % 2 == 0);
+    // Magnifying glass vector icon
+    sf::CircleShape lens(7.0f);
+    lens.setPosition({hx + 20.0f, cy + 19.0f});
+    lens.setFillColor(sf::Color::Transparent);
+    lens.setOutlineColor(COL_MUTED);
+    lens.setOutlineThickness(1.8f);
+    window.draw(lens);
+    drawThickLine(hx + 32.0f, cy + 31.0f, hx + 37.0f, cy + 36.0f, 1.8f, COL_MUTED);
+
+    // Search CTA inside bar
+    float btnW = 92.0f;
+    searchBtnRect = ClickRect(hx + heroW - btnW - 8.0f, cy + 8.0f, btnW, 40.0f);
+    bool askHov = searchBtnRect.contains(mx, my);
+    drawRoundedRect(searchBtnRect.x, searchBtnRect.y, btnW, 40.0f, 11.0f,
+                    askHov ? sf::Color(206, 66, 39) : COL_CORAL, COL_CORAL, 0.0f);
+    MyString askLbl("Ask ->");
+    float aw = measureText(askLbl, 14, false, true);
+    drawText(askLbl, searchBtnRect.x + (btnW - aw) * 0.5f, searchBtnRect.y + 11.0f, 14, COL_WHITE, false, true);
+
+    // Editable input text + caret
+    float textMaxW = heroW - btnW - 70.0f;
     if (inputBuffer.isEmpty()) {
-        if (searchFocused && caretOn) {
-            sf::RectangleShape caret({2.0f, 17.0f});
-            caret.setPosition({inX + 2.0f, compY + (compH - 17.0f) * 0.5f});
-            caret.setFillColor(p.coral);
+        drawText(MyString("Ask about Transformers, BM25, AVL rotations, Dijkstra, TCP..."),
+                 hx + 48.0f, cy + 18.0f, 15, sf::Color(152, 158, 170));
+        if (inputFocused && std::fmod(caretTimer, 1.0f) < 0.55f) {
+            sf::RectangleShape caret({1.8f, 22.0f});
+            caret.setPosition({snapPx(hx + 47.0f), cy + 17.0f});
+            caret.setFillColor(COL_CORAL);
             window.draw(caret);
         }
-        MyString ph = (inW >= 340.0f)
-            ? MyString("Ask a question about the AMI meetings... (Tab: Trie autocomplete)")
-            : MyString("Ask AMI meetings... (Tab: autocomplete)");
-        drawText(ph, inX + 8.0f, compY + 15.0f, 12, p.muted);
     } else {
-        MyString vis = inputBuffer;
-        while (vis.length() > 4 && measureTextWidth(vis, 12) > inW - 10.0f) {
-            vis = vis.substr(1, vis.length() - 1);
+        MyString shown = inputBuffer;
+        while (shown.length() > 4 && measureText(shown, 15) > textMaxW) {
+            shown = shown.substr(1, shown.length() - 1);
         }
-        drawText(vis, inX + 2.0f, compY + 15.0f, 12, p.text);
-        if (searchFocused && caretOn) {
-            float cx = inX + 2.0f + measureTextWidth(vis, 12) + 2.0f;
-            sf::RectangleShape caret({2.0f, 17.0f});
-            caret.setPosition({cx, compY + (compH - 17.0f) * 0.5f});
-            caret.setFillColor(p.coral);
+        drawText(shown, hx + 48.0f, cy + 18.0f, 15, COL_INK);
+        if (inputFocused && std::fmod(caretTimer, 1.0f) < 0.55f) {
+            float cxCaret = hx + 49.0f + measureText(shown, 15);
+            sf::RectangleShape caret({1.8f, 22.0f});
+            caret.setPosition({snapPx(cxCaret), cy + 17.0f});
+            caret.setFillColor(COL_CORAL);
+            window.draw(caret);
+        }
+    }
+    cy += compactH ? 62.0f : 68.0f;
+
+    // Inline Trie Autocomplete Chips (when typing)
+    if (!suggestions.isEmpty()) {
+        float sx = hx + 6.0f;
+        drawText(MyString("Trie:"), sx, cy + 5.0f, 12, COL_MUTED, true, true);
+        sx += 44.0f;
+        for (int i = 0; i < suggestions.size() && i < 6; ++i) {
+            float pw = measureText(suggestions[i], 12, false, false) + 22.0f;
+            if (sx + pw > hx + heroW) break;
+            ClickRect r(sx, cy, pw, 26.0f);
+            suggRects.pushBack(r);
+            bool hov = r.contains(mx, my);
+            drawPill(suggestions[i], sx, cy, 26.0f,
+                     hov ? COL_CORAL_BG : COL_WHITE,
+                     hov ? COL_CORAL : COL_BORDER,
+                     hov ? COL_CORAL : COL_INK, 12, 11.0f, false);
+            sx += pw + 8.0f;
+        }
+        cy += compactH ? 32.0f : 38.0f;
+    }
+
+    // Category Filter Pills (centered)
+    float totalCatW = 0.0f;
+    for (int i = 0; i < categoryOptions.size(); ++i) {
+        totalCatW += measureText(categoryOptions[i], 12, false, i == categoryIdx) + 28.0f;
+        if (i + 1 < categoryOptions.size()) totalCatW += 8.0f;
+    }
+    float catX = snapPx((wf - totalCatW) * 0.5f);
+    for (int i = 0; i < categoryOptions.size(); ++i) {
+        bool active = (i == categoryIdx);
+        float pw = measureText(categoryOptions[i], 12, false, active) + 28.0f;
+        ClickRect r(catX, cy, pw, 30.0f);
+        heroCatRects.pushBack(r);
+        bool hov = r.contains(mx, my);
+        sf::Color accent = (i == 0) ? COL_INK : categoryColor(categoryOptions[i]);
+        sf::Color bg = active ? accent : (hov ? COL_ALT : COL_WHITE);
+        sf::Color border = active ? accent : (hov ? accent : COL_BORDER);
+        sf::Color fg = active ? COL_WHITE : COL_INK;
+        drawPill(categoryOptions[i], catX, cy, 30.0f, bg, border, fg, 12, 14.0f, active);
+        catX += pw + 8.0f;
+    }
+    cy += compactH ? 42.0f : 54.0f;
+
+    // Starter Questions 2x2 Grid
+    drawText(MyString("STARTER QUESTIONS"), hx + 2.0f, cy, 11, COL_MUTED, false, true);
+    cy += 20.0f;
+
+    const DynamicArray<PresetQuery>& presets = app.getPresets();
+    int gridCount = presets.size() < 4 ? presets.size() : 4;
+    float gap = compactH ? 10.0f : 14.0f;
+    float cardW = (heroW - gap) * 0.5f;
+    float cardH = compactH ? 88.0f : 98.0f;
+    float cardsBottom = cy;
+    for (int i = 0; i < gridCount; ++i) {
+        int row = i / 2;
+        int col = i % 2;
+        float px = hx + static_cast<float>(col) * (cardW + gap);
+        float py = cy + static_cast<float>(row) * (cardH + gap);
+        if (py + cardH > cardsBottom) cardsBottom = py + cardH;
+        ClickRect r(px, py, cardW, cardH);
+        presetRects.pushBack(r);
+        bool hov = r.contains(mx, my);
+        drawElevatedCard(px, py, cardW, cardH, 12.0f, COL_WHITE,
+                         hov ? COL_CORAL : COL_BORDER, hov ? 1.5f : 1.0f);
+
+        sf::Color cCol = categoryColor(presets[i].category);
+        sf::Color cBg = categoryBgColor(presets[i].category);
+        drawPill(presets[i].category, px + 14.0f, py + 12.0f, 22.0f, cBg, cBg, cCol, 11, 9.0f, true);
+        drawText(MyString("->"), px + cardW - 28.0f, py + 13.0f, 13, hov ? COL_CORAL : COL_MUTED, false, true);
+
+        MyString wrapped = wrapText(presets[i].query, 13, cardW - 28.0f, 2);
+        DynamicArray<MyString> lines(4);
+        splitLines(wrapped, lines);
+        for (int li = 0; li < lines.size(); ++li) {
+            drawText(lines[li], px + 14.0f, py + 42.0f + static_cast<float>(li) * 19.0f, 13, COL_INK, false, false);
+        }
+    }
+
+    // Subtle Editorial Footer (only when there is clean vertical clearance)
+    if (cardsBottom + 20.0f < hf - 32.0f) {
+        MyString foot("7 Custom Data Structures:  DoublyLinkedList  |  Stack  |  HashTable  |  Trie  |  AVLTree  |  MaxHeap & MinHeap  |  WeightedGraph");
+        float fw = measureText(foot, 11, false, false);
+        drawText(foot, (wf - fw) * 0.5f, hf - 32.0f, 11, COL_MUTED, false, false);
+    }
+}
+
+// ============================================================================
+// Tab 0 — Answer State (Perplexity Answer Feed + Live Document Reader)
+// ============================================================================
+
+void GUIManager::drawAnswerView(float mx, float my) {
+    float wf = static_cast<float>(winW);
+    float hf = static_cast<float>(winH);
+    const float margin = 24.0f;
+    const float topY = 68.0f;
+
+    suggRects.clear();
+    heroCatRects.clear();
+    presetRects.clear();
+    sourceCardRects.clear();
+    relatedChipRects.clear();
+    relatedChipQueries.clear();
+
+    // Compact Top Search Strip
+    int backCount = app.getHistoryCount();
+    MyString backLbl = MyString("Stack < Back (") + fmtInt(backCount) + MyString(")");
+    float backW = measureText(backLbl, 12, false, true) + 24.0f;
+    backBtnRect = ClickRect(margin, topY, backW, 40.0f);
+    bool backHov = (backCount > 0) && backBtnRect.contains(mx, my);
+    drawRoundedRect(margin, topY, backW, 40.0f, 10.0f,
+                    backHov ? COL_ALT : COL_WHITE,
+                    backHov ? COL_INK : COL_BORDER, 1.0f);
+    drawText(backLbl, margin + 12.0f, topY + 12.0f, 12,
+             backCount > 0 ? COL_INK : sf::Color(175, 178, 186), false, true);
+
+    MyString activeCat = (categoryIdx >= 0 && categoryIdx < categoryOptions.size())
+                         ? categoryOptions[categoryIdx] : MyString("All");
+    MyString catLbl = MyString("Category: ") + activeCat;
+    float catW = maxF(146.0f, measureText(catLbl, 12, false, true) + 26.0f);
+    catBtnRect = ClickRect(wf - margin - catW, topY, catW, 40.0f);
+    bool catHov = catBtnRect.contains(mx, my);
+    sf::Color catCol = (categoryIdx == 0) ? COL_INK : categoryColor(activeCat);
+    drawRoundedRect(catBtnRect.x, topY, catW, 40.0f, 10.0f,
+                    catHov ? COL_ALT : COL_WHITE,
+                    catHov ? catCol : COL_BORDER, 1.0f);
+    drawText(catLbl, catBtnRect.x + 13.0f, topY + 12.0f, 12, catCol, false, true);
+
+    float inX = margin + backW + 10.0f;
+    float inW = catBtnRect.x - 10.0f - inX;
+    inputRect = ClickRect(inX, topY, inW, 40.0f);
+    drawRoundedRect(inX, topY, inW, 40.0f, 10.0f, COL_WHITE,
+                    inputFocused ? COL_CORAL : COL_BORDER, inputFocused ? 1.5f : 1.0f);
+
+    float askW = 68.0f;
+    searchBtnRect = ClickRect(inX + inW - askW - 5.0f, topY + 5.0f, askW, 30.0f);
+    bool askHov = searchBtnRect.contains(mx, my);
+    drawRoundedRect(searchBtnRect.x, searchBtnRect.y, askW, 30.0f, 8.0f,
+                    askHov ? sf::Color(206, 66, 39) : COL_CORAL, COL_CORAL, 0.0f);
+    float aw = measureText(MyString("Ask"), 12, false, true);
+    drawText(MyString("Ask"), searchBtnRect.x + (askW - aw) * 0.5f, searchBtnRect.y + 7.0f, 12, COL_WHITE, false, true);
+
+    float maxInTextW = inW - askW - 30.0f;
+    if (inputBuffer.isEmpty()) {
+        MyString placeholder = inputFocused ? MyString("Ask a follow-up question...") : app.getCurrentQuery();
+        if (placeholder.isEmpty()) placeholder = MyString("Ask a question...");
+        MyString shownIn = fitTextToWidth(placeholder, 13, maxInTextW);
+        drawText(shownIn, inX + 14.0f, topY + 11.0f, 13, COL_MUTED);
+        if (inputFocused && std::fmod(caretTimer, 1.0f) < 0.55f) {
+            sf::RectangleShape caret({1.6f, 18.0f});
+            caret.setPosition({snapPx(inX + 13.0f), topY + 11.0f});
+            caret.setFillColor(COL_CORAL);
+            window.draw(caret);
+        }
+    } else {
+        MyString shownIn = inputBuffer;
+        while (shownIn.length() > 4 && measureText(shownIn, 13) > maxInTextW) {
+            shownIn = shownIn.substr(1, shownIn.length() - 1);
+        }
+        drawText(shownIn, inX + 14.0f, topY + 11.0f, 13, COL_INK);
+        if (inputFocused && std::fmod(caretTimer, 1.0f) < 0.55f) {
+            float cxCaret = inX + 15.0f + measureText(shownIn, 13);
+            sf::RectangleShape caret({1.6f, 18.0f});
+            caret.setPosition({snapPx(cxCaret), topY + 11.0f});
+            caret.setFillColor(COL_CORAL);
             window.draw(caret);
         }
     }
 
-    // Right-side Composer Utility Buttons: [x Clear] [< Back (N)] [Starters]
-    float ux = colX + barW + 10.0f;
+    // 2-Column Split Geometry
+    const float colY = 122.0f;
+    const float colH = hf - colY - 18.0f;
+    const float gap = 18.0f;
+    const float leftW = snapPx((wf - margin * 2.0f - gap) * 0.56f);
+    const float rightX = margin + leftW + gap;
+    const float rightW = wf - margin - rightX;
 
-    clearChatBtnRect = ClickRect(ux, compY, clearW, compH);
-    bool canClear = !app.getConversation().isEmpty() || !inputBuffer.isEmpty();
-    bool clrHov = canClear && clearChatBtnRect.contains(mx, my);
-    drawElevatedCard(clearChatBtnRect.x, clearChatBtnRect.y, clearChatBtnRect.w, clearChatBtnRect.h, compH * 0.5f,
-                     clrHov ? p.coralBg : p.surface,
-                     clrHov ? p.coral : p.border, 1.0f);
-    drawText(clearLbl, clearChatBtnRect.x + 10.0f, clearChatBtnRect.y + 16.0f, 11,
-             canClear ? (clrHov ? p.coral : p.text) : p.muted, false, true);
-    ux += clearW + 8.0f;
+    // ------------------------------------------------------------------------
+    // Left Column: Perplexity Answer Feed (Scrollable)
+    // ------------------------------------------------------------------------
+    feedViewRect = ClickRect(margin, colY, leftW, colH);
+    sf::View prevView = pushViewport(window, winW, winH, margin, colY, leftW, colH);
 
-    backBtnRect = ClickRect(ux, compY, backW, compH);
-    bool canBack = app.getHistoryCount() > 0;
-    bool backHov = canBack && backBtnRect.contains(mx, my);
-    drawElevatedCard(backBtnRect.x, backBtnRect.y, backBtnRect.w, backBtnRect.h, compH * 0.5f,
-                     backHov ? p.coralBg : p.surface,
-                     backHov ? p.coral : p.border, 1.0f);
-    drawText(backLbl, backBtnRect.x + 11.0f, backBtnRect.y + 16.0f, 11,
-             canBack ? (backHov ? p.coral : p.text) : p.muted, false, true);
-    ux += backW + 8.0f;
+    float fx = margin + 2.0f;
+    float fw = leftW - 10.0f;
+    float fy = colY + 2.0f - feedScrollY;
+    float startY = fy;
 
-    startersToggleRect = ClickRect(ux, compY, startersW, compH);
-    bool stHov = startersToggleRect.contains(mx, my);
-    drawElevatedCard(startersToggleRect.x, startersToggleRect.y, startersToggleRect.w, startersToggleRect.h, compH * 0.5f,
-                     startersMenuOpen ? p.blueBg : (stHov ? p.surfaceAlt : p.surface),
-                     startersMenuOpen ? p.blue : (stHov ? p.blue : p.border),
-                     startersMenuOpen ? 1.3f : 1.0f);
-    drawText(startersLbl, startersToggleRect.x + 11.0f, startersToggleRect.y + 16.0f, 11,
-             startersMenuOpen ? p.blue : (stHov ? p.blue : p.text), false, true);
+    // 1. Question Heading (or Article Browse heading when opened from Library/Graph)
+    bool browseOnly = app.getCurrentQuery().isEmpty();
+    MyString headingText = browseOnly ? MyString("Knowledge Base Reader") : app.getCurrentQuery();
+    MyString qWrapped = wrapText(headingText, 19, fw, 2, true);
+    DynamicArray<MyString> qLines(4);
+    splitLines(qWrapped, qLines);
+    for (int i = 0; i < qLines.size(); ++i) {
+        drawText(qLines[i], fx, fy, 19, COL_INK, false, true);
+        fy += 26.0f;
+    }
+    fy += 6.0f;
+
+    // 2. Collapsible Real DS Retrieval Trace Bar
+    const SearchDiagnostics& diag = app.getDiagnostics();
+    const CorpusStats& st = app.getStats();
+    float traceH = 34.0f;
+    traceToggleRect = ClickRect(fx, fy, fw, traceH);
+    bool traceHov = feedViewRect.contains(mx, my) && traceToggleRect.contains(mx, my);
+    drawRoundedRect(fx, fy, fw, traceH, 9.0f,
+                    traceHov ? sf::Color(235, 232, 224) : COL_ALT, COL_BORDER, 1.0f);
+    MyString catTag = diag.usedCategoryPartition
+                      ? (app.getActiveCategory() + MyString(" [CatHash O(1)]"))
+                      : MyString("All Categories");
+    MyString traceSummary = MyString(traceExpanded ? "[v] Retrieval Trace  |  " : "[>] Retrieval Trace  |  ")
+                          + fmtDouble(app.getLastSearchMs(), 2) + MyString(" ms  |  ")
+                          + fmtInt(app.getResults().size()) + MyString(" hits  |  ")
+                          + MyString("HashTable -> AND/OR -> MaxHeap  |  ")
+                          + catTag;
+    drawText(fitTextToWidth(traceSummary, 12, fw - 24.0f, true, false), fx + 12.0f, fy + 9.0f, 12, COL_MUTED, true, false);
+    fy += traceH + 6.0f;
+
+    if (traceExpanded) {
+        float detailH = 56.0f;
+        drawRoundedRect(fx, fy, fw, detailH, 9.0f, COL_WHITE, COL_BORDER, 1.0f);
+        MyString line1 = MyString("Trie: ") + fmtDouble(app.getLastTrieMs(), 2) + MyString(" ms  |  ")
+                       + MyString("BM25+MaxHeap: ") + fmtDouble(app.getLastSearchMs(), 2) + MyString(" ms  |  ")
+                       + MyString("Graph BFS/Dijkstra: ") + fmtDouble(app.getLastGraphMs(), 2) + MyString(" ms  |  ")
+                       + MyString("Reload: ") + fmtDouble(app.getLastReloadMs(), 1) + MyString(" ms");
+        MyString line2 = MyString("Tokens: ") + fmtInt(diag.rawTokens) + MyString("/") + fmtInt(diag.activeTokens)
+                       + MyString(" (pruned ") + fmtInt(diag.prunedStopwords) + MyString(")  |  ")
+                       + MyString("AND: ") + fmtInt(diag.andCandidates) + MyString("  OR: ") + fmtInt(diag.orCandidates)
+                       + MyString("  |  AVL H=") + fmtInt(st.avlHeight) + MyString(" (") + fmtInt(st.avlRotations)
+                       + MyString(" rot)  |  Hash Coll: ") + fmtInt(st.hashCollisions);
+        drawText(fitTextToWidth(line1, 11, fw - 24.0f, true, false), fx + 12.0f, fy + 10.0f, 11, COL_INK, true, false);
+        drawText(fitTextToWidth(line2, 11, fw - 24.0f, true, false), fx + 12.0f, fy + 31.0f, 11, COL_MUTED, true, false);
+        fy += detailH + 10.0f;
+    } else {
+        fy += 6.0f;
+    }
+
+    // 3. Synthesized Answer Card
+    const ExtractiveAnswer& ans = app.getAnswer();
+    MyString cardBodyText = browseOnly
+        ? MyString("Browsing an article opened from the AVL Library or Knowledge Graph. Type any question in the search bar above to synthesize a grounded, cited answer.")
+        : ans.answerText;
+    MyString ansWrapped = wrapText(cardBodyText, 14, fw - 36.0f, 0);
+    DynamicArray<MyString> ansLines(16);
+    splitLines(ansWrapped, ansLines);
+    float cardH = 62.0f + static_cast<float>(ansLines.size()) * 22.0f + 16.0f;
+    drawElevatedCard(fx, fy, fw, cardH, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
+
+    // Answer Card Header Row
+    if (browseOnly) {
+        drawPill(MyString("Article Browse Mode"), fx + 16.0f, fy + 14.0f, 26.0f,
+                 COL_COBALT_BG, sf::Color(196, 218, 252), COL_COBALT, 11, 10.0f, true);
+    } else if (ans.hasAnswer) {
+        float ansPillW = drawPill(MyString("Grounded Offline Answer"), fx + 16.0f, fy + 14.0f, 26.0f,
+                                  COL_EMERALD_BG, sf::Color(178, 230, 203), COL_EMERALD, 11, 10.0f, true);
+        if (fw > 460.0f) {
+            drawPill(MyString("MaxHeap Top-K"), fx + 24.0f + ansPillW, fy + 14.0f, 26.0f,
+                     COL_COBALT_BG, sf::Color(196, 218, 252), COL_COBALT, 10, 8.0f, true);
+        }
+    } else {
+        drawPill(MyString("No Direct Match"), fx + 16.0f, fy + 14.0f, 26.0f,
+                 COL_CORAL_BG, sf::Color(242, 188, 176), COL_CORAL, 11, 10.0f, true);
+    }
+
+    // Right actions inside Answer Card header: Explore in Graph -> & Listen/Stop
+    exploreGraphBtnRect = ClickRect();
+    voiceBtnRect = ClickRect();
+    if (ans.hasAnswer || app.getReaderDocIdx() >= 0) {
+        MyString graphBtnLbl("Explore in Graph ->");
+        float gbW = measureText(graphBtnLbl, 11, false, true) + 20.0f;
+        exploreGraphBtnRect = ClickRect(fx + fw - gbW - 14.0f, fy + 14.0f, gbW, 26.0f);
+        bool gbHov = feedViewRect.contains(mx, my) && exploreGraphBtnRect.contains(mx, my);
+        drawRoundedRect(exploreGraphBtnRect.x, exploreGraphBtnRect.y, gbW, 26.0f, 8.0f,
+                        gbHov ? COL_CORAL_BG : COL_ALT,
+                        gbHov ? COL_CORAL : COL_BORDER, 1.0f);
+        drawText(graphBtnLbl, exploreGraphBtnRect.x + 10.0f, exploreGraphBtnRect.y + 6.0f, 11,
+                 gbHov ? COL_CORAL : COL_INK, false, true);
+    }
+
+    if (ans.hasAnswer) {
+        bool speaking = app.isSpeaking();
+        MyString voiceLbl(speaking ? "Stop Voice" : "Listen");
+        float vbW = measureText(voiceLbl, 11, false, true) + 22.0f;
+        float rightAnchor = (exploreGraphBtnRect.w > 0.0f) ? (exploreGraphBtnRect.x - vbW - 8.0f) : (fx + fw - vbW - 14.0f);
+        voiceBtnRect = ClickRect(rightAnchor, fy + 14.0f, vbW, 26.0f);
+        bool vbHov = feedViewRect.contains(mx, my) && voiceBtnRect.contains(mx, my);
+        drawRoundedRect(voiceBtnRect.x, voiceBtnRect.y, vbW, 26.0f, 8.0f,
+                        speaking ? COL_CORAL_BG : (vbHov ? COL_COBALT_BG : COL_ALT),
+                        speaking ? COL_CORAL : (vbHov ? COL_COBALT : COL_BORDER), 1.0f);
+        drawText(voiceLbl, voiceBtnRect.x + 11.0f, voiceBtnRect.y + 6.0f, 11,
+                 speaking ? COL_CORAL : (vbHov ? COL_COBALT : COL_INK), false, true);
+    }
+
+    // Answer Prose
+    float ay = fy + 54.0f;
+    for (int i = 0; i < ansLines.size(); ++i) {
+        drawText(ansLines[i], fx + 18.0f, ay, 14, COL_INK, false, false);
+        ay += 22.0f;
+    }
+    fy += cardH + 18.0f;
+
+    // 4. Sources Grid (Clickable Numbered Cards)
+    if (!ans.citations.isEmpty()) {
+        drawText(MyString("SOURCES"), fx + 2.0f, fy, 11, COL_MUTED, false, true);
+        fy += 20.0f;
+
+        float sGap = 12.0f;
+        float sCardW = (fw - sGap) * 0.5f;
+        float sCardH = 78.0f;
+        int citeCount = ans.citations.size();
+        for (int i = 0; i < citeCount; ++i) {
+            const Citation& c = ans.citations[i];
+            int row = i / 2;
+            int col = i % 2;
+            float sx = fx + static_cast<float>(col) * (sCardW + sGap);
+            float sy = fy + static_cast<float>(row) * (sCardH + sGap);
+            ClickRect cr(sx, sy, sCardW, sCardH);
+            sourceCardRects.pushBack(cr);
+
+            bool isOpen = (c.docIdx == app.getReaderDocIdx());
+            bool hov = feedViewRect.contains(mx, my) && cr.contains(mx, my);
+            drawElevatedCard(sx, sy, sCardW, sCardH, 11.0f, COL_WHITE,
+                             isOpen ? COL_CORAL : (hov ? COL_COBALT : COL_BORDER),
+                             isOpen ? 1.8f : 1.0f);
+
+            // Numbered badge [1], [2]...
+            MyString numStr = MyString("[") + fmtInt(c.num) + MyString("]");
+            drawPill(numStr, sx + 12.0f, sy + 12.0f, 22.0f,
+                     isOpen ? COL_CORAL_BG : COL_COBALT_BG,
+                     isOpen ? COL_CORAL : sf::Color(196, 218, 252),
+                     isOpen ? COL_CORAL : COL_COBALT, 11, 8.0f, true);
+
+            // Category pill on right of top row
+            sf::Color catC = categoryColor(c.category);
+            sf::Color catBg = categoryBgColor(c.category);
+            float cpW = measureText(c.category, 10, false, true) + 16.0f;
+            drawPill(c.category, sx + sCardW - cpW - 10.0f, sy + 13.0f, 20.0f, catBg, catBg, catC, 10, 8.0f, true);
+
+            // Title & Author/Source metadata
+            int maxTitleChars = static_cast<int>((sCardW - 26.0f) / 7.2f);
+            drawText(truncateStr(c.title, maxTitleChars), sx + 12.0f, sy + 39.0f, 13, COL_INK, false, true);
+            MyString meta = c.author + MyString(" (") + fmtInt(c.year) + MyString(") | ") + c.source;
+            int maxMetaChars = static_cast<int>((sCardW - 26.0f) / 6.0f);
+            drawText(truncateStr(meta, maxMetaChars), sx + 12.0f, sy + 57.0f, 11, COL_MUTED, false, false);
+        }
+        int rows = (citeCount + 1) / 2;
+        fy += static_cast<float>(rows) * (sCardH + sGap) + 8.0f;
+    }
+
+    // 5. Related Concepts Chips (from Graph BFS, shown when we have an answer or active article)
+    const DynamicArray<GraphRec>& recs = app.getGraphRecommendations();
+    if ((ans.hasAnswer || browseOnly) && !recs.isEmpty()) {
+        drawText(MyString("RELATED CONCEPTS"), fx + 2.0f, fy, 11, COL_MUTED, false, true);
+        fy += 22.0f;
+
+        float rx = fx;
+        float rowH = 32.0f;
+        int shownRecs = recs.size() < 6 ? recs.size() : 6;
+        for (int i = 0; i < shownRecs; ++i) {
+            MyString label = truncateStr(recs[i].title, 34);
+            float chipW = measureText(label, 12, false, false) + 38.0f;
+            if (rx + chipW > fx + fw && rx > fx) {
+                rx = fx;
+                fy += rowH + 8.0f;
+            }
+            ClickRect r(rx, fy, chipW, rowH);
+            relatedChipRects.pushBack(r);
+            relatedChipQueries.pushBack(recs[i].title);
+            bool hov = feedViewRect.contains(mx, my) && r.contains(mx, my);
+            drawRoundedRect(rx, fy, chipW, rowH, 16.0f,
+                            hov ? COL_CORAL_BG : COL_WHITE,
+                            hov ? COL_CORAL : COL_BORDER, 1.0f);
+
+            sf::CircleShape dot(3.8f);
+            dot.setOrigin({3.8f, 3.8f});
+            dot.setPosition({rx + 14.0f, fy + rowH * 0.5f});
+            dot.setFillColor(categoryColor(recs[i].category));
+            window.draw(dot);
+
+            drawText(label, rx + 24.0f, fy + 8.0f, 12, hov ? COL_CORAL : COL_INK, false, false);
+            rx += chipW + 8.0f;
+        }
+        fy += rowH + 18.0f;
+    }
+
+    feedContentH = maxF(0.0f, (fy - startY) - colH + 16.0f);
+    feedScrollY = clampF(feedScrollY, 0.0f, feedContentH);
+
+    // Subtle Scrollbar for Left Feed
+    if (feedContentH > 4.0f) {
+        float barH = maxF(32.0f, colH * (colH / (colH + feedContentH)));
+        float barY = colY + (feedScrollY / feedContentH) * (colH - barH);
+        drawRoundedRect(margin + leftW - 5.0f, barY, 4.0f, barH, 2.0f, sf::Color(200, 195, 185), sf::Color::Transparent, 0.0f);
+    }
+
+    window.setView(prevView);
+
+    // ------------------------------------------------------------------------
+    // Right Column: Live Document Reader
+    // ------------------------------------------------------------------------
+    drawDocumentReader(rightX, colY, rightW, colH, mx, my);
+
+    // Floating Trie Autocomplete Bar (drawn above columns when typing)
+    if (!suggestions.isEmpty() && inputFocused) {
+        float dropY = topY + 44.0f;
+        drawElevatedCard(inX, dropY, inW, 38.0f, 10.0f, COL_WHITE, COL_BORDER, 1.0f);
+        float sx = inX + 12.0f;
+        drawText(MyString("Trie:"), sx, dropY + 11.0f, 11, COL_MUTED, true, true);
+        sx += 40.0f;
+        for (int i = 0; i < suggestions.size() && i < 6; ++i) {
+            float pw = measureText(suggestions[i], 12, false, false) + 20.0f;
+            if (sx + pw > inX + inW - 10.0f) break;
+            ClickRect r(sx, dropY + 6.0f, pw, 26.0f);
+            suggRects.pushBack(r);
+            bool hov = r.contains(mx, my);
+            drawPill(suggestions[i], sx, dropY + 6.0f, 26.0f,
+                     hov ? COL_CORAL_BG : COL_ALT,
+                     hov ? COL_CORAL : COL_BORDER,
+                     hov ? COL_CORAL : COL_INK, 12, 10.0f, false);
+            sx += pw + 6.0f;
+        }
+    }
 }
 
-void GUIManager::drawSearchTab(const ThemePalette& p, float mx, float my) {
-    presetChipRects.clear();
-    traceToggleRects.clear();
-    traceEvidenceRects.clear();
-    traceSpeakCtxRects.clear();
-    traceStopCtxRects.clear();
-    traceInspectGraphRects.clear();
-    answerListenRects.clear();
-    answerStopRects.clear();
-    answerInspectGraphRects.clear();
+void GUIManager::drawDocumentReader(float x, float y, float w, float h, float mx, float my) {
+    (void)mx;
+    (void)my;
+    drawElevatedCard(x, y, w, h, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
 
-    const float colW = minF(880.0f, static_cast<float>(winW) - 48.0f);
-    const float colX = snapPx((static_cast<float>(winW) - colW) * 0.5f);
-    const float compH = 48.0f;
-    const float compY = static_cast<float>(winH) - compH - 16.0f;
+    const DynamicArray<SentenceNode*>& sents = app.getReaderSentences();
+    int highlightId = app.getReaderHighlightId();
+    int docIdx = app.getReaderDocIdx();
 
-    convViewTop = 64.0f;
-    convViewBottom = compY - 12.0f;
-    float viewH = maxF(120.0f, convViewBottom - convViewTop);
-
-    const DynamicArray<ConversationTurn>& conv = app.getConversation();
-
-    // 1. Empty State: Breathable Conversational Hero + 8 Starter Query Chips
-    if (conv.isEmpty()) {
-        conversationScrollY = 0.0f;
-        conversationContentH = 0.0f;
-        scrollToLatestPending = false;
-
-        const DynamicArray<PresetQuery>& starters = app.getStarterQueries();
-        int cols = 2;
-        int rows = (starters.size() + cols - 1) / cols;
-        float cardGap = 10.0f;
-        float chipW = (colW - cardGap) * 0.5f;
-        float chipH = 54.0f;
-        float gridH = static_cast<float>(rows) * (chipH + cardGap);
-
-        float heroH = 112.0f + gridH;
-        float startY = convViewTop + maxF(18.0f, (viewH - heroH) * 0.36f);
-
-        // Editorial Badge + Title + Subtitle
-        MyString heroTag("PURE LOCAL C++ RAG  |  ZERO LLM POWER  |  27 AMI MEETINGS");
-        float tagW = measureTextWidth(heroTag, 10) + 30.0f;
-        drawPill(heroTag, colX + (colW - tagW) * 0.5f, startY, 24.0f,
-                 p.greenBg, p.border, p.green, 10, 10.0f, true, p.green);
-
-        MyString heroTitle("Grounded Meeting Memory Search");
-        float titleW = measureTextWidth(heroTitle, 24, false, true);
-        drawText(heroTitle, colX + (colW - titleW) * 0.5f, startY + 34.0f, 24, p.text, false, true);
-
-        MyString heroSub("Ask about team decisions, cost trade-offs, or design choices across 8,739 transcript turns.");
-        MyString wSub = wrapTextManual(heroSub, uiFont, 13, colW - 80.0f, false);
-        float subW = measureTextWidth(wSub, 13);
-        float subX = colX + maxF(20.0f, (colW - subW) * 0.5f);
-        drawText(wSub, subX, startY + 70.0f, 13, p.muted);
-
-        float chipsY = startY + 114.0f;
-        drawText(MyString("STARTER QUERIES"), colX, chipsY - 20.0f, 10, p.muted, false, true);
-
-        for (int i = 0; i < starters.size(); ++i) {
-            int col = i % cols;
-            int row = i / cols;
-            float cx = colX + static_cast<float>(col) * (chipW + cardGap);
-            float cy = chipsY + static_cast<float>(row) * (chipH + cardGap);
-            ClickRect cr(cx, cy, chipW, chipH);
-            presetChipRects.pushBack(cr);
-            bool hov = cr.contains(mx, my);
-
-            drawElevatedCard(cx, cy, chipW, chipH, 10.0f,
-                             hov ? p.coralBg : p.surface,
-                             hov ? p.coral : p.border, hov ? 1.3f : 1.0f);
-
-            MyString scopeTag = starters[i].teamFilter.equalsIgnoreCase("AUTO")
-                ? MyString("ALL")
-                : starters[i].teamFilter;
-            drawPill(scopeTag, cx + 12.0f, cy + 8.0f, 18.0f,
-                     hov ? p.surface : p.blueBg, p.border, p.blue, 9, 7.0f);
-            float scopeW = measureTextWidth(scopeTag, 9) + 18.0f;
-
-            MyString lbl = truncateWithEllipsis(starters[i].label, 44);
-            drawText(lbl, cx + 14.0f + scopeW, cy + 9.0f, 11, hov ? p.coral : p.text, false, true);
-
-            MyString qPreview = truncateWithEllipsis(starters[i].query, 62);
-            drawText(qPreview, cx + 12.0f, cy + 31.0f, 10, p.muted);
-        }
-
-        drawComposerBar(p, mx, my, colX, colW, compY, compH);
+    if (sents.isEmpty()) {
+        drawText(MyString("DOCUMENT READER"), x + 20.0f, y + 20.0f, 11, COL_MUTED, false, true);
+        MyString emptyMsg = wrapText(
+            MyString("Select any numbered citation card on the left or open an article from Library (AVL) to inspect the full cited source."),
+            13, w - 40.0f, 4);
+        drawText(emptyMsg, x + 20.0f, y + 54.0f, 13, COL_MUTED, false, false);
+        readerViewRect = ClickRect(x, y, w, h);
+        readerContentH = 0.0f;
         return;
     }
 
-    // 2. Active Conversation State: Measure Layout First for Accurate Single-Frame Scroll
-    struct TurnMetrics {
-        MyString wrappedQuestion;
-        float qBubbleW;
-        float qBubbleH;
-        MyString traceBarText;
-        float traceBarH;
-        float expandedBodyH;
-        MyString diagLine;
-        DynamicArray<MyString> stepDetails;
-        DynamicArray<MyString> hitBodies;
-        DynamicArray<float> hitHeights;
-        DynamicArray<MyString> ctxBodies;
-        DynamicArray<float> ctxHeights;
-        MyString wrappedHeadline;
-        MyString wrappedProg;
-        MyString wrappedCues;
-        MyString wrappedNotice;
-        float answerCardH;
-        float totalTurnH;
-        float topY;
+    const SentenceNode* meta = sents[0];
+    float hy = y + 16.0f;
 
-        TurnMetrics()
-            : qBubbleW(0.0f), qBubbleH(0.0f), traceBarH(32.0f), expandedBodyH(0.0f),
-              stepDetails(4), hitBodies(10), hitHeights(10), ctxBodies(4), ctxHeights(4),
-              answerCardH(0.0f), totalTurnH(0.0f), topY(0.0f) {}
-    };
+    // Header Row: Category pill + Source (Year) + Reader label
+    sf::Color cCol = categoryColor(meta->category);
+    sf::Color cBg = categoryBgColor(meta->category);
+    float cw = drawPill(meta->category, x + 18.0f, hy, 22.0f, cBg, cBg, cCol, 11, 10.0f, true);
+    MyString srcYear = meta->source + MyString(" (") + fmtInt(meta->year) + MyString(")");
+    drawText(truncateStr(srcYear, 34), x + 26.0f + cw, hy + 4.0f, 11, COL_MUTED, false, false);
+    MyString readerTag = MyString("DLL | ") + fmtInt(sents.size()) + MyString(" sents");
+    float rtw = measureText(readerTag, 10, true, true);
+    drawText(readerTag, x + w - rtw - 18.0f, hy + 5.0f, 10, COL_MUTED, true, true);
+    hy += 30.0f;
 
-    DynamicArray<TurnMetrics> metrics(conv.size());
-    float qMaxW = minF(colW * 0.76f, 640.0f);
-    float totalH = 12.0f;
+    // Article Title (up to 2 lines)
+    MyString titleWrap = wrapText(meta->docTitle, 17, w - 36.0f, 2, true);
+    DynamicArray<MyString> titleLines(3);
+    splitLines(titleWrap, titleLines);
+    for (int i = 0; i < titleLines.size(); ++i) {
+        drawText(titleLines[i], x + 18.0f, hy, 17, COL_INK, false, true);
+        hy += 23.0f;
+    }
+    hy += 2.0f;
 
-    for (int i = 0; i < conv.size(); ++i) {
-        const ConversationTurn& t = conv[i];
-        TurnMetrics tm;
-        tm.topY = totalH;
+    // Author & URL
+    drawText(truncateStr(MyString("By ") + meta->author, 64), x + 18.0f, hy, 12, COL_MUTED, false, false);
+    hy += 18.0f;
+    if (!meta->url.isEmpty()) {
+        int maxUrlChars = static_cast<int>((w - 36.0f) / 6.6f);
+        drawText(truncateStr(meta->url, maxUrlChars), x + 18.0f, hy, 11, COL_COBALT, true, false);
+        hy += 18.0f;
+    }
+    hy += 6.0f;
 
-        // A. Question Bubble
-        tm.wrappedQuestion = wrapTextManual(t.question, uiFont, 13, qMaxW - 32.0f, false);
-        float longestLineW = 140.0f;
-        int qStart = 0;
-        while (qStart <= tm.wrappedQuestion.length()) {
-            int nl = tm.wrappedQuestion.findFrom("\n", qStart);
-            MyString ln = (nl >= 0) ? tm.wrappedQuestion.substr(qStart, nl - qStart)
-                                    : tm.wrappedQuestion.substr(qStart, tm.wrappedQuestion.length() - qStart);
-            float lw = measureTextWidth(ln, 13);
-            if (lw > longestLineW) longestLineW = lw;
-            if (nl < 0) break;
-            qStart = nl + 1;
-        }
-        MyString scopeHdr = MyString("YOU  |  Scope: ")
-            + (t.requestedTeamMode.equalsIgnoreCase("AUTO")
-                ? (MyString("AUTO -> ") + t.effectiveTeam)
-                : t.effectiveTeam);
-        float hdrW = measureTextWidth(scopeHdr, 10, false, true);
-        tm.qBubbleW = clampF(maxF(longestLineW, hdrW) + 34.0f, 200.0f, qMaxW);
-        tm.qBubbleH = 34.0f + static_cast<float>(countLines(tm.wrappedQuestion)) * 18.5f + 10.0f;
+    sf::RectangleShape div({w - 36.0f, 1.0f});
+    div.setPosition({x + 18.0f, hy});
+    div.setFillColor(COL_BORDER);
+    window.draw(div);
+    hy += 10.0f;
 
-        // B. Collapsible Thinking / Retrieval Trace
-        MyString arrow = t.traceExpanded ? MyString("[v]") : MyString("[>]");
-        MyString statusTag = t.answer.hasSufficientEvidence ? MyString("Grounded") : MyString("Insufficient Evidence");
-        tm.traceBarText = arrow + MyString(" Thinking & Retrieval Trace  |  ")
-            + fmtDouble(t.trace.totalMs, 2) + MyString(" ms  |  ")
-            + fmtInt(t.hits.size()) + MyString(t.hits.size() == 1 ? " hit  |  " : " hits  |  ")
-            + statusTag;
-        tm.traceBarH = 32.0f;
+    // Scrollable Sentences Area
+    float bodyH = maxF(40.0f, y + h - hy - 12.0f);
+    readerViewRect = ClickRect(x + 6.0f, hy, w - 12.0f, bodyH);
 
-        if (t.traceExpanded) {
-            float expH = 12.0f;
-
-            // Pipeline Steps
-            expH += 20.0f; // section header
-            float stepDetailMaxW = colW - 170.0f;
-            for (int s = 0; s < t.trace.steps.size(); ++s) {
-                MyString wd = wrapTextManual(t.trace.steps[s].detail, monoFont, 10, stepDetailMaxW, false);
-                tm.stepDetails.pushBack(wd);
-                expH += 18.0f + static_cast<float>(countLines(wd)) * 14.0f + 4.0f;
+    // Auto-scroll to cited sentence when selection changes
+    if (docIdx != lastReaderDocIdx || highlightId != lastReaderHighlightId) {
+        lastReaderDocIdx = docIdx;
+        lastReaderHighlightId = highlightId;
+        float probeY = 0.0f;
+        float targetScroll = 0.0f;
+        for (int i = 0; i < sents.size(); ++i) {
+            bool isCited = (sents[i]->sentenceId == highlightId);
+            MyString wr = wrapText(sents[i]->text, 13, w - 52.0f, 0);
+            DynamicArray<MyString> ls(8);
+            splitLines(wr, ls);
+            float sh = static_cast<float>(ls.size()) * 20.0f + (isCited ? 34.0f : 12.0f);
+            if (isCited) {
+                targetScroll = maxF(0.0f, probeY - 18.0f);
+                break;
             }
-
-            // Diagnostics line
-            const SearchDiagnostics& d = t.trace.diag;
-            MyString modeStr = d.unknownScopeCode ? MyString("UNKNOWN_SCOPE")
-                : (d.usedSubstringFallback ? MyString("SUBSTR")
-                    : (d.usedOrFallback ? MyString("OR") : MyString("AND")));
-            MyString idxStr = d.usedTeamPartition
-                ? (MyString("TeamHash[") + t.effectiveTeam + MyString("]"))
-                : MyString("GlobalHash");
-            MyString dl = MyString("Diagnostics: ") + modeStr + MyString(" | ") + idxStr
-                + MyString(" | coreCoverage=") + fmtInt(static_cast<int>(d.coreCoverage * 100.0 + 0.5))
-                + MyString("% | scanned=") + fmtInt(d.scannedCorpusTurns);
-            if (!d.missingTermsStr.isEmpty()) {
-                dl.append(" | missing: ");
-                dl.append(d.missingTermsStr);
-            }
-            if (!d.unknownScopeStr.isEmpty()) {
-                dl.append(" | unknown: ");
-                dl.append(d.unknownScopeStr);
-            }
-            tm.diagLine = wrapTextManual(dl, monoFont, 10, colW - 36.0f, false);
-            expH += static_cast<float>(countLines(tm.diagLine)) * 14.5f + 12.0f;
-
-            // Evidence Chunks (#1..#10)
-            expH += 22.0f; // section header
-            if (t.hits.isEmpty()) {
-                expH += 26.0f;
-            } else {
-                for (int h = 0; h < t.hits.size() && h < 10; ++h) {
-                    TurnNode* tn = t.hits[h].turn;
-                    if (!tn) continue;
-                    MyString wb = wrapTextManual(tn->text, uiFont, 11, colW - 58.0f, false);
-                    float hh = 26.0f + static_cast<float>(countLines(wb)) * 15.5f + 8.0f;
-                    tm.hitBodies.pushBack(wb);
-                    tm.hitHeights.pushBack(hh);
-                    expH += hh + 6.0f;
-                }
-            }
-
-            // Inline [t-1, t, t+1] Context Window
-            expH += 28.0f; // context header + buttons
-            if (t.contextWindow.isEmpty()) {
-                expH += 24.0f;
-            } else {
-                for (int c = 0; c < t.contextWindow.size(); ++c) {
-                    TurnNode* ct = t.contextWindow[c];
-                    if (!ct) continue;
-                    MyString wc = wrapTextManual(ct->text, uiFont, 11, colW - 72.0f, false);
-                    float ch = 26.0f + static_cast<float>(countLines(wc)) * 15.5f + 8.0f;
-                    tm.ctxBodies.pushBack(wc);
-                    tm.ctxHeights.pushBack(ch);
-                    expH += ch + 6.0f;
-                }
-            }
-            expH += 8.0f;
-            tm.expandedBodyH = expH;
+            probeY += sh;
         }
-
-        // C. Grounded Answer Card
-        float bodyMaxW = colW - 44.0f;
-        float ansH = 38.0f; // header row
-        if (!t.answer.headlineSummary.isEmpty()) {
-            tm.wrappedHeadline = wrapTextManual(t.answer.headlineSummary, uiFont, 13, bodyMaxW, false);
-            ansH += static_cast<float>(countLines(tm.wrappedHeadline)) * 19.0f + 10.0f;
-        }
-        if (!t.answer.decisionProgression.isEmpty()) {
-            tm.wrappedProg = wrapTextManual(t.answer.decisionProgression, uiFont, 12, bodyMaxW - 8.0f, false);
-            ansH += 18.0f + static_cast<float>(countLines(tm.wrappedProg)) * 17.0f + 10.0f;
-        }
-        if (!t.answer.dialogueCues.isEmpty()) {
-            tm.wrappedCues = wrapTextManual(t.answer.dialogueCues, uiFont, 12, bodyMaxW - 8.0f, false);
-            ansH += 18.0f + static_cast<float>(countLines(tm.wrappedCues)) * 17.0f + 10.0f;
-        }
-        if (!t.answer.insufficientNotice.isEmpty()) {
-            tm.wrappedNotice = wrapTextManual(t.answer.insufficientNotice, uiFont, 12, bodyMaxW - 22.0f, false);
-            ansH += 16.0f + static_cast<float>(countLines(tm.wrappedNotice)) * 17.0f + 14.0f;
-        }
-        ansH += 36.0f; // action buttons footer
-        tm.answerCardH = ansH;
-
-        tm.totalTurnH = tm.qBubbleH + 8.0f + tm.traceBarH
-            + (t.traceExpanded ? (6.0f + tm.expandedBodyH) : 0.0f)
-            + 8.0f + tm.answerCardH;
-
-        totalH += tm.totalTurnH + 22.0f;
-        metrics.pushBack(tm);
+        readerScrollY = targetScroll;
     }
 
-    conversationContentH = totalH + 10.0f;
-    float maxScroll = maxF(0.0f, conversationContentH - viewH);
-    if (scrollToLatestPending) {
-        if (!metrics.isEmpty()) {
-            const TurnMetrics& lastM = metrics[metrics.size() - 1];
-            if (lastM.totalTurnH + 24.0f > viewH) {
-                conversationScrollY = clampF(lastM.topY - 6.0f, 0.0f, maxScroll);
-            } else {
-                conversationScrollY = maxScroll;
+    sf::View prevView = pushViewport(window, winW, winH, readerViewRect.x, readerViewRect.y,
+                                     readerViewRect.w, readerViewRect.h);
+    float sy = hy + 4.0f - readerScrollY;
+    float startY = sy;
+
+    for (int i = 0; i < sents.size(); ++i) {
+        const SentenceNode* s = sents[i];
+        bool isCited = (s->sentenceId == highlightId);
+        MyString wr = wrapText(s->text, 13, w - 54.0f, 0);
+        DynamicArray<MyString> lines(8);
+        splitLines(wr, lines);
+        float textH = static_cast<float>(lines.size()) * 20.0f;
+
+        if (isCited) {
+            float boxH = textH + 34.0f;
+            drawRoundedRect(x + 14.0f, sy, w - 32.0f, boxH, 9.0f, COL_CORAL_BG, sf::Color(244, 198, 188), 1.0f);
+            drawRoundedRect(x + 14.0f, sy + 2.0f, 4.0f, boxH - 4.0f, 2.0f, COL_CORAL, COL_CORAL, 0.0f);
+            drawText(MyString("CITED PASSAGE"), x + 28.0f, sy + 8.0f, 10, COL_CORAL, false, true);
+            float ty = sy + 24.0f;
+            for (int li = 0; li < lines.size(); ++li) {
+                drawText(lines[li], x + 28.0f, ty, 13, COL_INK, false, false);
+                ty += 20.0f;
             }
+            sy += boxH + 10.0f;
         } else {
-            conversationScrollY = maxScroll;
-        }
-        scrollToLatestPending = false;
-    } else {
-        conversationScrollY = clampF(conversationScrollY, 0.0f, maxScroll);
-    }
-
-    // 3. Render Clipped Conversation Feed
-    sf::View prevFeedView = pushClippedViewport(window, winW, winH, colX - 10.0f, convViewTop, colW + 20.0f, viewH);
-
-    for (int i = 0; i < conv.size(); ++i) {
-        const ConversationTurn& t = conv[i];
-        const TurnMetrics& tm = metrics[i];
-        float y = convViewTop + tm.topY - conversationScrollY;
-
-        // Skip drawing turns completely outside viewport (still keep indices clean)
-        if (y + tm.totalTurnH < convViewTop - 20.0f || y > convViewBottom + 20.0f) {
-            continue;
-        }
-
-        // 1) Question Bubble (Right-aligned)
-        float qx = colX + colW - tm.qBubbleW;
-        drawElevatedCard(qx, y, tm.qBubbleW, tm.qBubbleH, 14.0f, p.coralBg, p.coral, 1.1f);
-        MyString scopeHdr = MyString("YOU  |  Scope: ")
-            + (t.requestedTeamMode.equalsIgnoreCase("AUTO")
-                ? (MyString("AUTO -> ") + t.effectiveTeam)
-                : t.effectiveTeam);
-        drawText(scopeHdr, qx + 15.0f, y + 8.0f, 10, p.coral, false, true);
-        drawText(tm.wrappedQuestion, qx + 15.0f, y + 26.0f, 13, p.text);
-        y += tm.qBubbleH + 8.0f;
-
-        // 2) Collapsible Inline Thinking / Retrieval Trace
-        bool trHov = ClickRect(colX, y, colW, tm.traceBarH).contains(mx, my)
-                     && my >= convViewTop && my <= convViewBottom;
-        sf::Color traceBorder = t.answer.hasSufficientEvidence
-            ? (trHov ? p.blue : p.borderStrong)
-            : (trHov ? p.amber : p.amber);
-        sf::Color traceBg = t.traceExpanded ? p.blueBg : (trHov ? p.surfaceAlt : p.surface);
-        drawRoundedRect(colX, y, colW, tm.traceBarH, 10.0f, traceBg, traceBorder, 1.0f);
-
-        sf::Color traceTextCol = t.answer.hasSufficientEvidence ? p.blue : p.amber;
-        drawText(tm.traceBarText, colX + 14.0f, y + 8.0f, 11, traceTextCol, false, true);
-
-        MyString hintLbl = t.traceExpanded ? MyString("Click to collapse") : MyString("Click to inspect trace");
-        float hw = measureTextWidth(hintLbl, 10);
-        drawText(hintLbl, colX + colW - hw - 14.0f, y + 9.0f, 10, p.muted);
-
-        ClickRect clippedTraceHdr = clipClickRect(ClickRect(colX, y, colW, tm.traceBarH), convViewTop, convViewBottom);
-        if (clippedTraceHdr.h > 0.0f) {
-            traceToggleRects.pushBack(ConvHitRect(i, -1, clippedTraceHdr));
-        }
-        y += tm.traceBarH;
-
-        if (t.traceExpanded) {
-            y += 6.0f;
-            float ey = y;
-            drawElevatedCard(colX, ey, colW, tm.expandedBodyH, 12.0f, p.surface, p.borderStrong, 1.0f);
-            float iy = ey + 12.0f;
-
-            // Section A: Genuine QPC Trace Steps
-            drawText(MyString("PIPELINE STEPS (GENUINE QPC TIMINGS)"), colX + 16.0f, iy, 10, p.blue, false, true);
-            iy += 20.0f;
-            for (int s = 0; s < t.trace.steps.size() && s < tm.stepDetails.size(); ++s) {
-                const TraceStep& st = t.trace.steps[s];
-                drawText(st.stageName, colX + 16.0f, iy, 11, p.text, false, true);
-                MyString msStr = fmtDouble(st.durationMs, 3) + MyString(" ms");
-                float msw = measureTextWidth(msStr, 10, true, true);
-                drawText(msStr, colX + colW - msw - 16.0f, iy + 1.0f, 10, p.green, true, true);
-                drawText(tm.stepDetails[s], colX + 26.0f, iy + 17.0f, 10, p.muted, true);
-                iy += 18.0f + static_cast<float>(countLines(tm.stepDetails[s])) * 14.0f + 4.0f;
+            for (int li = 0; li < lines.size(); ++li) {
+                drawText(lines[li], x + 20.0f, sy, 13, sf::Color(48, 54, 66), false, false);
+                sy += 20.0f;
             }
-
-            // Section B: Diagnostics Summary
-            drawText(tm.diagLine, colX + 16.0f, iy, 10,
-                     t.trace.diag.hasSufficientEvidence ? p.muted : p.amber, true);
-            iy += static_cast<float>(countLines(tm.diagLine)) * 14.5f + 12.0f;
-
-            // Section C: Clickable Matched Evidence Chunks
-            MyString evHdr = MyString("MATCHED EVIDENCE CHUNKS (") + fmtInt(t.hits.size()) + MyString(")");
-            drawText(evHdr, colX + 16.0f, iy, 10, p.muted, false, true);
-            iy += 22.0f;
-
-            if (t.hits.isEmpty()) {
-                drawText(MyString("No matching transcript turns met the retrieval criteria."),
-                         colX + 16.0f, iy, 11, p.muted);
-                iy += 26.0f;
-            } else {
-                int bodyIdx = 0;
-                for (int h = 0; h < t.hits.size() && h < 10 && bodyIdx < tm.hitBodies.size(); ++h) {
-                    const SearchResult& r = t.hits[h];
-                    TurnNode* tn = r.turn;
-                    if (!tn) continue;
-                    float hh = tm.hitHeights[bodyIdx];
-                    ClickRect hr(colX + 14.0f, iy, colW - 28.0f, hh);
-                    bool isSel = (h == t.selectedHitIdx);
-                    bool hHov = hr.contains(mx, my) && my >= convViewTop && my <= convViewBottom;
-
-                    drawRoundedRect(hr.x, hr.y, hr.w, hr.h, 8.0f,
-                                    isSel ? p.coralBg : (hHov ? p.surfaceAlt : p.bg),
-                                    isSel ? p.coral : (hHov ? p.borderStrong : p.border),
-                                    isSel ? 1.4f : 1.0f);
-
-                    MyString rankTag = MyString("#") + fmtInt(h + 1) + MyString("  ")
-                        + tn->meetingId + MyString(" | ") + tn->timestamp + MyString(" | ")
-                        + tn->speaker + MyString(" [") + tn->speakerRole + MyString("]");
-                    drawText(rankTag, hr.x + 10.0f, hr.y + 6.0f, 10, isSel ? p.coral : p.blue, false, true);
-
-                    MyString matchKind = r.isSubstringHit ? MyString("SUBSTR") : (r.isAndMatch ? MyString("AND") : MyString("OR"));
-                    MyString scoreTag = matchKind + MyString("  ") + fmtDouble(r.finalScore, 2);
-                    float stw = measureTextWidth(scoreTag, 10, true);
-                    drawText(scoreTag, hr.x + hr.w - stw - 10.0f, hr.y + 6.0f, 10,
-                             r.isAndMatch ? p.green : p.muted, true);
-
-                    drawText(tm.hitBodies[bodyIdx], hr.x + 10.0f, hr.y + 23.0f, 11, p.text);
-
-                    ClickRect clippedHit = clipClickRect(hr, convViewTop, convViewBottom);
-                    if (clippedHit.h > 0.0f) {
-                        traceEvidenceRects.pushBack(ConvHitRect(i, h, clippedHit));
-                    }
-
-                    iy += hh + 6.0f;
-                    ++bodyIdx;
-                }
-            }
-
-            // Section D: Inline [t-1, t, t+1] Context Preview + Speak Context / Inspect in Graph
-            drawText(MyString("CONTEXT WINDOW [t-1, t, t+1] (DOUBLY LINKED LIST)"), colX + 16.0f, iy + 2.0f, 10, p.blue, false, true);
-
-            float bx = colX + colW - 14.0f;
-            if (!t.hits.isEmpty()) {
-                MyString gLbl("Inspect in Graph ->");
-                float gw = measureTextWidth(gLbl, 10) + 18.0f;
-                bx -= gw;
-                ClickRect gr(bx, iy - 2.0f, gw, 22.0f);
-                drawPill(gLbl, gr.x, gr.y, gr.h,
-                         gr.contains(mx, my) ? p.coralBg : p.surfaceAlt,
-                         gr.contains(mx, my) ? p.coral : p.border, p.coral, 10, 9.0f);
-                ClickRect clippedGr = clipClickRect(gr, convViewTop, convViewBottom);
-                if (clippedGr.h > 0.0f) {
-                    traceInspectGraphRects.pushBack(ConvHitRect(i, t.selectedHitIdx, clippedGr));
-                }
-                bx -= 6.0f;
-            }
-            if (!t.contextWindow.isEmpty()) {
-                MyString stLbl("Stop");
-                float stW = measureTextWidth(stLbl, 10) + 16.0f;
-                bx -= stW;
-                ClickRect sr(bx, iy - 2.0f, stW, 22.0f);
-                drawPill(stLbl, sr.x, sr.y, sr.h, p.surfaceAlt, p.border,
-                         app.isSpeaking() ? p.red : p.muted, 10, 8.0f);
-                ClickRect clippedSr = clipClickRect(sr, convViewTop, convViewBottom);
-                if (clippedSr.h > 0.0f) {
-                    traceStopCtxRects.pushBack(ConvHitRect(i, t.selectedHitIdx, clippedSr));
-                }
-                bx -= 6.0f;
-
-                MyString spLbl("Speak Context");
-                float spW = measureTextWidth(spLbl, 10) + 18.0f;
-                bx -= spW;
-                ClickRect spr(bx, iy - 2.0f, spW, 22.0f);
-                drawPill(spLbl, spr.x, spr.y, spr.h,
-                         spr.contains(mx, my) ? p.blueBg : p.surfaceAlt,
-                         spr.contains(mx, my) ? p.blue : p.border, p.blue, 10, 9.0f);
-                ClickRect clippedSpr = clipClickRect(spr, convViewTop, convViewBottom);
-                if (clippedSpr.h > 0.0f) {
-                    traceSpeakCtxRects.pushBack(ConvHitRect(i, t.selectedHitIdx, clippedSpr));
-                }
-            }
-            iy += 28.0f;
-
-            if (t.contextWindow.isEmpty()) {
-                drawText(MyString("No context window turns available."), colX + 16.0f, iy, 11, p.muted);
-                iy += 24.0f;
-            } else {
-                TurnNode* selTn = (t.selectedHitIdx >= 0 && t.selectedHitIdx < t.hits.size())
-                    ? t.hits[t.selectedHitIdx].turn
-                    : nullptr;
-                int cIdx = 0;
-                for (int c = 0; c < t.contextWindow.size() && cIdx < tm.ctxBodies.size(); ++c) {
-                    TurnNode* ct = t.contextWindow[c];
-                    if (!ct) continue;
-                    float ch = tm.ctxHeights[cIdx];
-                    bool isMatch = (selTn && ct->turnId == selTn->turnId);
-                    MyString badgeLbl = isMatch ? MyString("t  MATCH")
-                        : ((selTn && ct->turnId < selTn->turnId) ? MyString("t-1  PREV") : MyString("t+1  NEXT"));
-                    sf::Color accent = isMatch ? p.coral : p.blue;
-                    sf::Color cardBg = isMatch ? p.coralBg : p.blueBg;
-
-                    float cxCard = colX + 14.0f;
-                    float cwCard = colW - 28.0f;
-                    drawRoundedRect(cxCard, iy, cwCard, ch, 8.0f, cardBg, accent, isMatch ? 1.3f : 1.0f);
-
-                    sf::RectangleShape bar({3.0f, ch - 10.0f});
-                    bar.setPosition({cxCard + 5.0f, iy + 5.0f});
-                    bar.setFillColor(accent);
-                    window.draw(bar);
-
-                    drawPill(badgeLbl, cxCard + 14.0f, iy + 5.0f, 18.0f, p.surface, accent, accent, 9, 6.0f);
-                    float bw = measureTextWidth(badgeLbl, 9) + 14.0f;
-                    MyString meta = ct->meetingId + MyString(" | ") + ct->timestamp + MyString(" | ")
-                        + ct->speaker + MyString(" [") + ct->speakerRole + MyString("]");
-                    drawText(truncateWithEllipsis(meta, 64), cxCard + 18.0f + bw, iy + 7.0f, 10, p.muted, false, isMatch);
-                    drawText(tm.ctxBodies[cIdx], cxCard + 14.0f, iy + 24.0f, 11, p.text);
-
-                    iy += ch + 6.0f;
-                    ++cIdx;
-                }
-            }
-
-            y = ey + tm.expandedBodyH;
-        }
-
-        y += 8.0f;
-
-        // 3) Grounded Answer Card (Left-aligned)
-        bool grounded = t.answer.hasSufficientEvidence;
-        sf::Color cardAccent = grounded ? p.green : p.amber;
-        sf::Color cardBorder = grounded ? p.border : p.amber;
-        drawElevatedCard(colX, y, colW, tm.answerCardH, 12.0f, p.surface, cardBorder, grounded ? 1.0f : 1.2f);
-
-        // Left accent strip
-        sf::RectangleShape leftStrip({4.0f, tm.answerCardH - 16.0f});
-        leftStrip.setPosition({colX + 6.0f, y + 8.0f});
-        leftStrip.setFillColor(cardAccent);
-        window.draw(leftStrip);
-
-        // Card header
-        MyString ansBadge = grounded ? MyString("Grounded Pure-C++ Answer") : MyString("Insufficient Evidence");
-        drawPill(ansBadge, colX + 18.0f, y + 10.0f, 22.0f,
-                 grounded ? p.greenBg : p.amberBg, p.border, cardAccent, 10, 9.0f, true, cardAccent);
-
-        MyString citeMeta = MyString("Scope: ") + t.effectiveTeam + MyString("  |  ")
-            + fmtInt(t.answer.citations.size()) + MyString(" citations");
-        float cmw = measureTextWidth(citeMeta, 10, true);
-        drawText(citeMeta, colX + colW - cmw - 16.0f, y + 14.0f, 10, p.muted, true);
-
-        float ay = y + 40.0f;
-        if (!tm.wrappedHeadline.isEmpty()) {
-            drawText(tm.wrappedHeadline, colX + 20.0f, ay, 13, p.text);
-            ay += static_cast<float>(countLines(tm.wrappedHeadline)) * 19.0f + 10.0f;
-        }
-        if (!tm.wrappedProg.isEmpty()) {
-            drawText(MyString("DECISION PROGRESSION"), colX + 20.0f, ay, 10, p.green, false, true);
-            ay += 18.0f;
-            drawText(tm.wrappedProg, colX + 24.0f, ay, 12, p.text);
-            ay += static_cast<float>(countLines(tm.wrappedProg)) * 17.0f + 10.0f;
-        }
-        if (!tm.wrappedCues.isEmpty()) {
-            drawText(MyString("DIALOGUE CUES [t-1, t, t+1]"), colX + 20.0f, ay, 10, p.blue, false, true);
-            ay += 18.0f;
-            drawText(tm.wrappedCues, colX + 24.0f, ay, 12, p.text);
-            ay += static_cast<float>(countLines(tm.wrappedCues)) * 17.0f + 10.0f;
-        }
-        if (!tm.wrappedNotice.isEmpty()) {
-            float nh = 12.0f + static_cast<float>(countLines(tm.wrappedNotice)) * 17.0f + 8.0f;
-            drawRoundedRect(colX + 20.0f, ay, colW - 38.0f, nh, 8.0f, p.amberBg, p.amber, 1.0f);
-            drawText(tm.wrappedNotice, colX + 30.0f, ay + 8.0f, 12, p.text);
-            ay += nh + 8.0f;
-        }
-
-        // Card footer action row: Listen | Stop | Inspect in Graph ->
-        float footY = y + tm.answerCardH - 32.0f;
-        float ax = colX + 20.0f;
-
-        MyString lisLbl = app.isSpeaking() ? MyString("Speaking...") : MyString("Listen");
-        float lisW = measureTextWidth(lisLbl, 10) + 18.0f;
-        ClickRect lisRect(ax, footY, lisW, 22.0f);
-        bool lisHov = lisRect.contains(mx, my) && my >= convViewTop && my <= convViewBottom;
-        drawPill(lisLbl, lisRect.x, lisRect.y, lisRect.h,
-                 lisHov ? p.blueBg : p.surfaceAlt,
-                 lisHov ? p.blue : p.border, p.blue, 10, 9.0f);
-        ClickRect clippedLis = clipClickRect(lisRect, convViewTop, convViewBottom);
-        if (clippedLis.h > 0.0f) answerListenRects.pushBack(ConvHitRect(i, -1, clippedLis));
-        ax += lisW + 6.0f;
-
-        MyString stpLbl("Stop");
-        float stpW = measureTextWidth(stpLbl, 10) + 16.0f;
-        ClickRect stpRect(ax, footY, stpW, 22.0f);
-        bool stpHov = stpRect.contains(mx, my) && my >= convViewTop && my <= convViewBottom;
-        drawPill(stpLbl, stpRect.x, stpRect.y, stpRect.h, p.surfaceAlt,
-                 stpHov ? p.red : p.border, app.isSpeaking() ? p.red : p.muted, 10, 8.0f);
-        ClickRect clippedStp = clipClickRect(stpRect, convViewTop, convViewBottom);
-        if (clippedStp.h > 0.0f) answerStopRects.pushBack(ConvHitRect(i, -1, clippedStp));
-
-        if (!t.hits.isEmpty() || !t.answer.citations.isEmpty()) {
-            MyString gLbl("Inspect in Graph ->");
-            float gw = measureTextWidth(gLbl, 10) + 20.0f;
-            ClickRect gRect(colX + colW - gw - 16.0f, footY, gw, 22.0f);
-            bool gHov = gRect.contains(mx, my) && my >= convViewTop && my <= convViewBottom;
-            drawPill(gLbl, gRect.x, gRect.y, gRect.h,
-                     gHov ? p.coralBg : p.surfaceAlt,
-                     gHov ? p.coral : p.border, p.coral, 10, 10.0f);
-            ClickRect clippedG = clipClickRect(gRect, convViewTop, convViewBottom);
-            if (clippedG.h > 0.0f) answerInspectGraphRects.pushBack(ConvHitRect(i, -1, clippedG));
+            sy += 10.0f;
         }
     }
 
-    window.setView(prevFeedView);
+    readerContentH = maxF(0.0f, (sy - startY) - bodyH + 16.0f);
+    readerScrollY = clampF(readerScrollY, 0.0f, readerContentH);
 
-    // Subtle scroll indicator bar if content overflows
-    if (conversationContentH > viewH + 4.0f) {
-        float barX = colX + colW + 6.0f;
-        float ratio = viewH / conversationContentH;
-        float thumbH = maxF(28.0f, viewH * ratio);
-        float frac = (maxScroll > 0.0f) ? (conversationScrollY / maxScroll) : 0.0f;
-        float thumbY = convViewTop + frac * (viewH - thumbH);
-        drawRoundedRect(barX, convViewTop, 4.0f, viewH, 2.0f, p.surfaceAlt, sf::Color::Transparent, 0.0f);
-        drawRoundedRect(barX, thumbY, 4.0f, thumbH, 2.0f, p.borderStrong, sf::Color::Transparent, 0.0f);
+    if (readerContentH > 4.0f) {
+        float barH = maxF(30.0f, bodyH * (bodyH / (bodyH + readerContentH)));
+        float barY = hy + (readerScrollY / readerContentH) * (bodyH - barH);
+        drawRoundedRect(x + w - 12.0f, barY, 4.0f, barH, 2.0f, sf::Color(200, 195, 185), sf::Color::Transparent, 0.0f);
     }
 
-    // 4. Sticky Bottom Composer Bar
-    drawComposerBar(p, mx, my, colX, colW, compY, compH);
+    window.setView(prevView);
 }
 
-void GUIManager::drawGraphTab(const ThemePalette& p, float mx, float my) {
-    ensureGraphLayout();
+// ============================================================================
+// Overlay Side Drawer: Library (AVL A-Z) & History (DoublyLinkedList + Stack)
+// ============================================================================
+
+void GUIManager::drawOverlayDrawer(float mx, float my) {
+    if (drawerMode == 0) return;
+    float wf = static_cast<float>(winW);
+    float hf = static_cast<float>(winH);
+
+    // Warm Scrim
+    sf::RectangleShape scrim({wf, hf - 56.0f});
+    scrim.setPosition({0.0f, 56.0f});
+    scrim.setFillColor(sf::Color(24, 27, 34, 65));
+    window.draw(scrim);
+
+    float dw = minF(430.0f, wf - 40.0f);
+    float dx = wf - dw;
+    float dy = 56.0f;
+    float dh = hf - 56.0f;
+    drawerPanelRect = ClickRect(dx, dy, dw, dh);
+
+    sf::RectangleShape panel({dw, dh});
+    panel.setPosition({dx, dy});
+    panel.setFillColor(COL_WHITE);
+    window.draw(panel);
+
+    sf::RectangleShape leftBorder({1.0f, dh});
+    leftBorder.setPosition({dx, dy});
+    leftBorder.setFillColor(COL_BORDER);
+    window.draw(leftBorder);
+
+    // Drawer Header
+    MyString title = (drawerMode == 1) ? MyString("Article Library (A-Z)") : MyString("Search History");
+    drawText(title, dx + 20.0f, dy + 18.0f, 18, COL_INK, false, true);
+
+    drawerCloseRect = ClickRect(dx + dw - 44.0f, dy + 14.0f, 28.0f, 28.0f);
+    bool closeHov = drawerCloseRect.contains(mx, my);
+    drawRoundedRect(drawerCloseRect.x, drawerCloseRect.y, 28.0f, 28.0f, 7.0f,
+                    closeHov ? COL_CORAL_BG : COL_ALT, closeHov ? COL_CORAL : COL_BORDER, 1.0f);
+    drawText(MyString("X"), drawerCloseRect.x + 9.0f, drawerCloseRect.y + 6.0f, 12,
+             closeHov ? COL_CORAL : COL_INK, false, true);
+
+    if (drawerMode == 1) {
+        const AVLTree& avl = app.getAvlTree();
+        MyString badge = MyString("AVL Tree  |  ") + fmtInt(avl.size()) + MyString(" Docs  |  Height ")
+                       + fmtInt(avl.getHeight()) + MyString("  |  ") + fmtInt(avl.getRotationCount())
+                       + MyString(" rotations");
+        drawPill(badge, dx + 20.0f, dy + 48.0f, 24.0f, COL_EMERALD_BG, sf::Color(178, 230, 203),
+                 COL_EMERALD, 11, 10.0f, true);
+    } else {
+        MyString badge = MyString("DoublyLinkedList + Stack  |  ")
+                       + fmtInt(app.getQueryHistory().size()) + MyString(" Queries");
+        drawPill(badge, dx + 20.0f, dy + 48.0f, 24.0f, COL_COBALT_BG, sf::Color(196, 218, 252),
+                 COL_COBALT, 11, 10.0f, true);
+    }
+
+    sf::RectangleShape hsep({dw - 40.0f, 1.0f});
+    hsep.setPosition({dx + 20.0f, dy + 84.0f});
+    hsep.setFillColor(COL_BORDER);
+    window.draw(hsep);
+
+    // Scrollable Drawer Items
+    float listY = dy + 94.0f;
+    float listH = dh - 106.0f;
+    drawerViewRect = ClickRect(dx + 8.0f, listY, dw - 16.0f, listH);
+    drawerItemRects.clear();
+    drawerDocIds.clear();
+
+    sf::View prevView = pushViewport(window, winW, winH, drawerViewRect.x, drawerViewRect.y,
+                                     drawerViewRect.w, drawerViewRect.h);
+    float iy = listY + 2.0f - drawerScrollY;
+    float startY = iy;
+
+    if (drawerMode == 1) {
+        const DynamicArray<DocSummary>& docs = app.getSortedDocuments();
+        for (int i = 0; i < docs.size(); ++i) {
+            const DocSummary& d = docs[i];
+            float itemH = 62.0f;
+            ClickRect r(dx + 16.0f, iy, dw - 36.0f, itemH);
+            drawerItemRects.pushBack(r);
+            drawerDocIds.pushBack(d.docIdx);
+
+            bool active = (d.docIdx == app.getReaderDocIdx());
+            bool hov = drawerViewRect.contains(mx, my) && r.contains(mx, my);
+            drawRoundedRect(r.x, r.y, r.w, itemH, 10.0f,
+                            active ? COL_CORAL_BG : (hov ? COL_ALT : COL_WHITE),
+                            active ? COL_CORAL : COL_BORDER, active ? 1.4f : 1.0f);
+
+            sf::CircleShape dot(4.0f);
+            dot.setOrigin({4.0f, 4.0f});
+            dot.setPosition({r.x + 14.0f, r.y + 20.0f});
+            dot.setFillColor(categoryColor(d.category));
+            window.draw(dot);
+
+            drawText(truncateStr(d.title, 42), r.x + 26.0f, r.y + 11.0f, 13, COL_INK, false, true);
+            MyString sub = truncateStr(d.author, 28) + MyString(" (") + fmtInt(d.year) + MyString(")  |  ") + d.category;
+            drawText(truncateStr(sub, 52), r.x + 26.0f, r.y + 34.0f, 11, COL_MUTED, false, false);
+            iy += itemH + 8.0f;
+        }
+    } else {
+        const DynamicArray<QueryHistoryItem>& hist = app.getQueryHistory();
+        if (hist.isEmpty()) {
+            drawText(MyString("No searches yet. Ask a question to populate history."),
+                     dx + 22.0f, iy + 12.0f, 13, COL_MUTED, false, false);
+        }
+        for (int i = 0; i < hist.size(); ++i) {
+            const QueryHistoryItem& h = hist[i];
+            float itemH = 68.0f;
+            ClickRect r(dx + 16.0f, iy, dw - 36.0f, itemH);
+            drawerItemRects.pushBack(r);
+            drawerDocIds.pushBack(i);
+
+            bool hov = drawerViewRect.contains(mx, my) && r.contains(mx, my);
+            drawRoundedRect(r.x, r.y, r.w, itemH, 10.0f,
+                            hov ? COL_COBALT_BG : COL_WHITE,
+                            hov ? COL_COBALT : COL_BORDER, 1.0f);
+
+            drawText(truncateStr(h.query, 44), r.x + 14.0f, r.y + 10.0f, 13, COL_INK, false, true);
+            MyString m1 = fmtInt(h.hitCount) + MyString(" hits  |  ") + fmtDouble(h.latencyMs, 2)
+                        + MyString(" ms  |  ") + (h.category.isEmpty() ? MyString("All") : h.category);
+            drawText(m1, r.x + 14.0f, r.y + 30.0f, 11, COL_MUTED, true, false);
+            if (!h.topDocTitle.isEmpty()) {
+                drawText(MyString("Top: ") + truncateStr(h.topDocTitle, 42), r.x + 14.0f, r.y + 47.0f, 11, COL_COBALT, false, false);
+            }
+            iy += itemH + 8.0f;
+        }
+    }
+
+    drawerContentH = maxF(0.0f, (iy - startY) - listH + 14.0f);
+    drawerScrollY = clampF(drawerScrollY, 0.0f, drawerContentH);
+    if (drawerContentH > 4.0f) {
+        float barH = maxF(28.0f, listH * (listH / (listH + drawerContentH)));
+        float barY = listY + (drawerScrollY / drawerContentH) * (listH - barH);
+        drawRoundedRect(dx + dw - 10.0f, barY, 4.0f, barH, 2.0f, sf::Color(200, 195, 185), sf::Color::Transparent, 0.0f);
+    }
+    window.setView(prevView);
+}
+
+// ============================================================================
+// Tab 1 — Connected Concept Knowledge Graph (BFS + Dijkstra)
+// ============================================================================
+
+void GUIManager::drawGraphTab(float mx, float my) {
+    float wf = static_cast<float>(winW);
+    float hf = static_cast<float>(winH);
+    const float margin = 24.0f;
+    const float topY = 70.0f;
+    const float bodyH = hf - topY - 18.0f;
+    const float gap = 18.0f;
+    const float leftW = snapPx((wf - margin * 2.0f - gap) * 0.68f);
+    const float rightX = margin + leftW + gap;
+    const float rightW = wf - margin - rightX;
 
     graphNodeRects.clear();
     graphNodeIds.clear();
-    graphConnRects.clear();
-    graphConnIds.clear();
     graphRecRects.clear();
     graphRecIds.clear();
-    graphFilterTeamRects.clear();
-    hoveredGraphNodeIdx = -1;
+    dijkstraStepRects.clear();
+    dijkstraStepIds.clear();
 
-    const WeightedGraph& graph = app.getGraph();
-    int nodeCount = graph.getNodeCount();
-    const DynamicArray<GraphRec>& recs = app.getGraphRecommendations();
-    const DynamicArray<int>& dTrail = app.getDijkstraTrail();
+    const WeightedGraph& g = app.getGraph();
+    int centerIdx = app.getActiveGraphDocIdx();
+    if (centerIdx < 0 || centerIdx >= g.getNodeCount()) centerIdx = 0;
 
-    TurnNode* sel = app.getSelectedTurn();
-    int inspectedIdx = (sel && sel->meetingIdx >= 0 && sel->meetingIdx < nodeCount)
-        ? sel->meetingIdx : 0;
+    // ------------------------------------------------------------------------
+    // Left Canvas: 2-Ring Concentric BFS Concept Graph
+    // ------------------------------------------------------------------------
+    drawElevatedCard(margin, topY, leftW, bodyH, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
+    drawDotGrid(margin + 4.0f, topY + 48.0f, leftW - 8.0f, bodyH - 54.0f);
 
-    // 1. Deduplicate all undirected pairs (min(u,v), max(u,v)) across graph.getNode(u).adj
-    DynamicArray<DedupGraphEdge> allEdges(nodeCount * 4);
-    for (int u = 0; u < nodeCount; ++u) {
-        const MeetingNode& mn = graph.getNode(u);
-        for (int e = 0; e < mn.adj.size(); ++e) {
-            int v = mn.adj[e].targetIdx;
-            if (v < 0 || v >= nodeCount || v == u) continue;
-            int lo = (u < v) ? u : v;
-            int hi = (u < v) ? v : u;
-            MyString cleanedT = cleanTopicLabel(mn.adj[e].sharedTopics);
+    MyString graphHeading("Connected Concept Knowledge Graph");
+    drawText(graphHeading, margin + 18.0f, topY + 14.0f, 16, COL_INK, false, true);
 
-            int found = -1;
-            for (int k = 0; k < allEdges.size(); ++k) {
-                if (allEdges[k].u == lo && allEdges[k].v == hi) {
-                    found = k;
-                    break;
-                }
-            }
-            if (found < 0) {
-                DedupGraphEdge de;
-                de.u = lo;
-                de.v = hi;
-                de.weight = mn.adj[e].weight;
-                de.topics = cleanedT;
-                allEdges.pushBack(de);
-            } else {
-                if (mn.adj[e].weight > allEdges[found].weight) {
-                    allEdges[found].weight = mn.adj[e].weight;
-                }
-                if (allEdges[found].topics.isEmpty() && !cleanedT.isEmpty()) {
-                    allEdges[found].topics = cleanedT;
-                }
-            }
-        }
-    }
-
-    auto nodeMatchesTeamFilter = [&](int idx) -> bool {
-        if (selectedGraphTeam.equalsIgnoreCase("ALL")) return true;
-        if (idx < 0 || idx >= nodeCount) return false;
-        return graph.getNode(idx).teamId.equalsIgnoreCase(selectedGraphTeam);
-    };
-
-    int visibleNodeCount = 0;
-    for (int i = 0; i < nodeCount; ++i) {
-        if (nodeMatchesTeamFilter(i)) ++visibleNodeCount;
-    }
-
-    int visibleEdgeCount = 0;
-    for (int k = 0; k < allEdges.size(); ++k) {
-        if (allEdges[k].weight < minGraphWeight) continue;
-        if (!selectedGraphTeam.equalsIgnoreCase("ALL")) {
-            if (!nodeMatchesTeamFilter(allEdges[k].u) && !nodeMatchesTeamFilter(allEdges[k].v)) {
-                continue;
-            }
-        }
-        ++visibleEdgeCount;
-    }
-
-    // 2. Responsive 2-Row Toolbar (1024x720 safe)
-    const float pad = 16.0f;
-    const float barTop = 56.0f + 10.0f;
-    const float barW = static_cast<float>(winW) - pad * 2.0f;
-    const float barH = 76.0f;
-    drawElevatedCard(pad, barTop, barW, barH, 12.0f, p.surface, p.border, 1.0f);
-
-    // Row 1: Title + Team Filter Chips (ALL + 7 Teams)
-    float r1Y = barTop + 9.0f;
-    drawText(MyString("Semantic Graph Explorer"), pad + 14.0f, r1Y + 4.0f, 13, p.text, false, true);
-
-    float chipX = pad + 14.0f + measureTextWidth(MyString("Semantic Graph Explorer"), 13, false, true) + 18.0f;
-    for (int i = 0; i < graphFilterTeamLabels.size(); ++i) {
-        const MyString& lbl = graphFilterTeamLabels[i];
-        float cw = measureTextWidth(lbl, 10, true, true) + 16.0f;
-        ClickRect cr(chipX, r1Y, cw, 24.0f);
-        graphFilterTeamRects.pushBack(cr);
-        bool act = selectedGraphTeam.equalsIgnoreCase(lbl);
-        bool hov = cr.contains(mx, my);
-        drawRoundedRect(cr.x, cr.y, cr.w, cr.h, 12.0f,
-                        act ? p.coralBg : (hov ? p.surfaceAlt : p.bg),
-                        act ? p.coral : (hov ? p.blue : p.border), act ? 1.2f : 1.0f);
-        drawText(lbl, cr.x + 8.0f, cr.y + 5.0f, 10,
-                 act ? p.coral : (hov ? p.blue : p.text), true, act);
-        chipX += cw + 6.0f;
-    }
-
-    // Row 2: Min Edge Weight Pills + Zoom Controls + Counter + Hint
-    float r2Y = barTop + 42.0f;
-    float wx = pad + 14.0f;
-    drawText(MyString("Min Weight:"), wx, r2Y + 5.0f, 10, p.muted, false, true);
-    wx += measureTextWidth(MyString("Min Weight:"), 10, false, true) + 8.0f;
-
-    const char* wLabels[4] = { "All (>=0)", ">=15", ">=25", ">=35" };
+    // Category Legend
+    const char* legNames[4] = { "AI & NLP", "DSA", "Databases & IR", "Systems" };
+    float lx = margin + 18.0f + measureText(graphHeading, 16, false, true) + 22.0f;
     for (int i = 0; i < 4; ++i) {
-        MyString wl(wLabels[i]);
-        float ww = measureTextWidth(wl, 10) + 20.0f;
-        ClickRect wr(wx, r2Y, ww, 24.0f);
-        graphWeightRects[i] = wr;
-        bool act = absF(static_cast<float>(minGraphWeight - graphWeightValues[i])) < 0.1f;
-        bool hov = wr.contains(mx, my);
-        drawRoundedRect(wr.x, wr.y, wr.w, wr.h, 12.0f,
-                        act ? p.blueBg : (hov ? p.surfaceAlt : p.bg),
-                        act ? p.blue : p.border, act ? 1.2f : 1.0f);
-        drawText(wl, wr.x + 10.0f, wr.y + 5.0f, 10, act ? p.blue : p.text, false, act);
-        wx += ww + 6.0f;
+        MyString ln(legNames[i]);
+        sf::CircleShape d(4.5f);
+        d.setOrigin({4.5f, 4.5f});
+        d.setPosition({lx, topY + 24.0f});
+        d.setFillColor(categoryColor(ln));
+        window.draw(d);
+        drawText(ln, lx + 8.0f, topY + 16.0f, 11, COL_MUTED, false, false);
+        lx += measureText(ln, 11) + 24.0f;
     }
 
-    wx += 10.0f;
-    drawText(MyString("Zoom:"), wx, r2Y + 5.0f, 10, p.muted, false, true);
-    wx += measureTextWidth(MyString("Zoom:"), 10, false, true) + 6.0f;
-
-    graphZoomOutRect = ClickRect(wx, r2Y, 26.0f, 24.0f);
-    drawRoundedRect(graphZoomOutRect.x, graphZoomOutRect.y, 26.0f, 24.0f, 8.0f,
-                    graphZoomOutRect.contains(mx, my) ? p.surfaceAlt : p.bg, p.border, 1.0f);
-    drawText(MyString("-"), wx + 9.0f, r2Y + 4.0f, 11, p.text, true, true);
-    wx += 30.0f;
-
-    graphZoomResetRect = ClickRect(wx, r2Y, 48.0f, 24.0f);
-    drawRoundedRect(graphZoomResetRect.x, graphZoomResetRect.y, 48.0f, 24.0f, 8.0f,
-                    graphZoomResetRect.contains(mx, my) ? p.surfaceAlt : p.bg, p.border, 1.0f);
-    drawText(MyString("Reset"), wx + 8.0f, r2Y + 5.0f, 10, p.text, false, false);
-    wx += 52.0f;
-
-    graphZoomInRect = ClickRect(wx, r2Y, 26.0f, 24.0f);
-    drawRoundedRect(graphZoomInRect.x, graphZoomInRect.y, 26.0f, 24.0f, 8.0f,
-                    graphZoomInRect.contains(mx, my) ? p.surfaceAlt : p.bg, p.border, 1.0f);
-    drawText(MyString("+"), wx + 8.0f, r2Y + 4.0f, 11, p.text, true, true);
-    wx += 32.0f;
-
-    MyString zoomPct = fmtInt(static_cast<int>(graphZoom * 100.0f + 0.5f)) + MyString("%");
-    drawPill(zoomPct, wx, r2Y + 1.0f, 22.0f, p.surfaceAlt, p.border, p.text, 10, 8.0f);
-    wx += measureTextWidth(zoomPct, 10) + 22.0f;
-
-    MyString cntStr = fmtInt(visibleNodeCount) + MyString(" nodes | ") + fmtInt(visibleEdgeCount) + MyString(" edges");
-    drawText(cntStr, wx + 6.0f, r2Y + 5.0f, 10, p.blue, true, true);
-
-    MyString hintStr = (winW >= 1220)
-        ? MyString("Drag pan | Scroll zoom | Click inspect | Right-click Dijkstra")
-        : MyString("Drag pan | Scroll zoom | Click inspect");
-    float hintW = measureTextWidth(hintStr, 10);
-    float hintX = pad + barW - hintW - 14.0f;
-    if (hintX > wx + measureTextWidth(cntStr, 10, true, true) + 18.0f) {
-        drawText(hintStr, hintX, r2Y + 5.0f, 10, p.muted);
+    MyString hint("L-Click: Focus  |  R-Click: Dijkstra Target");
+    float hintW = measureText(hint, 11);
+    if (lx + hintW < margin + leftW - 14.0f) {
+        drawText(hint, margin + leftW - hintW - 16.0f, topY + 16.0f, 11, COL_MUTED, false, false);
     }
 
-    // 3. Split Geometry: Canvas Left + Inspector Sidebar Right
-    const float contentTop = barTop + barH + 10.0f;
-    const float contentH = maxF(240.0f, static_cast<float>(winH) - contentTop - 14.0f);
-    graphSideW = minF(360.0f, maxF(300.0f, static_cast<float>(winW) * 0.29f));
-    float canvasW = static_cast<float>(winW) - graphSideW - pad * 3.0f;
-    float canvasX = pad;
-    graphSideX = canvasX + canvasW + pad;
-    graphCanvasRect = ClickRect(canvasX, contentTop, canvasW, contentH);
+    sf::RectangleShape hdiv({leftW - 36.0f, 1.0f});
+    hdiv.setPosition({margin + 18.0f, topY + 46.0f});
+    hdiv.setFillColor(COL_BORDER);
+    window.draw(hdiv);
 
-    // 4. Viewport-Clipped Interactive Graph Canvas
-    drawElevatedCard(canvasX, contentTop, canvasW, contentH, 14.0f, p.surface, p.border, 1.0f);
+    if (g.getNodeCount() > 0) {
+        float cx = margin + leftW * 0.5f;
+        float cy = topY + 48.0f + (bodyH - 48.0f) * 0.5f;
+        float r1 = minF(leftW * 0.27f, (bodyH - 80.0f) * 0.27f);
+        float r2 = minF(leftW * 0.43f, (bodyH - 80.0f) * 0.44f);
 
-    float baseScale = minF((canvasW - 56.0f) / 860.0f, (contentH - 68.0f) / 520.0f);
-    baseScale = clampF(baseScale, 0.45f, 1.35f);
-    float totalScale = baseScale * graphZoom;
-    float canvasMidX = canvasX + canvasW * 0.5f;
-    float canvasMidY = contentTop + contentH * 0.5f;
-
-    auto toScreenX = [&](float vx) -> float { return canvasMidX + graphPanX + vx * totalScale; };
-    auto toScreenY = [&](float vy) -> float { return canvasMidY + graphPanY + vy * totalScale; };
-
-    DynamicArray<float> scrX(nodeCount);
-    DynamicArray<float> scrY(nodeCount);
-    for (int i = 0; i < nodeCount; ++i) {
-        scrX.pushBack(toScreenX(layoutNodeX[i]));
-        scrY.pushBack(toScreenY(layoutNodeY[i]));
-    }
-
-    sf::View prevCanvasView = pushClippedViewport(window, winW, winH,
-                                                  canvasX + 2.0f, contentTop + 2.0f,
-                                                  canvasW - 4.0f, contentH - 4.0f);
-
-    // Draw 7 Team Cluster Backdrops
-    DynamicArray<ClickRect> clusterLabelRects(8);
-    float clRad = 100.0f * totalScale;
-    for (int t = 0; t < layoutTeamNames.size(); ++t) {
-        bool teamMatch = selectedGraphTeam.equalsIgnoreCase("ALL") || selectedGraphTeam.equalsIgnoreCase(layoutTeamNames[t]);
-        float tcx = toScreenX(layoutTeamCenterX[t]);
-        float tcy = toScreenY(layoutTeamCenterY[t]);
-
-        sf::CircleShape halo(clRad, 48);
-        sf::Color fillC = teamMatch ? sf::Color(246, 244, 239, 175) : sf::Color(246, 244, 239, 70);
-        sf::Color outC = teamMatch
-            ? (selectedGraphTeam.equalsIgnoreCase(layoutTeamNames[t]) ? sf::Color(224, 79, 51, 130) : sf::Color(214, 210, 200, 170))
-            : sf::Color(223, 219, 210, 70);
-        halo.setFillColor(fillC);
-        halo.setOutlineColor(outC);
-        halo.setOutlineThickness(1.2f);
-        halo.setPosition({tcx - clRad, tcy - clRad});
-        window.draw(halo);
-
-        MyString tLbl = layoutTeamNames[t];
-        float lw = measureTextWidth(tLbl, 10, true, true) + 14.0f;
-        clusterLabelRects.pushBack(ClickRect(tcx - lw * 0.5f, tcy - clRad + 4.0f, lw, 17.0f));
-    }
-
-    auto isDijkstraEdge = [&](int u, int v) -> bool {
-        for (int i = 0; i + 1 < dTrail.size(); ++i) {
-            if ((dTrail[i] == u && dTrail[i + 1] == v) || (dTrail[i] == v && dTrail[i + 1] == u)) return true;
+        // Concentric Ring Guides
+        float ringRadii[2] = { r1, r2 };
+        for (int ri = 0; ri < 2; ++ri) {
+            sf::CircleShape ring(ringRadii[ri], 72);
+            ring.setOrigin({ringRadii[ri], ringRadii[ri]});
+            ring.setPosition({cx, cy});
+            ring.setFillColor(sf::Color::Transparent);
+            ring.setOutlineColor(COL_RING);
+            ring.setOutlineThickness(1.2f);
+            window.draw(ring);
         }
-        return false;
-    };
 
-    const double PI = 3.14159265358979323846;
+        // Collect Ring 1 (hop 1) and Ring 2 (hop >= 2) nodes + Dijkstra trail nodes
+        DynamicArray<int> ring1(8), ring2(12);
+        const DynamicArray<GraphRec>& recs = app.getGraphRecommendations();
+        const DynamicArray<int>& trail = app.getDijkstraTrail();
 
-    // Draw Deduplicated Edges (Normal -> Incident to Inspected -> Dijkstra Path)
-    for (int pass = 0; pass < 3; ++pass) {
-        for (int k = 0; k < allEdges.size(); ++k) {
-            int u = allEdges[k].u;
-            int v = allEdges[k].v;
-            bool isPath = isDijkstraEdge(u, v);
-            bool touchesInsp = (u == inspectedIdx || v == inspectedIdx);
-
-            if (pass == 0 && (isPath || touchesInsp)) continue;
-            if (pass == 1 && (isPath || !touchesInsp)) continue;
-            if (pass == 2 && !isPath) continue;
-
-            if (allEdges[k].weight < minGraphWeight && !isPath) continue;
-
-            bool matchesFilter = selectedGraphTeam.equalsIgnoreCase("ALL")
-                || nodeMatchesTeamFilter(u) || nodeMatchesTeamFilter(v);
-
-            float x1 = scrX[u], y1 = scrY[u];
-            float x2 = scrX[v], y2 = scrY[v];
-            float dx = x2 - x1, dy = y2 - y1;
-            float len = std::sqrt(dx * dx + dy * dy);
-            if (len < 1.0f) continue;
-
-            float thick = isPath ? 3.2f : (touchesInsp ? 2.0f : 1.1f);
-            sf::Color eCol = isPath ? p.amber : (touchesInsp ? p.blue : p.borderStrong);
-            if (!matchesFilter && !isPath) {
-                eCol.a = 58;
-            } else if (!isPath && !touchesInsp) {
-                eCol.a = 155;
-            } else if (isPath && allEdges[k].weight < minGraphWeight) {
-                eCol.a = 175;
+        for (int i = 0; i < recs.size(); ++i) {
+            int id = recs[i].docIdx;
+            if (id == centerIdx) continue;
+            if (recs[i].hops == 1 && ring1.size() < 6) {
+                if (!containsInt(ring1, id)) ring1.pushBack(id);
+            } else if (ring2.size() < 9) {
+                if (!containsInt(ring1, id) && !containsInt(ring2, id)) ring2.pushBack(id);
             }
-
-            sf::RectangleShape seg({len, thick});
-            seg.setOrigin({0.0f, thick * 0.5f});
-            seg.setPosition({x1, y1});
-            seg.setRotation(sf::degrees(static_cast<float>(std::atan2(dy, dx) * 180.0 / PI)));
-            seg.setFillColor(eCol);
-            window.draw(seg);
         }
-    }
+        // Ensure all Dijkstra trail nodes are visible
+        for (int i = 0; i < trail.size(); ++i) {
+            int id = trail[i];
+            if (id == centerIdx || containsInt(ring1, id) || containsInt(ring2, id)) continue;
+            if (ring2.size() < 9) ring2.pushBack(id);
+        }
+        // Populate outer Ring 2 with 2-hop semantic neighbors of Ring 1
+        for (int i = 0; i < ring1.size() && ring2.size() < 8; ++i) {
+            const DocNode& r1Node = g.getNode(ring1[i]);
+            for (int e = 0; e < r1Node.adj.size() && ring2.size() < 8; ++e) {
+                int cand = r1Node.adj[e].targetIdx;
+                if (cand == centerIdx || containsInt(ring1, cand) || containsInt(ring2, cand)) continue;
+                ring2.pushBack(cand);
+            }
+        }
 
-    // Draw Team Cluster Title Pills above edges so lines don't strike through team labels
-    for (int t = 0; t < layoutTeamNames.size() && t < clusterLabelRects.size(); ++t) {
-        bool teamMatch = selectedGraphTeam.equalsIgnoreCase("ALL") || selectedGraphTeam.equalsIgnoreCase(layoutTeamNames[t]);
-        const ClickRect& cr = clusterLabelRects[t];
-        sf::Color bgC = sf::Color(255, 255, 255, teamMatch ? 236 : 120);
-        sf::Color brC = selectedGraphTeam.equalsIgnoreCase(layoutTeamNames[t]) ? p.coral : p.border;
-        if (!teamMatch) brC.a = 100;
-        drawRoundedRect(cr.x, cr.y, cr.w, cr.h, 8.5f, bgC, brC, 1.0f);
-        sf::Color lblCol = selectedGraphTeam.equalsIgnoreCase(layoutTeamNames[t]) ? p.coral : p.muted;
-        if (!teamMatch) lblCol.a = 95;
-        drawText(layoutTeamNames[t], cr.x + 7.0f, cr.y + 2.0f, 10, lblCol, true, true);
-    }
+        DynamicArray<int> visIds(20);
+        DynamicArray<float> visX(20), visY(20), visRad(20);
+        visIds.pushBack(centerIdx); visX.pushBack(cx); visY.pushBack(cy); visRad.pushBack(25.0f);
 
-    // Compute node radius early for overlap-free edge badge placement
-    float baseNodeR = clampF(21.0f * clampF(totalScale, 0.72f, 1.25f), 16.0f, 26.0f);
+        const double PI = 3.14159265358979323846;
+        for (int i = 0; i < ring1.size(); ++i) {
+            double a = -PI * 0.5 + (2.0 * PI * static_cast<double>(i)) / static_cast<double>(ring1.size());
+            visIds.pushBack(ring1[i]);
+            visX.pushBack(cx + r1 * static_cast<float>(std::cos(a)));
+            visY.pushBack(cy + r1 * static_cast<float>(std::sin(a)));
+            visRad.pushBack(18.0f);
+        }
+        for (int i = 0; i < ring2.size(); ++i) {
+            double a = -PI * 0.5 + (PI / static_cast<double>(maxF(1.0f, static_cast<float>(ring2.size()))))
+                     + (2.0 * PI * static_cast<double>(i)) / static_cast<double>(ring2.size());
+            visIds.pushBack(ring2[i]);
+            visX.pushBack(cx + r2 * static_cast<float>(std::cos(a)));
+            visY.pushBack(cy + r2 * static_cast<float>(std::sin(a)));
+            visRad.pushBack(15.0f);
+        }
 
-    // Subtle non-overlapping weight badges on Dijkstra path and inspected node's edges
-    DynamicArray<ClickRect> placedEdgeLabels(16);
-    static const float kLabelT[5] = { 0.50f, 0.34f, 0.66f, 0.24f, 0.76f };
-    for (int k = 0; k < allEdges.size(); ++k) {
-        int u = allEdges[k].u;
-        int v = allEdges[k].v;
-        bool isPath = isDijkstraEdge(u, v);
-        bool touchesInsp = (u == inspectedIdx || v == inspectedIdx);
-        if (!isPath && !touchesInsp) continue;
-        if (allEdges[k].weight < minGraphWeight && !isPath) continue;
+        // Draw Edges
+        DynamicArray<float> labelX(8), labelY(8);
+        DynamicArray<MyString> labelText(8);
+        DynamicArray<bool> labelAmber(8);
 
-        float x1 = scrX[u], y1 = scrY[u];
-        float x2 = scrX[v], y2 = scrY[v];
-        MyString wLbl = fmtDouble(allEdges[k].weight, 1);
-        float ew = measureTextWidth(wLbl, 9, true) + 8.0f;
-        float eh = 15.0f;
-
-        bool placed = false;
-        ClickRect chosenBox;
-        for (int ti = 0; ti < 5; ++ti) {
-            float tFrac = kLabelT[ti];
-            float mxMid = x1 + (x2 - x1) * tFrac;
-            float myMid = y1 + (y2 - y1) * tFrac;
-            ClickRect lBox(mxMid - ew * 0.5f, myMid - eh * 0.5f, ew, eh);
-
-            bool bad = false;
-            for (int nIdx = 0; nIdx < nodeCount; ++nIdx) {
-                float nrCheck = (nIdx == inspectedIdx) ? (baseNodeR + 6.0f) : (baseNodeR + 3.0f);
-                float nearX = clampF(scrX[nIdx], lBox.x, lBox.x + lBox.w);
-                float nearY = clampF(scrY[nIdx], lBox.y, lBox.y + lBox.h);
-                float ddx = scrX[nIdx] - nearX;
-                float ddy = scrY[nIdx] - nearY;
-                if (ddx * ddx + ddy * ddy < (nrCheck + 4.0f) * (nrCheck + 4.0f)) {
-                    bad = true;
-                    break;
+        for (int i = 0; i < visIds.size(); ++i) {
+            int u = visIds[i];
+            const DocNode& nodeU = g.getNode(u);
+            for (int e = 0; e < nodeU.adj.size(); ++e) {
+                int v = nodeU.adj[e].targetIdx;
+                if (v <= u) continue;
+                int j = -1;
+                for (int k = 0; k < visIds.size(); ++k) {
+                    if (visIds[k] == v) { j = k; break; }
                 }
-            }
-            if (bad) continue;
+                if (j < 0) continue;
 
-            for (int cIdx = 0; cIdx < clusterLabelRects.size(); ++cIdx) {
-                const ClickRect& ob = clusterLabelRects[cIdx];
-                if (lBox.x < ob.x + ob.w + 4.0f && lBox.x + lBox.w + 4.0f > ob.x &&
-                    lBox.y < ob.y + ob.h + 4.0f && lBox.y + lBox.h + 4.0f > ob.y) {
-                    bad = true;
-                    break;
+                bool onDijk = isDijkstraEdge(trail, u, v);
+                if (onDijk) {
+                    drawThickLine(visX[i], visY[i], visX[j], visY[j], 6.5f, sf::Color(186, 117, 14, 48));
+                    drawThickLine(visX[i], visY[i], visX[j], visY[j], 3.0f, COL_AMBER);
+                } else {
+                    float thick = (u == centerIdx || v == centerIdx) ? 1.8f : 1.1f;
+                    drawThickLine(visX[i], visY[i], visX[j], visY[j], thick, COL_EDGE);
                 }
-            }
-            if (bad) continue;
 
-            for (int pIdx = 0; pIdx < placedEdgeLabels.size(); ++pIdx) {
-                const ClickRect& ob = placedEdgeLabels[pIdx];
-                if (lBox.x < ob.x + ob.w + 4.0f && lBox.x + lBox.w + 4.0f > ob.x &&
-                    lBox.y < ob.y + ob.h + 4.0f && lBox.y + lBox.h + 4.0f > ob.y) {
-                    bad = true;
-                    break;
-                }
-            }
-            if (!bad) {
-                chosenBox = lBox;
-                placed = true;
-                break;
-            }
-        }
-        if (!placed) continue;
-        placedEdgeLabels.pushBack(chosenBox);
-
-        drawRoundedRect(chosenBox.x, chosenBox.y, chosenBox.w, chosenBox.h, 5.0f,
-                        p.surface, isPath ? p.amber : p.blue, 1.0f);
-        drawText(wLbl, chosenBox.x + 4.0f, chosenBox.y + 2.0f, 9, isPath ? p.amber : p.blue, true);
-    }
-
-    // Draw All 27 Meeting Nodes
-    for (int i = 0; i < nodeCount; ++i) {
-        const MeetingNode& mn = graph.getNode(i);
-        float nx = scrX[i];
-        float ny = scrY[i];
-        bool isInsp = (i == inspectedIdx);
-        bool inPath = dTrail.contains(i);
-        bool isTarget = (dTrail.size() > 1 && dTrail[dTrail.size() - 1] == i);
-        bool teamMatch = nodeMatchesTeamFilter(i);
-
-        float nr = isInsp ? (baseNodeR + 3.0f) : baseNodeR;
-        ClickRect rawBox(nx - nr, ny - nr, nr * 2.0f, nr * 2.0f);
-        ClickRect clippedBox = clipClickRectBox(rawBox, canvasX + 2.0f, contentTop + 2.0f,
-                                                canvasX + canvasW - 2.0f, contentTop + contentH - 2.0f);
-        graphNodeRects.pushBack(clippedBox);
-        graphNodeIds.pushBack(i);
-
-        bool hov = clippedBox.contains(mx, my);
-        if (hov) hoveredGraphNodeIdx = i;
-
-        sf::Color nodeCol = p.blue;
-        if (mn.stage == 'b') nodeCol = p.coral;
-        else if (mn.stage == 'c') nodeCol = p.green;
-        else if (mn.stage == 'd') nodeCol = p.amber;
-
-        unsigned char alpha = teamMatch || isInsp || inPath ? 255 : 64;
-
-        if (isInsp || isTarget || hov) {
-            float haloR = nr + 4.5f;
-            sf::CircleShape halo(haloR);
-            halo.setFillColor(sf::Color::Transparent);
-            sf::Color hCol = isTarget ? p.amber : (hov ? p.blue : p.coral);
-            halo.setOutlineColor(hCol);
-            halo.setOutlineThickness(2.0f);
-            halo.setPosition({nx - haloR, ny - haloR});
-            window.draw(halo);
-        }
-
-        if (alpha == 255) {
-            sf::CircleShape sh(nr);
-            sh.setFillColor(sf::Color(24, 27, 34, 20));
-            sh.setPosition({nx - nr, ny - nr + 2.0f});
-            window.draw(sh);
-        }
-
-        sf::CircleShape circ(nr);
-        circ.setFillColor(sf::Color(p.surface.r, p.surface.g, p.surface.b, alpha));
-        sf::Color ringCol = inPath ? p.amber : (isInsp ? p.coral : nodeCol);
-        ringCol.a = alpha;
-        circ.setOutlineColor(ringCol);
-        circ.setOutlineThickness(isInsp ? 2.8f : 2.0f);
-        circ.setPosition({nx - nr, ny - nr});
-        window.draw(circ);
-
-        unsigned int idSz = (totalScale >= 0.90f) ? 9u : 8u;
-        float tw = measureTextWidth(mn.meetingId, idSz, true, true);
-        sf::Color txtCol = p.text;
-        txtCol.a = alpha;
-        drawText(mn.meetingId, nx - tw * 0.5f, ny - static_cast<float>(idSz) * 0.62f, idSz, txtCol, true, true);
-    }
-
-    // Bottom-left Stage Legend inside canvas
-    const char stChars[4] = { 'a', 'b', 'c', 'd' };
-    sf::Color stCols[4] = { p.blue, p.coral, p.green, p.amber };
-    float lx = canvasX + 14.0f;
-    float ly = contentTop + contentH - 32.0f;
-    for (int k = 0; k < 4; ++k) {
-        MyString lbl = MyString("Stg ") + fmtChar(stChars[k]);
-        float pw = measureTextWidth(lbl, 10) + 24.0f;
-        drawPill(lbl, lx, ly, 20.0f, p.surface, p.border, stCols[k], 10, 8.0f, true, stCols[k]);
-        lx += pw + 6.0f;
-    }
-
-    // Pick-Dijkstra-Target Banner if active
-    if (pickDijkstraTargetMode) {
-        MyString pMsg("Target Selection Active: Left-click any node on canvas to set Dijkstra Target");
-        float pw = measureTextWidth(pMsg, 11, false, true) + 24.0f;
-        drawElevatedCard(canvasX + 14.0f, contentTop + 12.0f, pw, 28.0f, 14.0f, p.amberBg, p.amber, 1.2f);
-        drawText(pMsg, canvasX + 26.0f, contentTop + 18.0f, 11, p.amber, false, true);
-    }
-
-    // Hover Tooltip inside canvas bottom-right
-    if (hoveredGraphNodeIdx >= 0 && hoveredGraphNodeIdx < nodeCount) {
-        const MeetingNode& hn = graph.getNode(hoveredGraphNodeIdx);
-        float tipW = minF(290.0f, canvasW - 28.0f);
-        float tipH = 56.0f;
-        float tipX = canvasX + canvasW - tipW - 14.0f;
-        float tipY = contentTop + contentH - tipH - 12.0f;
-        drawElevatedCard(tipX, tipY, tipW, tipH, 10.0f, p.surface, p.borderStrong, 1.1f);
-        drawText(hn.meetingId + MyString("  |  Team ") + hn.teamId + MyString("  |  Stg ") + fmtChar(hn.stage),
-                 tipX + 12.0f, tipY + 8.0f, 11, p.coral, false, true);
-        drawText(fmtInt(hn.turnCount) + MyString(" turns  |  ") + fmtInt(hn.adj.size()) + MyString(" top links"),
-                 tipX + 12.0f, tipY + 29.0f, 10, p.muted);
-    }
-
-    window.setView(prevCanvasView);
-
-    // 5. Right Inspector Sidebar (Scrollable)
-    drawElevatedCard(graphSideX, contentTop, graphSideW, contentH, 14.0f, p.surface, p.border, 1.0f);
-    graphSideViewTop = contentTop + 6.0f;
-    graphSideViewBottom = contentTop + contentH - 6.0f;
-    float sideViewH = maxF(100.0f, graphSideViewBottom - graphSideViewTop);
-
-    // Collect deduplicated outgoing + incoming connections for inspectedIdx
-    DynamicArray<NeighborConn> conns(16);
-    if (inspectedIdx >= 0 && inspectedIdx < nodeCount) {
-        for (int k = 0; k < allEdges.size(); ++k) {
-            int nb = -1;
-            if (allEdges[k].u == inspectedIdx) nb = allEdges[k].v;
-            else if (allEdges[k].v == inspectedIdx) nb = allEdges[k].u;
-            if (nb < 0) continue;
-            if (allEdges[k].weight < minGraphWeight) continue;
-
-            NeighborConn nc;
-            nc.neighborIdx = nb;
-            nc.weight = allEdges[k].weight;
-            nc.topics = allEdges[k].topics;
-            conns.pushBack(nc);
-        }
-        manualHeapSortDesc(conns);
-    }
-
-    // Measure sidebar content height first for clean scroll clamping
-    float measureY = 8.0f;
-    measureY += 118.0f; // Meeting Header + Search Related Query CTA + Set Dijkstra Target button
-
-    MyString dPathStr;
-    bool dijkstraHasHiddenHop = false;
-    if (dTrail.isEmpty()) {
-        dPathStr = MyString("Right-click a node or click Set Dijkstra Target.");
-    } else {
-        for (int i = 0; i < dTrail.size(); ++i) {
-            if (i > 0) {
-                dPathStr.append(" -> ");
-                int u = dTrail[i - 1], v = dTrail[i];
-                int lo = (u < v) ? u : v;
-                int hi = (u < v) ? v : u;
-                for (int k = 0; k < allEdges.size(); ++k) {
-                    if (allEdges[k].u == lo && allEdges[k].v == hi && allEdges[k].weight < minGraphWeight) {
-                        dijkstraHasHiddenHop = true;
-                        break;
+                // Queue concise topic pill for Dijkstra edges & top direct edges
+                if (!nodeU.adj[e].sharedTopics.isEmpty() && (onDijk || (u == centerIdx && labelText.size() < 4))) {
+                    float mxE = (visX[i] + visX[j]) * 0.5f;
+                    float myE = (visY[i] + visY[j]) * 0.5f;
+                    bool clash = (std::fabs(mxE - cx) < 96.0f && std::fabs(myE - (cy + 36.0f)) < 34.0f);
+                    for (int li = 0; !clash && li < labelX.size(); ++li) {
+                        if (std::fabs(labelX[li] - mxE) < 88.0f && std::fabs(labelY[li] - myE) < 26.0f) {
+                            clash = true;
+                        }
+                    }
+                    if (!clash) {
+                        labelX.pushBack(mxE);
+                        labelY.pushBack(myE);
+                        labelText.pushBack(truncateStr(nodeU.adj[e].sharedTopics, 18));
+                        labelAmber.pushBack(onDijk);
                     }
                 }
             }
-            dPathStr.append(graph.getNode(dTrail[i]).meetingId);
         }
-        dPathStr.append("\nCost: ");
-        dPathStr.append(fmtDouble(app.getLastDijkstraDist(), 2));
-        if (dijkstraHasHiddenHop && minGraphWeight > 0.0) {
-            dPathStr.append("\nNote: Path uses hop(s) below >=");
-            dPathStr.append(fmtInt(static_cast<int>(minGraphWeight)));
-            dPathStr.append(" filter.");
+
+        // Draw Edge Topic Labels
+        for (int i = 0; i < labelText.size(); ++i) {
+            float lw = measureText(labelText[i], 10, false, labelAmber[i]) + 14.0f;
+            drawRoundedRect(labelX[i] - lw * 0.5f, labelY[i] - 9.0f, lw, 18.0f, 9.0f,
+                            labelAmber[i] ? COL_AMBER_BG : COL_WHITE,
+                            labelAmber[i] ? COL_AMBER : COL_BORDER, 1.0f);
+            drawText(labelText[i], labelX[i] - lw * 0.5f + 7.0f, labelY[i] - 7.0f, 10,
+                     labelAmber[i] ? COL_AMBER : COL_MUTED, false, labelAmber[i]);
         }
-    }
-    MyString wdPath = wrapTextManual(dPathStr, monoFont, 10, graphSideW - 40.0f, false);
-    float dpH = 16.0f + static_cast<float>(countLines(wdPath)) * 14.5f;
-    measureY += 18.0f + dpH + 14.0f;
 
-    // Connections header + rows
-    measureY += 20.0f;
-    measureY += conns.isEmpty() ? 26.0f : (static_cast<float>(conns.size()) * 44.0f + 8.0f);
+        // Draw Nodes + Crisp Title Pills
+        for (int i = 0; i < visIds.size(); ++i) {
+            int id = visIds[i];
+            const DocNode& nd = g.getNode(id);
+            float nx = visX[i], ny = visY[i], rad = visRad[i];
+            bool isCenter = (id == centerIdx);
+            bool onDijk = containsInt(trail, id);
+            ClickRect nr(nx - rad - 6.0f, ny - rad - 6.0f, (rad + 6.0f) * 2.0f, (rad + 6.0f) * 2.0f);
+            graphNodeRects.pushBack(nr);
+            graphNodeIds.pushBack(id);
+            bool hov = nr.contains(mx, my);
 
-    // BFS Recommendations header + rows
-    measureY += 20.0f;
-    measureY += recs.isEmpty() ? 26.0f : (static_cast<float>(recs.size()) * 48.0f + 10.0f);
+            // Soft drop shadow
+            sf::CircleShape sh(rad + 1.0f, 36);
+            sh.setOrigin({rad + 1.0f, rad + 1.0f});
+            sh.setPosition({nx, ny + 3.0f});
+            sh.setFillColor(sf::Color(24, 27, 34, 24));
+            window.draw(sh);
 
-    graphSideContentH = measureY;
-    float sideMaxScroll = maxF(0.0f, graphSideContentH - sideViewH);
-    graphSideScrollY = clampF(graphSideScrollY, 0.0f, sideMaxScroll);
-
-    sf::View prevSideView = pushClippedViewport(window, winW, winH,
-                                                graphSideX + 2.0f, graphSideViewTop,
-                                                graphSideW - 4.0f, sideViewH);
-
-    float sy = graphSideViewTop + 8.0f - graphSideScrollY;
-    float innerW = graphSideW - 24.0f;
-    float sx = graphSideX + 12.0f;
-
-    // A. Selected Meeting Header + Primary CTA
-    if (inspectedIdx >= 0 && inspectedIdx < nodeCount) {
-        const MeetingNode& mn = graph.getNode(inspectedIdx);
-        drawText(mn.meetingId, sx + 2.0f, sy, 18, p.text, true, true);
-
-        float badgeX = sx + measureTextWidth(mn.meetingId, 18, true, true) + 12.0f;
-        drawPill(mn.teamId, badgeX, sy + 2.0f, 20.0f, p.blueBg, p.border, p.blue, 10, 8.0f);
-        badgeX += measureTextWidth(mn.teamId, 10) + 22.0f;
-        MyString stLbl = MyString("Stg ") + fmtChar(mn.stage);
-        drawPill(stLbl, badgeX, sy + 2.0f, 20.0f, p.surfaceAlt, p.border, p.text, 10, 7.0f);
-
-        sy += 26.0f;
-        drawText(fmtInt(mn.turnCount) + MyString(" transcript turns  |  ")
-                 + fmtInt(conns.size()) + MyString(" visible connections"),
-                 sx + 2.0f, sy, 10, p.muted);
-        sy += 22.0f;
-
-        // Primary CTA: Search Related Query ->
-        ClickRect srBtn(sx, sy, innerW, 32.0f);
-        bool srHov = srBtn.contains(mx, my) && my >= graphSideViewTop && my <= graphSideViewBottom;
-        drawRoundedRect(srBtn.x, srBtn.y, srBtn.w, srBtn.h, 8.0f,
-                        srHov ? sf::Color(198, 62, 36) : p.coral,
-                        p.coral, 1.0f);
-        MyString srLbl("Search Related Query ->");
-        float srw = measureTextWidth(srLbl, 12, false, true);
-        drawText(srLbl, srBtn.x + (srBtn.w - srw) * 0.5f, srBtn.y + 8.0f, 12, sf::Color::White, false, true);
-        graphSearchJumpRect = clipClickRect(srBtn, graphSideViewTop, graphSideViewBottom);
-        sy += 38.0f;
-
-        // Secondary CTA: Set Dijkstra Target
-        ClickRect dtBtn(sx, sy, innerW, 26.0f);
-        bool dtHov = dtBtn.contains(mx, my) && my >= graphSideViewTop && my <= graphSideViewBottom;
-        drawRoundedRect(dtBtn.x, dtBtn.y, dtBtn.w, dtBtn.h, 8.0f,
-                        pickDijkstraTargetMode ? p.amberBg : (dtHov ? p.surfaceAlt : p.bg),
-                        pickDijkstraTargetMode ? p.amber : (dtHov ? p.amber : p.border), 1.0f);
-        MyString dtLbl = pickDijkstraTargetMode
-            ? MyString("Click a Canvas Node as Target (Cancel)")
-            : MyString("Set Dijkstra Target");
-        float dtw = measureTextWidth(dtLbl, 10, false, true);
-        drawText(dtLbl, dtBtn.x + (dtBtn.w - dtw) * 0.5f, dtBtn.y + 6.0f, 10,
-                 pickDijkstraTargetMode ? p.amber : p.text, false, true);
-        graphSetTargetBtnRect = clipClickRect(dtBtn, graphSideViewTop, graphSideViewBottom);
-        sy += 34.0f;
-    }
-
-    // B. Dijkstra Shortest Path Card
-    drawText(MyString("DIJKSTRA SHORTEST PATH (MINHEAP)"), sx + 2.0f, sy, 10, p.amber, false, true);
-    sy += 18.0f;
-    drawRoundedRect(sx, sy, innerW, dpH, 8.0f, p.amberBg, p.border, 1.0f);
-    drawText(wdPath, sx + 8.0f, sy + 7.0f, 10, p.amber, true);
-    sy += dpH + 14.0f;
-
-    // C. Connections List (Outgoing + Incoming, Deduplicated, Filtered by minGraphWeight)
-    MyString connHdr = MyString("CONNECTIONS (") + fmtInt(conns.size()) + MyString(")");
-    drawText(connHdr, sx + 2.0f, sy, 10, p.text, false, true);
-    sy += 18.0f;
-
-    if (conns.isEmpty()) {
-        drawText(MyString("No connections >= current weight threshold."), sx + 2.0f, sy, 10, p.muted);
-        sy += 24.0f;
-    } else {
-        for (int i = 0; i < conns.size(); ++i) {
-            const NeighborConn& nc = conns[i];
-            const MeetingNode& nbNode = graph.getNode(nc.neighborIdx);
-            ClickRect cr(sx, sy, innerW, 38.0f);
-            bool hov = cr.contains(mx, my) && my >= graphSideViewTop && my <= graphSideViewBottom;
-            drawRoundedRect(cr.x, cr.y, cr.w, cr.h, 8.0f,
-                            hov ? p.blueBg : p.bg,
-                            hov ? p.blue : p.border, 1.0f);
-
-            MyString cTitle = nbNode.meetingId + MyString("  (") + nbNode.teamId + MyString(")");
-            drawText(cTitle, cr.x + 10.0f, cr.y + 5.0f, 11, hov ? p.blue : p.text, false, true);
-
-            MyString wStr = MyString("w=") + fmtDouble(nc.weight, 1);
-            float ww = measureTextWidth(wStr, 10, true);
-            drawText(wStr, cr.x + cr.w - ww - 10.0f, cr.y + 5.0f, 10, p.blue, true);
-
-            MyString topLine = nc.topics.isEmpty() ? MyString("semantic topic overlap") : truncateWithEllipsis(nc.topics, 40);
-            drawText(topLine, cr.x + 10.0f, cr.y + 21.0f, 10, p.muted);
-
-            ClickRect clippedCr = clipClickRect(cr, graphSideViewTop, graphSideViewBottom);
-            if (clippedCr.h > 0.0f) {
-                graphConnRects.pushBack(clippedCr);
-                graphConnIds.pushBack(nc.neighborIdx);
+            // Dijkstra Amber Halo
+            if (onDijk) {
+                sf::CircleShape halo(rad + 5.0f, 36);
+                halo.setOrigin({rad + 5.0f, rad + 5.0f});
+                halo.setPosition({nx, ny});
+                halo.setFillColor(sf::Color(186, 117, 14, 34));
+                halo.setOutlineColor(COL_AMBER);
+                halo.setOutlineThickness(2.0f);
+                window.draw(halo);
             }
-            sy += 44.0f;
+
+            sf::Color fill = categoryColor(nd.category);
+            sf::CircleShape c(rad, 36);
+            c.setOrigin({rad, rad});
+            c.setPosition({nx, ny});
+            c.setFillColor(fill);
+            c.setOutlineColor(hov ? COL_INK : COL_WHITE);
+            c.setOutlineThickness(isCenter ? 3.5f : 2.5f);
+            window.draw(c);
+
+            // Doc index label inside circle
+            MyString num = fmtInt(id + 1);
+            float nw = measureText(num, isCenter ? 13 : 10, false, true);
+            drawText(num, nx - nw * 0.5f, ny - (isCenter ? 8.0f : 6.5f),
+                     isCenter ? 13 : 10, COL_WHITE, false, true);
+
+            // Short title pill below node
+            MyString shortTitle = truncateStr(nd.title, isCenter ? 28 : 20);
+            unsigned int fsz = isCenter ? 11 : 10;
+            float tw = measureText(shortTitle, fsz, false, isCenter) + 14.0f;
+            float lxPill = clampF(nx - tw * 0.5f, margin + 8.0f, margin + leftW - tw - 8.0f);
+            float lyPill = ny + rad + 6.0f;
+            drawRoundedRect(lxPill, lyPill, tw, 20.0f, 7.0f, COL_WHITE,
+                            isCenter ? fill : (onDijk ? COL_AMBER : COL_BORDER), isCenter ? 1.4f : 1.0f);
+            drawText(shortTitle, lxPill + 7.0f, lyPill + 3.0f, fsz, COL_INK, false, isCenter);
         }
     }
 
-    sy += 4.0f;
+    // ------------------------------------------------------------------------
+    // Right Sidebar: Active Article + Dijkstra Path + BFS Related List
+    // ------------------------------------------------------------------------
+    float ry = topY;
 
-    // D. 1-Hop / 2-Hop BFS Recommendations (Queue)
-    drawText(MyString("1-HOP / 2-HOP BFS RECOMMENDATIONS (QUEUE)"), sx + 2.0f, sy, 10, p.blue, false, true);
-    sy += 18.0f;
+    // 1. Active Article Card
+    float activeH = 176.0f;
+    drawElevatedCard(rightX, ry, rightW, activeH, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
+    if (g.getNodeCount() > 0) {
+        const DocNode& active = g.getNode(centerIdx);
+        sf::Color cCol = categoryColor(active.category);
+        sf::Color cBg = categoryBgColor(active.category);
+        float cpw = drawPill(active.category, rightX + 16.0f, ry + 14.0f, 22.0f, cBg, cBg, cCol, 11, 9.0f, true);
+        MyString metaYrSrc = fmtInt(active.year) + MyString("  |  ") + active.source;
+        float metaMaxW = maxF(60.0f, rightW - (38.0f + cpw));
+        drawText(fitTextToWidth(metaYrSrc, 11, metaMaxW, false, false),
+                 rightX + 24.0f + cpw, ry + 18.0f, 11, COL_MUTED, false, false);
 
-    if (recs.isEmpty()) {
-        drawText(MyString("No BFS recommendations available."), sx + 2.0f, sy, 10, p.muted);
-        sy += 24.0f;
+        MyString tw = wrapText(active.title, 15, rightW - 34.0f, 2, true);
+        DynamicArray<MyString> tLines(3);
+        splitLines(tw, tLines);
+        for (int i = 0; i < tLines.size(); ++i) {
+            drawText(tLines[i], rightX + 16.0f, ry + 46.0f + static_cast<float>(i) * 21.0f, 15, COL_INK, false, true);
+        }
+        drawText(fitTextToWidth(MyString("By ") + active.author, 12, rightW - 32.0f, false, false),
+                 rightX + 16.0f, ry + 94.0f, 12, COL_MUTED, false, false);
+
+        // Two Action Buttons: Read Article -> | Ask About Topic ->
+        float btnGap = 10.0f;
+        float btnW = (rightW - 32.0f - btnGap) * 0.5f;
+        float btnY = ry + activeH - 46.0f;
+        graphReadBtnRect = ClickRect(rightX + 16.0f, btnY, btnW, 34.0f);
+        graphAskBtnRect = ClickRect(rightX + 16.0f + btnW + btnGap, btnY, btnW, 34.0f);
+
+        bool readHov = graphReadBtnRect.contains(mx, my);
+        drawRoundedRect(graphReadBtnRect.x, btnY, btnW, 34.0f, 9.0f,
+                        readHov ? sf::Color(206, 66, 39) : COL_CORAL, COL_CORAL, 0.0f);
+        MyString rLbl("Read Article ->");
+        float rw = measureText(rLbl, 12, false, true);
+        drawText(rLbl, graphReadBtnRect.x + (btnW - rw) * 0.5f, btnY + 9.0f, 12, COL_WHITE, false, true);
+
+        bool askHov = graphAskBtnRect.contains(mx, my);
+        drawRoundedRect(graphAskBtnRect.x, btnY, btnW, 34.0f, 9.0f,
+                        askHov ? COL_CORAL_BG : COL_ALT,
+                        askHov ? COL_CORAL : COL_BORDER, 1.0f);
+        MyString aLbl("Ask About Topic ->");
+        float aw = measureText(aLbl, 12, false, true);
+        drawText(aLbl, graphAskBtnRect.x + (btnW - aw) * 0.5f, btnY + 9.0f, 12,
+                 askHov ? COL_CORAL : COL_INK, false, true);
+    }
+    ry += activeH + 14.0f;
+
+    // 2. Dijkstra Shortest Path Card (MinHeap)
+    const DynamicArray<int>& trail = app.getDijkstraTrail();
+    float dijkH = 166.0f;
+    drawElevatedCard(rightX, ry, rightW, dijkH, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
+    MyString dijkHeading("Dijkstra Shortest Path");
+    drawText(dijkHeading, rightX + 16.0f, ry + 14.0f, 14, COL_INK, false, true);
+    MyString distStr = MyString("Cost: ") + fmtDouble(app.getLastDijkstraDist(), 1);
+    float dsw = measureText(distStr, 11, true, true);
+    float costX = rightX + rightW - dsw - 16.0f;
+    drawText(distStr, costX, ry + 16.0f, 11, COL_AMBER, true, true);
+    float minHeapX = rightX + 16.0f + measureText(dijkHeading, 14, false, true) + 8.0f;
+    float minHeapW = measureText(MyString("MinHeap"), 10, false, true) + 16.0f;
+    if (minHeapX + minHeapW + 8.0f <= costX) {
+        drawPill(MyString("MinHeap"), minHeapX, ry + 12.0f, 22.0f, COL_AMBER_BG,
+                 sf::Color(238, 206, 142), COL_AMBER, 10, 8.0f, true);
+    }
+
+    float dy = ry + 44.0f;
+    if (trail.isEmpty()) {
+        MyString prompt = wrapText(MyString("Right-click any graph node to compute shortest concept path."),
+                                   12, rightW - 32.0f, 2);
+        DynamicArray<MyString> pLines(3);
+        splitLines(prompt, pLines);
+        for (int i = 0; i < pLines.size(); ++i) {
+            drawText(pLines[i], rightX + 16.0f, dy + 8.0f + static_cast<float>(i) * 18.0f, 12, COL_MUTED, false, false);
+        }
     } else {
-        for (int i = 0; i < recs.size(); ++i) {
-            const GraphRec& gr = recs[i];
-            ClickRect rr(sx, sy, innerW, 42.0f);
-            bool hov = rr.contains(mx, my) && my >= graphSideViewTop && my <= graphSideViewBottom;
-            drawRoundedRect(rr.x, rr.y, rr.w, rr.h, 8.0f,
-                            hov ? p.coralBg : p.bg,
-                            hov ? p.coral : p.border, 1.0f);
-
-            MyString rTitle = MyString("#") + fmtInt(i + 1) + MyString(" ") + gr.meetingId
-                + MyString("  (") + fmtInt(gr.hops) + MyString("-hop  w=") + fmtDouble(gr.score, 1) + MyString(")");
-            drawText(rTitle, rr.x + 10.0f, rr.y + 5.0f, 11, hov ? p.coral : p.text, false, true);
-            MyString cleanedVia = cleanTopicLabel(gr.viaTopics);
-            drawText(cleanedVia.isEmpty() ? MyString("same-team continuity") : truncateWithEllipsis(cleanedVia, 40),
-                     rr.x + 10.0f, rr.y + 23.0f, 10, p.muted);
-
-            ClickRect clippedRr = clipClickRect(rr, graphSideViewTop, graphSideViewBottom);
-            if (clippedRr.h > 0.0f) {
-                graphRecRects.pushBack(clippedRr);
-                graphRecIds.pushBack(gr.meetingIdx);
-            }
-            sy += 48.0f;
+        int totalSteps = trail.size();
+        int shownCount = totalSteps < 4 ? totalSteps : 4;
+        for (int row = 0; row < shownCount; ++row) {
+            // If path has >4 hops, show steps 1, 2, 3 and the final destination step
+            int idx = (totalSteps > 4 && row == 3) ? (totalSteps - 1) : row;
+            int id = trail[idx];
+            if (id < 0 || id >= g.getNodeCount()) continue;
+            ClickRect sr(rightX + 14.0f, dy, rightW - 28.0f, 25.0f);
+            dijkstraStepRects.pushBack(sr);
+            dijkstraStepIds.pushBack(id);
+            bool hov = sr.contains(mx, my);
+            drawRoundedRect(sr.x, sr.y, sr.w, 24.0f, 7.0f,
+                            hov ? COL_AMBER_BG : COL_ALT,
+                            hov ? COL_AMBER : COL_BORDER, 1.0f);
+            MyString stepNum = fmtInt(idx + 1);
+            drawText(stepNum, sr.x + 9.0f, sr.y + 4.0f, 11, COL_AMBER, true, true);
+            bool isEndpoint = (idx == 0 || idx == totalSteps - 1);
+            drawText(fitTextToWidth(g.getNode(id).title, 12, sr.w - 38.0f, false, isEndpoint),
+                     sr.x + 28.0f, sr.y + 4.0f, 12, COL_INK, false, isEndpoint);
+            dy += 28.0f;
         }
     }
+    ry += dijkH + 14.0f;
 
-    window.setView(prevSideView);
+    // 3. BFS Related Articles Card (Queue)
+    float bfsH = maxF(140.0f, topY + bodyH - ry);
+    drawElevatedCard(rightX, ry, rightW, bfsH, 14.0f, COL_WHITE, COL_BORDER, 1.0f);
+    MyString bfsHeading("BFS Related Articles");
+    drawText(bfsHeading, rightX + 16.0f, ry + 14.0f, 14, COL_INK, false, true);
+    float qPillX = rightX + 16.0f + measureText(bfsHeading, 14, false, true) + 8.0f;
+    float qPillW = measureText(MyString("Queue + HeapSort"), 10, false, true) + 16.0f;
+    if (qPillX + qPillW + 14.0f <= rightX + rightW) {
+        drawPill(MyString("Queue + HeapSort"), qPillX, ry + 12.0f, 22.0f, COL_EMERALD_BG,
+                 sf::Color(178, 230, 203), COL_EMERALD, 10, 8.0f, true);
+    }
 
-    if (graphSideContentH > sideViewH + 4.0f) {
-        float barX = graphSideX + graphSideW - 7.0f;
-        float ratio = sideViewH / graphSideContentH;
-        float thumbH = maxF(28.0f, sideViewH * ratio);
-        float frac = (sideMaxScroll > 0.0f) ? (graphSideScrollY / sideMaxScroll) : 0.0f;
-        float thumbY = graphSideViewTop + frac * (sideViewH - thumbH);
-        drawRoundedRect(barX, graphSideViewTop, 4.0f, sideViewH, 2.0f, p.surfaceAlt, sf::Color::Transparent, 0.0f);
-        drawRoundedRect(barX, thumbY, 4.0f, thumbH, 2.0f, p.borderStrong, sf::Color::Transparent, 0.0f);
+    float listY = ry + 44.0f;
+    float listH = maxF(40.0f, bfsH - 54.0f);
+    graphListViewRect = ClickRect(rightX + 6.0f, listY, rightW - 12.0f, listH);
+
+    sf::View prevView = pushViewport(window, winW, winH, graphListViewRect.x, graphListViewRect.y,
+                                     graphListViewRect.w, graphListViewRect.h);
+    float by = listY + 2.0f - graphListScrollY;
+    float startY = by;
+    const DynamicArray<GraphRec>& recs = app.getGraphRecommendations();
+
+    for (int i = 0; i < recs.size(); ++i) {
+        const GraphRec& rec = recs[i];
+        float itemH = 54.0f;
+        ClickRect r(rightX + 14.0f, by, rightW - 30.0f, itemH);
+        graphRecRects.pushBack(r);
+        graphRecIds.pushBack(rec.docIdx);
+        bool hov = graphListViewRect.contains(mx, my) && r.contains(mx, my);
+        drawRoundedRect(r.x, r.y, r.w, itemH, 9.0f,
+                        hov ? COL_CORAL_BG : COL_WHITE,
+                        hov ? COL_CORAL : COL_BORDER, 1.0f);
+
+        sf::CircleShape dot(3.8f);
+        dot.setOrigin({3.8f, 3.8f});
+        dot.setPosition({r.x + 12.0f, r.y + 18.0f});
+        dot.setFillColor(categoryColor(rec.category));
+        window.draw(dot);
+
+        MyString hopStr = MyString("Hop ") + fmtInt(rec.hops);
+        float hw = measureText(hopStr, 10, false, true) + 14.0f;
+        drawPill(hopStr, r.x + r.w - hw - 8.0f, r.y + 8.0f, 19.0f, COL_ALT, COL_BORDER, COL_MUTED, 10, 7.0f, true);
+        float titleMaxW = maxF(48.0f, r.w - hw - 38.0f);
+        drawText(fitTextToWidth(rec.title, 12, titleMaxW, false, true), r.x + 22.0f, r.y + 9.0f, 12, COL_INK, false, true);
+
+        MyString via = rec.viaTopics.isEmpty() ? rec.category : (MyString("via: ") + rec.viaTopics);
+        drawText(fitTextToWidth(via, 11, r.w - 32.0f, false, false), r.x + 22.0f, r.y + 31.0f, 11, COL_MUTED, false, false);
+        by += itemH + 8.0f;
+    }
+
+    graphListContentH = maxF(0.0f, (by - startY) - listH + 12.0f);
+    graphListScrollY = clampF(graphListScrollY, 0.0f, graphListContentH);
+    if (graphListContentH > 4.0f) {
+        float barH = maxF(24.0f, listH * (listH / (listH + graphListContentH)));
+        float barY = listY + (graphListScrollY / graphListContentH) * (listH - barH);
+        drawRoundedRect(rightX + rightW - 11.0f, barY, 4.0f, barH, 2.0f, sf::Color(200, 195, 185), sf::Color::Transparent, 0.0f);
+    }
+    window.setView(prevView);
+}
+
+// ============================================================================
+// Interaction, Events & Render Loop
+// ============================================================================
+
+void GUIManager::handleClick(float mx, float my, bool rightClick) {
+    // 1. Top Bar always active
+    if (!rightClick && my <= 56.0f) {
+        if (logoRect.contains(mx, my)) {
+            forceHeroView = true;
+            readerExplicitlyOpened = false;
+            activeTab = 0;
+            drawerMode = 0;
+            inputBuffer.clear();
+            suggestions.clear();
+            inputFocused = true;
+            return;
+        }
+        for (int t = 0; t < 2; ++t) {
+            if (tabRects[t].contains(mx, my)) {
+                activeTab = t;
+                drawerMode = 0;
+                if (activeTab == 1 && app.getGraphRecommendations().isEmpty() && app.getGraph().getNodeCount() > 0) {
+                    int target = app.getActiveGraphDocIdx();
+                    if (target < 0 || target >= app.getGraph().getNodeCount()) target = 0;
+                    app.jumpToGraphNode(target);
+                }
+                return;
+            }
+        }
+        if (libraryBtnRect.contains(mx, my)) {
+            drawerMode = (drawerMode == 1) ? 0 : 1;
+            drawerScrollY = 0.0f;
+            return;
+        }
+        if (historyBtnRect.contains(mx, my)) {
+            drawerMode = (drawerMode == 2) ? 0 : 2;
+            drawerScrollY = 0.0f;
+            return;
+        }
+        if (reloadBtnRect.contains(mx, my)) {
+            app.reloadCorpus();
+            populateCategoryOptions();
+            syncCategoryIdxFromApp();
+            toastMessage = MyString("Indexed ") + fmtInt(app.getStats().totalDocs)
+                         + MyString(" docs in ") + fmtDouble(app.getLastReloadMs(), 1) + MyString(" ms");
+            toastTimer = 4.0f;
+            return;
+        }
+        return;
+    }
+
+    // 2. Overlay Side Drawer intercepts clicks when open
+    if (drawerMode != 0) {
+        if (rightClick) return;
+        if (drawerCloseRect.contains(mx, my) || !drawerPanelRect.contains(mx, my)) {
+            drawerMode = 0;
+            return;
+        }
+        if (drawerViewRect.contains(mx, my)) {
+            for (int i = 0; i < drawerItemRects.size(); ++i) {
+                if (drawerItemRects[i].contains(mx, my)) {
+                    if (drawerMode == 1) {
+                        app.openDocument(drawerDocIds[i], -1);
+                        forceHeroView = false;
+                        readerExplicitlyOpened = true;
+                        activeTab = 0;
+                        drawerMode = 0;
+                        readerScrollY = 0.0f;
+                    } else if (drawerMode == 2) {
+                        const DynamicArray<QueryHistoryItem>& hist = app.getQueryHistory();
+                        int idx = drawerDocIds[i];
+                        if (idx >= 0 && idx < hist.size()) {
+                            app.replayHistory(hist[idx]);
+                            syncCategoryIdxFromApp();
+                            inputBuffer = hist[idx].query;
+                            forceHeroView = false;
+                            readerExplicitlyOpened = false;
+                            activeTab = 0;
+                            drawerMode = 0;
+                            feedScrollY = 0.0f;
+                            readerScrollY = 0.0f;
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+        return;
+    }
+
+    // 3. Tab 0 — Search (Hero or Answer View)
+    if (activeTab == 0) {
+        if (rightClick) return;
+        for (int i = 0; i < suggRects.size(); ++i) {
+            if (suggRects[i].contains(mx, my)) {
+                applySuggestion(i);
+                inputFocused = true;
+                return;
+            }
+        }
+        if (searchBtnRect.contains(mx, my)) {
+            MyString q = inputBuffer.isEmpty() ? app.getCurrentQuery() : inputBuffer;
+            MyString cat = (categoryIdx >= 0 && categoryIdx < categoryOptions.size())
+                           ? categoryOptions[categoryIdx] : MyString("All");
+            runSearch(q, cat);
+            return;
+        }
+        if (inputRect.contains(mx, my)) {
+            inputFocused = true;
+            if (inputBuffer.isEmpty() && !forceHeroView && !app.getCurrentQuery().isEmpty()) {
+                inputBuffer = app.getCurrentQuery();
+            }
+            return;
+        }
+        inputFocused = false;
+
+        if (isHeroMode()) {
+            for (int i = 0; i < heroCatRects.size(); ++i) {
+                if (heroCatRects[i].contains(mx, my)) { categoryIdx = i; return; }
+            }
+            const DynamicArray<PresetQuery>& presets = app.getPresets();
+            for (int i = 0; i < presetRects.size() && i < presets.size(); ++i) {
+                if (presetRects[i].contains(mx, my)) {
+                    runSearch(presets[i].query, presets[i].categoryFilter);
+                    return;
+                }
+            }
+            return;
+        }
+
+        // Answer State Controls
+        if (backBtnRect.contains(mx, my) && app.getHistoryCount() > 0) {
+            if (app.goBack()) {
+                syncCategoryIdxFromApp();
+                inputBuffer = app.getCurrentQuery();
+                feedScrollY = 0.0f;
+            }
+            return;
+        }
+        if (catBtnRect.contains(mx, my) && categoryOptions.size() > 0) {
+            categoryIdx = (categoryIdx + 1) % categoryOptions.size();
+            if (!app.getCurrentQuery().isEmpty()) {
+                runSearch(app.getCurrentQuery(), categoryOptions[categoryIdx]);
+            }
+            return;
+        }
+        if (feedViewRect.contains(mx, my)) {
+            if (traceToggleRect.contains(mx, my)) { traceExpanded = !traceExpanded; return; }
+            if (voiceBtnRect.contains(mx, my)) {
+                if (app.isSpeaking()) app.stopSpeaking();
+                else app.speakAnswer();
+                return;
+            }
+            if (exploreGraphBtnRect.contains(mx, my)) {
+                activeTab = 1;
+                if (app.getGraphRecommendations().isEmpty() && app.getGraph().getNodeCount() > 0) {
+                    int target = app.getActiveGraphDocIdx();
+                    if (target < 0 || target >= app.getGraph().getNodeCount()) target = 0;
+                    app.jumpToGraphNode(target);
+                }
+                return;
+            }
+            for (int i = 0; i < sourceCardRects.size(); ++i) {
+                if (sourceCardRects[i].contains(mx, my)) {
+                    app.selectCitation(i);
+                    return;
+                }
+            }
+            for (int i = 0; i < relatedChipRects.size() && i < relatedChipQueries.size(); ++i) {
+                if (relatedChipRects[i].contains(mx, my)) {
+                    runSearch(relatedChipQueries[i], MyString("All"));
+                    return;
+                }
+            }
+        }
+        return;
+    }
+
+    // 4. Tab 1 — Knowledge Graph
+    if (activeTab == 1) {
+        for (int i = 0; i < graphNodeRects.size() && i < graphNodeIds.size(); ++i) {
+            if (graphNodeRects[i].contains(mx, my)) {
+                if (rightClick) app.setCustomGraphTarget(graphNodeIds[i]);
+                else app.jumpToGraphNode(graphNodeIds[i]);
+                return;
+            }
+        }
+        if (rightClick) return;
+        if (graphReadBtnRect.contains(mx, my)) {
+            int activeId = app.getActiveGraphDocIdx();
+            if (activeId >= 0) {
+                app.openDocument(activeId, -1);
+                forceHeroView = false;
+                readerExplicitlyOpened = true;
+                activeTab = 0;
+                readerScrollY = 0.0f;
+            }
+            return;
+        }
+        if (graphAskBtnRect.contains(mx, my)) {
+            int activeId = app.getActiveGraphDocIdx();
+            if (activeId >= 0 && activeId < app.getGraph().getNodeCount()) {
+                runSearch(app.getGraph().getNode(activeId).title, MyString("All"));
+            }
+            return;
+        }
+        for (int i = 0; i < dijkstraStepRects.size() && i < dijkstraStepIds.size(); ++i) {
+            if (dijkstraStepRects[i].contains(mx, my)) {
+                app.jumpToGraphNode(dijkstraStepIds[i]);
+                return;
+            }
+        }
+        if (graphListViewRect.contains(mx, my)) {
+            for (int i = 0; i < graphRecRects.size() && i < graphRecIds.size(); ++i) {
+                if (graphRecRects[i].contains(mx, my)) {
+                    app.jumpToGraphNode(graphRecIds[i]);
+                    return;
+                }
+            }
+        }
     }
 }
 
-void GUIManager::drawPopovers(const ThemePalette& p, float mx, float my) {
-    teamOptionRects.clear();
-    suggestionRects.clear();
-    starterPopChipRects.clear();
-    if (activeView != 0) return;
-
-    // 1. Upward-opening Team Scope Popover
-    if (teamMenuOpen) {
-        int cols = 3;
-        int rows = (teamOptions.size() + cols - 1) / cols;
-        float btnW = 92.0f, btnH = 26.0f, gap = 6.0f;
-        float popW = static_cast<float>(cols) * btnW + static_cast<float>(cols - 1) * gap + 24.0f;
-        float popH = 34.0f + static_cast<float>(rows) * (btnH + gap) + 6.0f;
-        float popX = clampF(teamDropRect.x, 16.0f, static_cast<float>(winW) - popW - 16.0f);
-        float popY = maxF(64.0f, teamDropRect.y - popH - 8.0f);
-
-        drawElevatedCard(popX, popY, popW, popH, 12.0f, p.surface, p.borderStrong, 1.2f);
-        drawText(MyString("TEAM SCOPE (O(1) HASH TABLE):"), popX + 12.0f, popY + 8.0f, 10, p.blue, false, true);
-
-        for (int i = 0; i < teamOptions.size(); ++i) {
-            int col = i % cols, row = i / cols;
-            float bx = popX + 12.0f + static_cast<float>(col) * (btnW + gap);
-            float by = popY + 28.0f + static_cast<float>(row) * (btnH + gap);
-            ClickRect r(bx, by, btnW, btnH);
-            teamOptionRects.pushBack(r);
-            bool act = teamOptions[i].equals(selectedTeamMode);
-            bool hov = r.contains(mx, my);
-            drawRoundedRect(bx, by, btnW, btnH, 7.0f,
-                            act ? p.coralBg : (hov ? p.surface : p.bg),
-                            act ? p.coral : p.border, act ? 1.2f : 1.0f);
-            drawText(teamOptions[i], bx + 10.0f, by + 5.0f, 10, act ? p.coral : p.text, true, act);
-        }
-    }
-
-    // 2. Upward-opening Starter Queries Popover
-    if (startersMenuOpen && !teamMenuOpen) {
-        const DynamicArray<PresetQuery>& starters = app.getStarterQueries();
-        float itemH = 38.0f;
-        float gap = 5.0f;
-        float popW = minF(540.0f, static_cast<float>(winW) - 32.0f);
-        float popH = 32.0f + static_cast<float>(starters.size()) * (itemH + gap) + 6.0f;
-        float popX = clampF(startersToggleRect.x + startersToggleRect.w - popW, 16.0f, static_cast<float>(winW) - popW - 16.0f);
-        float popY = maxF(64.0f, startersToggleRect.y - popH - 8.0f);
-
-        drawElevatedCard(popX, popY, popW, popH, 12.0f, p.surface, p.borderStrong, 1.2f);
-        drawText(MyString("STARTER QUERIES (8 VERIFIED AMI CORPUS QUESTIONS)"), popX + 14.0f, popY + 9.0f, 10, p.blue, false, true);
-
-        for (int i = 0; i < starters.size(); ++i) {
-            float sy = popY + 28.0f + static_cast<float>(i) * (itemH + gap);
-            ClickRect sr(popX + 10.0f, sy, popW - 20.0f, itemH);
-            starterPopChipRects.pushBack(sr);
-            bool hov = sr.contains(mx, my);
-            drawRoundedRect(sr.x, sr.y, sr.w, sr.h, 8.0f,
-                            hov ? p.coralBg : p.bg,
-                            hov ? p.coral : p.border, 1.0f);
-
-            MyString scopeTag = starters[i].teamFilter.equalsIgnoreCase("AUTO") ? MyString("ALL") : starters[i].teamFilter;
-            drawPill(scopeTag, sr.x + 8.0f, sr.y + 9.0f, 18.0f, p.blueBg, p.border, p.blue, 9, 6.0f);
-            float sw = measureTextWidth(scopeTag, 9) + 16.0f;
-            drawText(truncateWithEllipsis(starters[i].label, 48), sr.x + 12.0f + sw, sr.y + 4.0f, 11,
-                     hov ? p.coral : p.text, false, true);
-            drawText(truncateWithEllipsis(starters[i].query, 68), sr.x + 12.0f + sw, sr.y + 20.0f, 9, p.muted);
-        }
-    }
-
-    // 3. Upward-opening Trie Autocomplete Popup
-    if (searchFocused && !suggestions.isEmpty() && !teamMenuOpen && !startersMenuOpen) {
-        float itemH = 26.0f;
-        float popH = 28.0f + static_cast<float>(suggestions.size()) * itemH + 6.0f;
-        float popW = minF(320.0f, maxF(200.0f, inputRect.w));
-        float popX = clampF(inputRect.x, 16.0f, static_cast<float>(winW) - popW - 16.0f);
-        float popY = maxF(64.0f, inputRect.y - popH - 8.0f);
-
-        drawElevatedCard(popX, popY, popW, popH, 10.0f, p.surface, p.borderStrong, 1.2f);
-        drawText(MyString("TRIE [Tab]: ") + autocompleteToken, popX + 12.0f, popY + 7.0f, 10, p.muted, false, true);
-
-        for (int i = 0; i < suggestions.size(); ++i) {
-            ClickRect sr(popX + 6.0f, popY + 26.0f + static_cast<float>(i) * itemH, popW - 12.0f, itemH - 2.0f);
-            suggestionRects.pushBack(sr);
-            bool active = (i == hoveredSuggestion || sr.contains(mx, my));
-            if (active) drawRoundedRect(sr.x, sr.y, sr.w, sr.h, 6.0f, p.blueBg, p.blue, 1.0f);
-            drawText(suggestions[i], sr.x + 10.0f, sr.y + 4.0f, 11, active ? p.blue : p.text, true, active);
+void GUIManager::handleEvents() {
+    while (const auto ev = window.pollEvent()) {
+        if (ev->is<sf::Event::Closed>()) {
+            window.close();
+        } else if (const auto* resized = ev->getIf<sf::Event::Resized>()) {
+            winW = resized->size.x < 960u ? 960u : resized->size.x;
+            winH = resized->size.y < 640u ? 640u : resized->size.y;
+            window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(winW), static_cast<float>(winH)})));
+        } else if (const auto* mb = ev->getIf<sf::Event::MouseButtonPressed>()) {
+            sf::Vector2f worldPos = window.mapPixelToCoords(mb->position);
+            bool right = (mb->button == sf::Mouse::Button::Right);
+            if (mb->button == sf::Mouse::Button::Left || right) handleClick(worldPos.x, worldPos.y, right);
+        } else if (const auto* wh = ev->getIf<sf::Event::MouseWheelScrolled>()) {
+            sf::Vector2f worldPos = window.mapPixelToCoords(wh->position);
+            float mx = worldPos.x;
+            float my = worldPos.y;
+            float delta = -wh->delta * 44.0f;
+            if (drawerMode != 0) {
+                if (drawerViewRect.contains(mx, my)) {
+                    drawerScrollY = clampF(drawerScrollY + delta, 0.0f, drawerContentH);
+                }
+            } else if (activeTab == 0 && !isHeroMode()) {
+                if (readerViewRect.contains(mx, my)) {
+                    readerScrollY = clampF(readerScrollY + delta, 0.0f, readerContentH);
+                } else if (feedViewRect.contains(mx, my)) {
+                    feedScrollY = clampF(feedScrollY + delta, 0.0f, feedContentH);
+                }
+            } else if (activeTab == 1 && graphListViewRect.contains(mx, my)) {
+                graphListScrollY = clampF(graphListScrollY + delta, 0.0f, graphListContentH);
+            }
+        } else if (const auto* kp = ev->getIf<sf::Event::KeyPressed>()) {
+            if (kp->code == sf::Keyboard::Key::Escape) {
+                if (drawerMode != 0) drawerMode = 0;
+                else suggestions.clear();
+            } else if (kp->control && kp->code == sf::Keyboard::Key::V &&
+                       activeTab == 0 && drawerMode == 0 && inputFocused) {
+                sf::String clip = sf::Clipboard::getString();
+                std::size_t n = clip.getSize();
+                for (std::size_t i = 0; i < n && inputBuffer.length() < 140; ++i) {
+                    char32_t cp = clip[i];
+                    if (cp >= 32u && cp < 127u) {
+                        inputBuffer.pushBack(static_cast<char>(cp));
+                    }
+                }
+                app.getAutocomplete(inputBuffer, suggestions, autocompleteWord);
+            } else if (kp->code == sf::Keyboard::Key::Enter && activeTab == 0 && drawerMode == 0 && inputFocused) {
+                MyString q = inputBuffer.isEmpty() ? app.getCurrentQuery() : inputBuffer;
+                MyString cat = (categoryIdx >= 0 && categoryIdx < categoryOptions.size())
+                               ? categoryOptions[categoryIdx] : MyString("All");
+                runSearch(q, cat);
+            } else if (kp->code == sf::Keyboard::Key::Tab && activeTab == 0 && drawerMode == 0 && inputFocused) {
+                if (!suggestions.isEmpty()) applySuggestion(0);
+            }
+        } else if (const auto* txt = ev->getIf<sf::Event::TextEntered>()) {
+            if (activeTab == 0 && drawerMode == 0 && inputFocused) {
+                char32_t cp = txt->unicode;
+                if (cp == 8u) {
+                    if (!inputBuffer.isEmpty()) {
+                        inputBuffer.popBack();
+                        app.getAutocomplete(inputBuffer, suggestions, autocompleteWord);
+                    }
+                } else if (cp >= 32u && cp < 127u && inputBuffer.length() < 140) {
+                    inputBuffer.pushBack(static_cast<char>(cp));
+                    app.getAutocomplete(inputBuffer, suggestions, autocompleteWord);
+                }
+            }
         }
     }
 }
 
 void GUIManager::renderFrame() {
-    if (dotGridBuiltW != winW || dotGridBuiltH != winH) rebuildDotGrid();
+    window.clear(COL_BG);
+    drawDotGrid(0.0f, 56.0f, static_cast<float>(winW), static_cast<float>(winH - 56u));
 
-    ThemePalette p = getPalette();
-    window.clear(p.bg);
-    if (dotGridVerts.getVertexCount() > 0) window.draw(dotGridVerts);
+    sf::Vector2f worldMp = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+    float mx = worldMp.x;
+    float my = worldMp.y;
+    float bgMx = (drawerMode != 0) ? -1.0f : mx;
+    float bgMy = (drawerMode != 0) ? -1.0f : my;
 
-    sf::Vector2f mpos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-    float mx = mpos.x, my = mpos.y;
-
-    drawTopNavBar(p, mx, my);
-    if (activeView == 0) drawSearchTab(p, mx, my);
-    else drawGraphTab(p, mx, my);
-    drawPopovers(p, mx, my);
-
-    if (toastTimer > 0.0f && !toastMessage.isEmpty()) {
-        float tw = measureTextWidth(toastMessage, 11) + 26.0f;
-        float tx = (static_cast<float>(winW) - tw) * 0.5f;
-        drawElevatedCard(tx, 64.0f, tw, 26.0f, 13.0f, p.surface, p.coral, 1.2f);
-        drawText(toastMessage, tx + 13.0f, 69.0f, 11, p.text, false, true);
+    if (activeTab == 0) {
+        if (isHeroMode()) drawHeroView(bgMx, bgMy);
+        else drawAnswerView(bgMx, bgMy);
+    } else {
+        drawGraphTab(bgMx, bgMy);
     }
 
+    drawTopBar(mx, my);
+    drawOverlayDrawer(mx, my);
+    drawToast();
     window.display();
 }
 
-void GUIManager::handleMouseClick(float mx, float my, bool isRightClick) {
-    // Handle Upward Popovers First
-    if (activeView == 0 && teamMenuOpen) {
-        for (int i = 0; i < teamOptionRects.size(); ++i) {
-            if (teamOptionRects[i].contains(mx, my)) {
-                selectedTeamMode = teamOptions[i];
-                teamMenuOpen = false;
-                if (!app.getCurrentQuery().isEmpty()) {
-                    app.setTeamFilter(selectedTeamMode);
-                    scrollToLatestPending = true;
-                }
-                return;
-            }
-        }
-        if (!teamDropRect.contains(mx, my)) teamMenuOpen = false;
-    }
-
-    if (activeView == 0 && startersMenuOpen) {
-        const DynamicArray<PresetQuery>& starters = app.getStarterQueries();
-        for (int i = 0; i < starterPopChipRects.size() && i < starters.size(); ++i) {
-            if (starterPopChipRects[i].contains(mx, my)) {
-                triggerSearch(starters[i].query, starters[i].teamFilter);
-                return;
-            }
-        }
-        if (!startersToggleRect.contains(mx, my)) {
-            startersMenuOpen = false;
-        }
-    }
-
-    if (activeView == 0 && !suggestionRects.isEmpty()) {
-        for (int i = 0; i < suggestionRects.size(); ++i) {
-            if (suggestionRects[i].contains(mx, my)) {
-                applySuggestion(i);
-                return;
-            }
-        }
-    }
-
-    // Top Navbar
-    if (logoRect.contains(mx, my)) {
-        activeView = 0;
-        teamMenuOpen = false;
-        startersMenuOpen = false;
-        return;
-    }
-    for (int i = 0; i < 2; ++i) {
-        if (tabRects[i].contains(mx, my)) {
-            activeView = i;
-            teamMenuOpen = false;
-            startersMenuOpen = false;
-            suggestions.clear();
-            return;
-        }
-    }
-
-    if (activeView == 0) {
-        // Composer Bar
-        if (teamDropRect.contains(mx, my)) {
-            teamMenuOpen = !teamMenuOpen;
-            startersMenuOpen = false;
-            return;
-        }
-        if (startersToggleRect.contains(mx, my)) {
-            startersMenuOpen = !startersMenuOpen;
-            teamMenuOpen = false;
-            return;
-        }
-        if (searchBtnRect.contains(mx, my)) {
-            triggerSearch(inputBuffer, selectedTeamMode);
-            return;
-        }
-        if (clearChatBtnRect.contains(mx, my)) {
-            inputBuffer.clear();
-            suggestions.clear();
-            hoveredSuggestion = -1;
-            teamMenuOpen = false;
-            startersMenuOpen = false;
-            conversationScrollY = 0.0f;
-            scrollToLatestPending = false;
-            if (!app.getConversation().isEmpty()) {
-                app.clearConversation();
-                toastMessage = "Conversation cleared.";
-                toastTimer = 1.6f;
-            }
-            searchFocused = true;
-            caretTimer = 0.0f;
-            return;
-        }
-        if (backBtnRect.contains(mx, my)) {
-            if (app.goBack()) {
-                inputBuffer = app.getCurrentQuery();
-                selectedTeamMode = app.getActiveTeamFilter();
-                scrollToLatestPending = true;
-            }
-            return;
-        }
-        if (!inputBuffer.isEmpty() && inputClearIconRect.contains(mx, my)) {
-            inputBuffer.clear();
-            suggestions.clear();
-            hoveredSuggestion = -1;
-            searchFocused = true;
-            caretTimer = 0.0f;
-            return;
-        }
-        if (inputRect.contains(mx, my)) {
-            searchFocused = true;
-            caretTimer = 0.0f;
-            window.requestFocus();
-            return;
-        }
-
-        // Empty State Starter Query Chips
-        const DynamicArray<PresetQuery>& starters = app.getStarterQueries();
-        for (int i = 0; i < presetChipRects.size() && i < starters.size(); ++i) {
-            if (presetChipRects[i].contains(mx, my)) {
-                triggerSearch(starters[i].query, starters[i].teamFilter);
-                return;
-            }
-        }
-
-        // Conversation Feed Actions (Traces, Evidence Chunks, Answer Buttons)
-        for (int i = 0; i < traceToggleRects.size(); ++i) {
-            if (traceToggleRects[i].rect.contains(mx, my)) {
-                app.toggleTraceExpanded(traceToggleRects[i].convIdx);
-                return;
-            }
-        }
-        for (int i = 0; i < traceEvidenceRects.size(); ++i) {
-            if (traceEvidenceRects[i].rect.contains(mx, my)) {
-                app.selectConversationHit(traceEvidenceRects[i].convIdx, traceEvidenceRects[i].hitIdx);
-                return;
-            }
-        }
-        for (int i = 0; i < traceSpeakCtxRects.size(); ++i) {
-            if (traceSpeakCtxRects[i].rect.contains(mx, my)) {
-                int cIdx = traceSpeakCtxRects[i].convIdx;
-                int hIdx = traceSpeakCtxRects[i].hitIdx;
-                if (hIdx >= 0) app.selectConversationHit(cIdx, hIdx);
-                app.speakSelectedContext();
-                return;
-            }
-        }
-        for (int i = 0; i < traceStopCtxRects.size(); ++i) {
-            if (traceStopCtxRects[i].rect.contains(mx, my)) {
-                app.stopSpeaking();
-                return;
-            }
-        }
-        for (int i = 0; i < traceInspectGraphRects.size(); ++i) {
-            if (traceInspectGraphRects[i].rect.contains(mx, my)) {
-                const DynamicArray<ConversationTurn>& conv = app.getConversation();
-                int cIdx = traceInspectGraphRects[i].convIdx;
-                if (cIdx >= 0 && cIdx < conv.size()) jumpToGraphForTurn(conv[cIdx]);
-                return;
-            }
-        }
-        for (int i = 0; i < answerListenRects.size(); ++i) {
-            if (answerListenRects[i].rect.contains(mx, my)) {
-                const DynamicArray<ConversationTurn>& conv = app.getConversation();
-                int cIdx = answerListenRects[i].convIdx;
-                if (cIdx >= 0 && cIdx < conv.size()) {
-                    app.speakText(GroundedSynthesizer::formatForSpeech(conv[cIdx].answer));
-                }
-                return;
-            }
-        }
-        for (int i = 0; i < answerStopRects.size(); ++i) {
-            if (answerStopRects[i].rect.contains(mx, my)) {
-                app.stopSpeaking();
-                return;
-            }
-        }
-        for (int i = 0; i < answerInspectGraphRects.size(); ++i) {
-            if (answerInspectGraphRects[i].rect.contains(mx, my)) {
-                const DynamicArray<ConversationTurn>& conv = app.getConversation();
-                int cIdx = answerInspectGraphRects[i].convIdx;
-                if (cIdx >= 0 && cIdx < conv.size()) jumpToGraphForTurn(conv[cIdx]);
-                return;
-            }
-        }
-    } else {
-        // Tab 2: Graph Toolbar
-        for (int i = 0; i < graphFilterTeamRects.size() && i < graphFilterTeamLabels.size(); ++i) {
-            if (graphFilterTeamRects[i].contains(mx, my)) {
-                selectedGraphTeam = graphFilterTeamLabels[i];
-                if (!selectedGraphTeam.equalsIgnoreCase("ALL")) {
-                    const WeightedGraph& graph = app.getGraph();
-                    TurnNode* sel = app.getSelectedTurn();
-                    int curIdx = (sel && sel->meetingIdx >= 0 && sel->meetingIdx < graph.getNodeCount())
-                        ? sel->meetingIdx : 0;
-                    if (!graph.getNode(curIdx).teamId.equalsIgnoreCase(selectedGraphTeam)) {
-                        for (int n = 0; n < graph.getNodeCount(); ++n) {
-                            if (graph.getNode(n).teamId.equalsIgnoreCase(selectedGraphTeam)) {
-                                app.jumpToMeeting(n);
-                                break;
-                            }
-                        }
-                    }
-                }
-                return;
-            }
-        }
-
-        for (int i = 0; i < 4; ++i) {
-            if (graphWeightRects[i].contains(mx, my)) {
-                minGraphWeight = graphWeightValues[i];
-                return;
-            }
-        }
-
-        if (graphZoomOutRect.contains(mx, my)) {
-            graphZoom = clampF(graphZoom * 0.85f, 0.55f, 2.60f);
-            return;
-        }
-        if (graphZoomInRect.contains(mx, my)) {
-            graphZoom = clampF(graphZoom * 1.18f, 0.55f, 2.60f);
-            return;
-        }
-        if (graphZoomResetRect.contains(mx, my)) {
-            graphZoom = 1.0f;
-            graphPanX = 0.0f;
-            graphPanY = 0.0f;
-            return;
-        }
-
-        // Right Inspector Sidebar Actions
-        if (graphSearchJumpRect.contains(mx, my)) {
-            TurnNode* sel = app.getSelectedTurn();
-            int idx = (sel && sel->meetingIdx >= 0 && sel->meetingIdx < app.getGraph().getNodeCount())
-                ? sel->meetingIdx : 0;
-            MyString scope;
-            MyString relatedQ = app.buildRelatedSearchQuery(idx, scope);
-            if (!relatedQ.isEmpty()) {
-                triggerSearch(relatedQ, scope);
-            }
-            return;
-        }
-        if (graphSetTargetBtnRect.contains(mx, my)) {
-            pickDijkstraTargetMode = !pickDijkstraTargetMode;
-            return;
-        }
-
-        for (int i = 0; i < graphConnRects.size(); ++i) {
-            if (graphConnRects[i].contains(mx, my)) {
-                int mIdx = graphConnIds[i];
-                if (isRightClick || pickDijkstraTargetMode) {
-                    app.setCustomGraphTarget(mIdx);
-                    pickDijkstraTargetMode = false;
-                } else {
-                    app.jumpToMeeting(mIdx);
-                }
-                return;
-            }
-        }
-        for (int i = 0; i < graphRecRects.size(); ++i) {
-            if (graphRecRects[i].contains(mx, my)) {
-                int mIdx = graphRecIds[i];
-                if (isRightClick || pickDijkstraTargetMode) {
-                    app.setCustomGraphTarget(mIdx);
-                    pickDijkstraTargetMode = false;
-                } else {
-                    app.jumpToMeeting(mIdx);
-                }
-                return;
-            }
-        }
-
-        // Canvas Nodes (Right-click directly or Left-click on release without drag)
-        for (int i = 0; i < graphNodeRects.size(); ++i) {
-            if (graphNodeRects[i].contains(mx, my)) {
-                int mIdx = graphNodeIds[i];
-                if (isRightClick || pickDijkstraTargetMode) {
-                    app.setCustomGraphTarget(mIdx);
-                    pickDijkstraTargetMode = false;
-                } else {
-                    app.jumpToMeeting(mIdx);
-                }
-                return;
-            }
-        }
-    }
-}
-
-void GUIManager::handleMouseScroll(float mx, float my, float delta) {
-    if (activeView == 0) {
-        if (my < convViewTop || my > convViewBottom) return;
-        float viewH = maxF(120.0f, convViewBottom - convViewTop);
-        float step = -delta * 42.0f;
-        conversationScrollY = clampF(conversationScrollY + step, 0.0f, maxF(0.0f, conversationContentH - viewH));
-        return;
-    }
-
-    // ActiveView == 1 (Graph Tab)
-    if (graphCanvasRect.contains(mx, my)) {
-        float canvasW = graphCanvasRect.w;
-        float contentH = graphCanvasRect.h;
-        float baseScale = clampF(minF((canvasW - 56.0f) / 860.0f, (contentH - 68.0f) / 520.0f), 0.45f, 1.35f);
-        float oldTotalScale = baseScale * graphZoom;
-        float canvasMidX = graphCanvasRect.x + canvasW * 0.5f;
-        float canvasMidY = graphCanvasRect.y + contentH * 0.5f;
-
-        float worldX = (mx - canvasMidX - graphPanX) / oldTotalScale;
-        float worldY = (my - canvasMidY - graphPanY) / oldTotalScale;
-
-        float factor = (delta > 0.0f) ? 1.12f : 0.89f;
-        graphZoom = clampF(graphZoom * factor, 0.55f, 2.60f);
-
-        float newTotalScale = baseScale * graphZoom;
-        graphPanX = mx - canvasMidX - worldX * newTotalScale;
-        graphPanY = my - canvasMidY - worldY * newTotalScale;
-        return;
-    }
-
-    if (mx >= graphSideX && mx <= graphSideX + graphSideW &&
-        my >= graphSideViewTop && my <= graphSideViewBottom) {
-        float sideViewH = maxF(100.0f, graphSideViewBottom - graphSideViewTop);
-        float step = -delta * 38.0f;
-        graphSideScrollY = clampF(graphSideScrollY + step, 0.0f, maxF(0.0f, graphSideContentH - sideViewH));
-    }
-}
-
-void GUIManager::handleEvents() {
-    while (const auto event = window.pollEvent()) {
-        if (event->is<sf::Event::Closed>()) {
-            window.close();
-            continue;
-        }
-        if (const auto* resEvt = event->getIf<sf::Event::Resized>()) {
-            winW = (resEvt->size.x < 1024u) ? 1024u : resEvt->size.x;
-            winH = (resEvt->size.y < 720u)  ? 720u  : resEvt->size.y;
-            window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(winW), static_cast<float>(winH)})));
-            rebuildDotGrid();
-            continue;
-        }
-        if (event->is<sf::Event::FocusGained>()) {
-            searchFocused = true;
-            caretTimer = 0.0f;
-            continue;
-        }
-        if (const auto* textEvt = event->getIf<sf::Event::TextEntered>()) {
-            if (activeView != 0) continue;
-            searchFocused = true;
-            caretTimer = 0.0f;
-            uint32_t uc = textEvt->unicode;
-            if (uc == 8 || uc == 127) {
-                if (!inputBuffer.isEmpty()) {
-                    inputBuffer.popBack();
-                    app.getAutocomplete(inputBuffer, suggestions, autocompleteToken);
-                    hoveredSuggestion = -1;
-                }
-            } else if (uc >= 32 && uc <= 126) {
-                teamMenuOpen = false;
-                startersMenuOpen = false;
-                inputBuffer.pushBack(static_cast<char>(uc));
-                app.getAutocomplete(inputBuffer, suggestions, autocompleteToken);
-                hoveredSuggestion = -1;
-            }
-            continue;
-        }
-        if (const auto* keyEvt = event->getIf<sf::Event::KeyPressed>()) {
-            caretTimer = 0.0f;
-            if (keyEvt->code == sf::Keyboard::Key::F12) {
-                MyString outPath = (activeView == 0) ? MyString("docs/gui_search.png") : MyString("docs/gui_graph.png");
-                if (captureScreenshot(outPath)) {
-                    toastMessage = MyString("Saved ") + outPath;
-                    toastTimer = 2.5f;
-                }
-                continue;
-            }
-            if (activeView != 0) {
-                if (keyEvt->code == sf::Keyboard::Key::Escape) {
-                    pickDijkstraTargetMode = false;
-                }
-                continue;
-            }
-            if (keyEvt->control && keyEvt->code == sf::Keyboard::Key::V) {
-                searchFocused = true;
-                sf::String clip = sf::Clipboard::getString();
-                for (std::size_t ci = 0; ci < clip.getSize(); ++ci) {
-                    char32_t cp = clip[ci];
-                    if (cp >= 32 && cp <= 126) inputBuffer.pushBack(static_cast<char>(cp));
-                    else if (cp == '\n' || cp == '\r' || cp == '\t') inputBuffer.pushBack(' ');
-                }
-                app.getAutocomplete(inputBuffer, suggestions, autocompleteToken);
-                hoveredSuggestion = -1;
-            } else if (keyEvt->control && (keyEvt->code == sf::Keyboard::Key::Backspace ||
-                                           keyEvt->code == sf::Keyboard::Key::L ||
-                                           keyEvt->code == sf::Keyboard::Key::K)) {
-                searchFocused = true;
-                inputBuffer.clear();
-                suggestions.clear();
-                hoveredSuggestion = -1;
-            } else if (keyEvt->code == sf::Keyboard::Key::Enter) {
-                if (hoveredSuggestion >= 0 && hoveredSuggestion < suggestions.size()) {
-                    applySuggestion(hoveredSuggestion);
-                } else {
-                    triggerSearch(inputBuffer, selectedTeamMode);
-                }
-            } else if (keyEvt->code == sf::Keyboard::Key::Tab) {
-                if (!suggestions.isEmpty()) {
-                    applySuggestion((hoveredSuggestion >= 0) ? hoveredSuggestion : 0);
-                }
-            } else if (keyEvt->code == sf::Keyboard::Key::Down) {
-                if (!suggestions.isEmpty()) hoveredSuggestion = (hoveredSuggestion + 1) % suggestions.size();
-            } else if (keyEvt->code == sf::Keyboard::Key::Up) {
-                if (!suggestions.isEmpty()) {
-                    hoveredSuggestion = (hoveredSuggestion <= 0) ? (suggestions.size() - 1) : (hoveredSuggestion - 1);
-                }
-            } else if (keyEvt->code == sf::Keyboard::Key::Escape) {
-                suggestions.clear();
-                teamMenuOpen = false;
-                startersMenuOpen = false;
-                hoveredSuggestion = -1;
-            }
-            continue;
-        }
-        if (const auto* mouseEvt = event->getIf<sf::Event::MouseButtonPressed>()) {
-            sf::Vector2f pos = window.mapPixelToCoords(mouseEvt->position);
-            if (activeView == 1 && mouseEvt->button == sf::Mouse::Button::Left &&
-                graphCanvasRect.contains(pos.x, pos.y)) {
-                isPanningGraph = true;
-                panDragged = false;
-                panStartMouseX = pos.x;
-                panStartMouseY = pos.y;
-                panLastMouseX = pos.x;
-                panLastMouseY = pos.y;
-            } else if (mouseEvt->button == sf::Mouse::Button::Left ||
-                       mouseEvt->button == sf::Mouse::Button::Right) {
-                handleMouseClick(pos.x, pos.y, mouseEvt->button == sf::Mouse::Button::Right);
-            }
-            continue;
-        }
-        if (const auto* moveEvt = event->getIf<sf::Event::MouseMoved>()) {
-            if (activeView == 1 && isPanningGraph) {
-                sf::Vector2f pos = window.mapPixelToCoords(moveEvt->position);
-                float totalDx = pos.x - panStartMouseX;
-                float totalDy = pos.y - panStartMouseY;
-                if (!panDragged && (totalDx * totalDx + totalDy * totalDy) >= 25.0f) {
-                    panDragged = true;
-                }
-                if (panDragged) {
-                    graphPanX += pos.x - panLastMouseX;
-                    graphPanY += pos.y - panLastMouseY;
-                }
-                panLastMouseX = pos.x;
-                panLastMouseY = pos.y;
-            }
-            continue;
-        }
-        if (const auto* relEvt = event->getIf<sf::Event::MouseButtonReleased>()) {
-            if (relEvt->button == sf::Mouse::Button::Left && isPanningGraph) {
-                sf::Vector2f pos = window.mapPixelToCoords(relEvt->position);
-                bool wasDrag = panDragged;
-                isPanningGraph = false;
-                panDragged = false;
-                if (!wasDrag) {
-                    handleMouseClick(pos.x, pos.y, false);
-                }
-            }
-            continue;
-        }
-        if (const auto* wheelEvt = event->getIf<sf::Event::MouseWheelScrolled>()) {
-            sf::Vector2f pos = window.mapPixelToCoords(wheelEvt->position);
-            handleMouseScroll(pos.x, pos.y, wheelEvt->delta);
-            continue;
-        }
-    }
-}
-
-void GUIManager::setActiveTab(int tabIdx) {
-    activeView = (tabIdx == 1) ? 1 : 0;
-    teamMenuOpen = false;
-    startersMenuOpen = false;
-    suggestions.clear();
-    isPanningGraph = false;
-    panDragged = false;
-    pickDijkstraTargetMode = false;
-    if (activeView == 0) {
-        scrollToLatestPending = true;
-    }
-}
-
-bool GUIManager::captureScreenshot(const MyString& outputPath) {
-    renderFrame();
-    sf::Texture tex(window.getSize());
-    tex.update(window);
-    sf::Image img = tex.copyToImage();
-    return img.saveToFile(outputPath.c_str());
-}
-
 void GUIManager::run() {
-    sf::Clock frameClock;
+    sf::Clock clock;
     while (window.isOpen()) {
-        float dt = frameClock.restart().asSeconds();
+        float dt = clock.restart().asSeconds();
         caretTimer += dt;
-        if (caretTimer > 120.0f) caretTimer -= 120.0f;
         if (toastTimer > 0.0f) {
-            toastTimer = maxF(0.0f, toastTimer - dt);
+            toastTimer -= dt;
+            if (toastTimer < 0.0f) toastTimer = 0.0f;
         }
-
         app.update();
         handleEvents();
         renderFrame();
     }
+}
+
+bool GUIManager::captureScreenshot(const MyString& outputPath) {
+    if (!window.isOpen()) return false;
+    populateCategoryOptions();
+    syncCategoryIdxFromApp();
+    drawerMode = 0;
+    readerExplicitlyOpened = false;
+    forceHeroView = app.getCurrentQuery().isEmpty();
+    inputFocused = forceHeroView;
+    suggestions.clear();
+    if (!forceHeroView && inputBuffer.isEmpty()) {
+        inputBuffer = app.getCurrentQuery();
+    }
+    feedScrollY = 0.0f;
+    renderFrame();
+    renderFrame();
+
+    sf::Texture tex({winW, winH});
+    tex.update(window);
+    return tex.copyToImage().saveToFile(outputPath.c_str());
+}
+
+void GUIManager::setActiveTab(int tabIdx) {
+    activeTab = (tabIdx == 1) ? 1 : 0;
+    drawerMode = 0;
 }

@@ -1,0 +1,8 @@
+Title: Git Distributed Version Control Architecture
+Author: Linus Torvalds, Scott Chacon, and Ben Straub
+Source: Pro Git / Linux Kernel 2005
+Year: 2005
+Category: Systems
+URL: https://git-scm.com/book/en/v2
+
+Git is a distributed version control system modeled internally as a content-addressable filesystem and a directed acyclic graph of immutable repository snapshots. Every file blob, directory tree, and commit object is hashed using SHA-1 or SHA-256, making corruption immediately detectable and automatically deduplicating identical files across commits. Each commit object stores a pointer to the root directory tree snapshot, author metadata, and cryptographic parent hashes forming an immutable history graph. Because a Git branch is merely a tiny forty-byte pointer file referencing a commit hash, creating, switching, and merging feature branches completes in milliseconds locally. Every developer clone contains the complete commit history, enabling offline commits, instant log inspection, and fast three-way merges using the lowest common ancestor commit in the DAG. Git compresses historical objects into delta-encoded packfiles during garbage collection so large repositories remain compact on disk and fast to transfer over the network. By combining cryptographic integrity with lightweight branching, Git became the universal standard for collaborative software engineering.

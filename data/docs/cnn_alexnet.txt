@@ -1,0 +1,8 @@
+Title: ImageNet Classification with Deep Convolutional Neural Networks (CNN / AlexNet)
+Author: Alex Krizhevsky, Ilya Sutskever, and Geoffrey E. Hinton
+Source: NeurIPS 2012
+Year: 2012
+Category: AI & NLP
+URL: https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html
+
+AlexNet demonstrated that deep convolutional neural networks (CNN architectures) trained on GPUs could dramatically outperform hand-engineered computer vision features on large-scale image recognition. The eight-layer architecture stacked five convolutional layers with overlapping max-pooling followed by three fully connected layers containing sixty million trainable parameters. Replacing saturating sigmoid or tanh nonlinearities with Rectified Linear Units accelerated stochastic gradient descent convergence severalfold and mitigated vanishing gradients. To combat overfitting on the one-million-image ImageNet dataset, the authors combined aggressive data augmentation with dropout regularization that randomly zeroes half of hidden activations during training. Local convolutional filters exploit spatial translation invariance and weight sharing to learn hierarchical visual features progressing from oriented edges to textures and complete object parts. Splitting the network across two CUDA GPUs proved that parallel graphics hardware could unlock deep learning at scales previously impractical on CPUs. Winning the 2012 ImageNet challenge by more than ten percentage points triggered the modern deep learning revolution across vision and artificial intelligence.

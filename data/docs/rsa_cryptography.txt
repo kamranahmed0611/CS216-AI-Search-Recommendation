@@ -1,0 +1,8 @@
+Title: A Method for Obtaining Digital Signatures and Public-Key Cryptosystems (RSA)
+Author: Ronald L. Rivest, Adi Shamir, and Leonard Adleman
+Source: Communications of the ACM 1978
+Year: 1978
+Category: Systems
+URL: https://dl.acm.org/doi/10.1145/359340.359342
+
+RSA is a landmark asymmetric public-key encryption and cryptosystem that enables secure confidential communication and verifiable digital signatures over untrusted networks without sharing a secret key in advance. Key generation multiplies two large secret prime numbers p and q to form a public modulus n, then computes a public exponent e and private exponent d that are modular multiplicative inverses modulo Euler totient function. Anyone can encrypt a message using the recipient public key via modular exponentiation, while only the holder of the secret private exponent d can decrypt the ciphertext efficiently. The security of RSA rests on the computational difficulty of factoring a 2048-bit or larger composite modulus back into its two secret prime factors. Reversing the roles of the keys produces unforgeable digital signatures: a sender signs a cryptographic hash of a document with their private key, and anyone can verify authenticity with the matching public key. Because modular exponentiation on large integers is computationally expensive, protocols like TLS use RSA or elliptic-curve key exchange to negotiate a fast symmetric AES session key. RSA laid the mathematical foundation for HTTPS web security, SSH authentication, and software package signing worldwide.

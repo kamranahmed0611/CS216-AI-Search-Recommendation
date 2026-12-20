@@ -1,57 +1,69 @@
+// VoiceEngine.cpp - Optional Windows SAPI 5 text-to-speech playback using Queue<MyString>.
+// Keeps Win32 COM and <sapi.h> isolated here so the rest of the project stays clean.
+
 #include "VoiceEngine.h"
 #include "SystemUtils.h"
-
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+#include <objbase.h>
 #include <sapi.h>
 
-// ============================================================================
-// VoiceEngine.cpp — Non-Blocking Windows SAPI Speech Queue Driver
-// ----------------------------------------------------------------------------
-// Owns COM apartment initialization (ISpVoice) and drains a manual FIFO Queue
-// of utterances asynchronously inside VoiceEngine::update() per frame.
-// ============================================================================
+namespace {
+
+// Strips inline citation markers like [1], [2] so spoken prose flows naturally.
+MyString stripCitationTags(const MyString& raw) {
+    MyString out;
+    int n = raw.length();
+    for (int i = 0; i < n; ++i) {
+        if (raw[i] == '[' && i + 2 < n && myIsDigit(raw[i + 1])) {
+            int j = i + 1;
+            while (j < n && myIsDigit(raw[j])) ++j;
+            if (j < n && raw[j] == ']') {
+                i = j;
+                continue;
+            }
+        }
+        out.pushBack(raw[i]);
+    }
+    return out.trim();
+}
+
+} // namespace
 
 VoiceEngine::VoiceEngine()
-    : spVoicePtr(nullptr),
-      comInitialized(false),
-      available(false),
-      speakingNow(false),
-      currentUtterance("") {}
+    : spVoicePtr(nullptr), comOwned(false), available(false), speaking(false) {}
 
 VoiceEngine::~VoiceEngine() {
     shutdown();
 }
 
 bool VoiceEngine::init() {
-    if (available) return true;
+    if (available && spVoicePtr != nullptr) return true;
 
-    if (!comInitialized) {
-        HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (SUCCEEDED(hrCom)) {
-            comInitialized = true;
-        } else if (hrCom == RPC_E_CHANGED_MODE) {
-            comInitialized = false;
-        }
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (SUCCEEDED(hr)) {
+        comOwned = true;
+    } else if (hr != RPC_E_CHANGED_MODE) {
+        available = false;
+        return false;
     }
 
     ISpVoice* voice = nullptr;
-    HRESULT hr = CoCreateInstance(
-        CLSID_SpVoice, nullptr, CLSCTX_ALL,
-        IID_ISpVoice, reinterpret_cast<void**>(&voice)
-    );
-    if (SUCCEEDED(hr) && voice != nullptr) {
-        spVoicePtr = voice;
-        voice->SetRate(1);
-        available = true;
-        return true;
+    hr = CoCreateInstance(CLSID_SpVoice, nullptr, CLSCTX_ALL,
+                          IID_ISpVoice, reinterpret_cast<void**>(&voice));
+    if (FAILED(hr) || voice == nullptr) {
+        if (comOwned) {
+            CoUninitialize();
+            comOwned = false;
+        }
+        available = false;
+        return false;
     }
 
-    spVoicePtr = nullptr;
-    available = false;
-    return false;
+    voice->SetRate(0);
+    voice->SetVolume(100);
+    spVoicePtr = reinterpret_cast<void*>(voice);
+    available = true;
+    speaking = false;
+    return true;
 }
 
 void VoiceEngine::shutdown() {
@@ -61,73 +73,52 @@ void VoiceEngine::shutdown() {
         voice->Release();
         spVoicePtr = nullptr;
     }
-    if (comInitialized) {
+    if (comOwned) {
         CoUninitialize();
-        comInitialized = false;
+        comOwned = false;
     }
     available = false;
+    speaking = false;
 }
 
-void VoiceEngine::speakNextFromQueue() {
-    if (!available || !spVoicePtr) return;
-    MyString nextLine;
-    if (!speechQueue.dequeue(nextLine)) {
-        speakingNow = false;
-        currentUtterance.clear();
-        return;
-    }
-    currentUtterance = nextLine;
-    wchar_t* wText = SysUtil::toWideAlloc(nextLine);
-    ISpVoice* voice = reinterpret_cast<ISpVoice*>(spVoicePtr);
-    HRESULT hr = voice->Speak(wText, SPF_ASYNC, nullptr);
-    delete[] wText;
-    speakingNow = SUCCEEDED(hr);
-}
+void VoiceEngine::speakText(const MyString& text) {
+    if (!available || spVoicePtr == nullptr) return;
+    MyString clean = stripCitationTags(text);
+    if (clean.isEmpty()) return;
 
-void VoiceEngine::enqueueContextWindow(const DynamicArray<TurnNode*>& contextTurns) {
-    if (!available && !init()) return;
     stop();
-
-    for (int i = 0; i < contextTurns.size(); ++i) {
-        TurnNode* t = contextTurns[i];
-        if (!t) continue;
-        MyString spoken(t->speaker);
-        spoken.append(", at ");
-        spoken.append(t->timestamp);
-        spoken.append(", says: ");
-        spoken.append(t->text);
-        speechQueue.enqueue(spoken);
-    }
-    speakNextFromQueue();
-}
-
-void VoiceEngine::speakSingleText(const MyString& text) {
-    if (!available && !init()) return;
-    stop();
-    if (text.isEmpty()) return;
-    speechQueue.enqueue(text);
-    speakNextFromQueue();
+    speechQueue.enqueue(clean);
+    update();
 }
 
 void VoiceEngine::stop() {
     speechQueue.clear();
-    currentUtterance.clear();
-    speakingNow = false;
     if (available && spVoicePtr != nullptr) {
         ISpVoice* voice = reinterpret_cast<ISpVoice*>(spVoicePtr);
-        voice->Speak(nullptr, SPF_ASYNC | SPF_PURGEBEFORESPEAK, nullptr);
+        voice->Speak(L"", SPF_ASYNC | SPF_PURGEBEFORESPEAK, nullptr);
     }
+    speaking = false;
 }
 
 void VoiceEngine::update() {
-    if (!available || !spVoicePtr || !speakingNow) return;
+    if (!available || spVoicePtr == nullptr) {
+        speaking = false;
+        return;
+    }
+
     ISpVoice* voice = reinterpret_cast<ISpVoice*>(spVoicePtr);
     SPVOICESTATUS status;
-    HRESULT hr = voice->GetStatus(&status, nullptr);
-    if (SUCCEEDED(hr)) {
-        if (status.dwRunningState == SPRS_DONE) {
-            speakingNow = false;
-            speakNextFromQueue();
+    if (SUCCEEDED(voice->GetStatus(&status, nullptr))) {
+        speaking = (status.dwRunningState == SPRS_IS_SPEAKING);
+    }
+
+    if (!speaking && !speechQueue.isEmpty()) {
+        MyString nextChunk;
+        if (speechQueue.dequeue(nextChunk)) {
+            wchar_t* wide = SysUtil::toWideAlloc(nextChunk);
+            HRESULT hr = voice->Speak(wide, SPF_ASYNC | SPF_IS_NOT_XML, nullptr);
+            delete[] wide;
+            if (SUCCEEDED(hr)) speaking = true;
         }
     }
 }

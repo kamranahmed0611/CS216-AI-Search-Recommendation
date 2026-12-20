@@ -1,0 +1,8 @@
+Title: In Search of an Understandable Consensus Algorithm (Raft)
+Author: Diego Ongaro and John Ousterhout
+Source: USENIX ATC 2014
+Year: 2014
+Category: Systems
+URL: https://raft.github.io/raft.pdf
+
+Raft is a fault-tolerant distributed consensus algorithm designed to keep a replicated state machine consistent across a cluster of servers while being far easier to understand than Paxos. Raft decomposes consensus into three clean subproblems: leader election, log replication, and safety invariants enforced by monotonically increasing election terms. Every server operates as a leader, follower, or candidate, and randomized election timeouts allow a candidate to collect votes from a strict majority quorum quickly if the current leader fails. All client write requests flow through the elected leader, which appends each command to its replicated log and broadcasts AppendEntries messages to follower nodes. Once a strict majority of servers persist a log entry to stable storage, the leader commits the entry and applies it deterministically to its state machine before notifying followers to apply it too. Leader completeness guarantees that any newly elected leader already holds every previously committed log entry, preventing split-brain divergence even across network partitions. Production systems including etcd, CockroachDB, and TiKV rely on Raft to coordinate Kubernetes cluster state and distributed SQL metadata reliably.

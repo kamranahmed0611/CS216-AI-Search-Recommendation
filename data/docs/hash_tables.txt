@@ -1,0 +1,8 @@
+Title: Universal Classes of Hash Functions and Hash Tables
+Author: J. Lawrence Carter and Mark N. Wegman
+Source: ACM STOC 1977
+Year: 1977
+Category: DSA
+URL: https://dl.acm.org/doi/10.1145/800105.800109
+
+A hash table maps arbitrary keys such as strings or integers into fixed-size bucket arrays using a deterministic hash function, delivering expected O(1) time for insertion, lookup, and deletion. Because distinct keys can map to the same bucket index, collision resolution strategies are essential to preserve fast access under realistic workloads. Separate chaining stores a linked list or dynamic bucket chain at each array slot, remaining stable even at high load factors and supporting trivial deletion without tombstones. Open addressing probes alternative array slots via linear probing, quadratic probing, or double hashing to improve CPU cache locality when load factors stay below seventy percent. Universal hashing selects a hash function randomly from a mathematical family so that no adversarial input can force worst-case O(N) collisions across all keys. Dynamic rehashing doubles the bucket table capacity and redistributes entries whenever the load factor exceeds a chosen threshold, guaranteeing amortized O(1) performance. Hash tables underpin stopword filters, inverted index dictionaries, database hash joins, and compiler symbol tables across modern software systems.

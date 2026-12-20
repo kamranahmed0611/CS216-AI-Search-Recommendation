@@ -1,0 +1,8 @@
+Title: Algorithm 232: Heapsort and Binary Heaps
+Author: J. W. J. Williams
+Source: Communications of the ACM 1964
+Year: 1964
+Category: DSA
+URL: https://dl.acm.org/doi/10.1145/512274.512284
+
+A binary heap is a complete binary tree stored compactly inside a contiguous dynamic array without explicit node pointers, where parent and child indices follow simple arithmetic formulas. In a max-heap, every parent key is greater than or equal to its children so the global maximum always sits at index zero, while a min-heap places the global minimum at the root. Inserting a new element appends it to the end of the array and restores the heap invariant via sift-up swaps in O(log N) time, while extracting the root replaces it with the last element and performs sift-down in O(log N) time. Floyd bottom-up heap construction converts an arbitrary unsorted array of N elements into a valid binary heap in strict linear O(N) time. Heapsort leverages this structure to sort an array in-place in guaranteed O(N log N) worst-case time with O(1) auxiliary memory, avoiding the quadratic worst case of naive quicksort. Search engines use max-heaps to extract the top-K highest-scoring BM25 documents in O(N + K log N) time instead of sorting the entire corpus. Min-heaps serve as the core priority queue powering Dijkstra shortest path algorithm, Prim minimum spanning tree, and operating system task schedulers.

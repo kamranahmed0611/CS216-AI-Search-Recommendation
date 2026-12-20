@@ -1,0 +1,8 @@
+Title: Scaling Laws for Neural Language Models
+Author: Jared Kaplan et al.
+Source: OpenAI 2020
+Year: 2020
+Category: AI & NLP
+URL: https://arxiv.org/abs/2001.08361
+
+Empirical scaling laws demonstrate that the cross-entropy test loss of autoregressive Transformer language models improves smoothly as a power law with model parameter count, dataset size, and training compute. Across more than seven orders of magnitude in compute, performance depends strongly on scale and only weakly on architectural shape details such as aspect ratio or attention head count. Larger neural models are dramatically more sample efficient than smaller networks, reaching the same validation loss with far fewer training tokens and optimization steps. When training compute is the primary bottleneck, optimal allocation favors training very large models and stopping well before convergence rather than training small models to completion. Smooth scaling trends allow researchers to extrapolate the accuracy of massive language models from small experimental runs before committing full cluster budgets. Subsequent compute-optimal studies refined these ratios by showing that training tokens should scale roughly proportionally with parameter count for maximum efficiency. These scaling principles guided the engineering of modern GPT models and shaped datacenter investments in distributed GPU training.

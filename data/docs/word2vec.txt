@@ -1,0 +1,8 @@
+Title: Efficient Estimation of Word Representations in Vector Space (Word2Vec)
+Author: Tomas Mikolov et al.
+Source: ICLR 2013
+Year: 2013
+Category: AI & NLP
+URL: https://arxiv.org/abs/1301.3781
+
+Word2Vec learns dense, low-dimensional vector embeddings for words from raw text corpora using shallow two-layer neural networks trained at high speed. The framework introduces two complementary architectures: Continuous Bag of Words predicts a target word from its surrounding context window, while Skip-gram predicts surrounding context words from a single target word. Negative sampling replaces the expensive full-vocabulary softmax denominator with binary logistic classification against a small set of randomly drawn noise words, reducing training complexity dramatically. Words that appear in similar distributional contexts map to nearby points in Euclidean and cosine similarity space, encoding semantic relatedness automatically. Remarkably, the learned vector space exhibits linear compositional regularities, allowing analogies such as king minus man plus woman to land near queen. Pre-trained Word2Vec embeddings bridged classical sparse TF-IDF document vectors and modern deep contextual Transformer encoders. Because training scales linearly with corpus size, Word2Vec enabled billion-word vocabulary representations on commodity CPU hardware.

@@ -1,0 +1,8 @@
+Title: The Transaction Concept: Virtues and Limitations (ACID)
+Author: Jim Gray
+Source: ACM Computing Surveys 1981
+Year: 1981
+Category: Databases & IR
+URL: https://dl.acm.org/doi/10.1145/356842.356846
+
+ACID transactions provide strict reliability guarantees that allow concurrent database users to read and modify shared records safely even during power failures or crashes. Atomicity ensures that every multi-step transaction executes completely as an indivisible unit or rolls back entirely without leaving partial updates behind. Consistency guarantees that each committed transaction transitions the database from one valid state satisfying all schema constraints and invariants to another valid state. Isolation prevents concurrent transactions from observing each other's uncommitted intermediate writes, implemented through two-phase locking or multi-version concurrency control snapshots. Durability guarantees that once a transaction commits, its changes survive system crashes by flushing redo records to a sequential Write-Ahead Log on non-volatile storage before acknowledging the client. During crash recovery, protocols such as ARIES replay committed log records forward and undo uncommitted transactions backward to restore exact state automatically. Together, ACID semantics allow banking ledgers, reservation engines, and cloud metadata stores to operate reliably under heavy concurrency.

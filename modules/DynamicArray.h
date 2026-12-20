@@ -2,12 +2,10 @@
 #define DYNAMIC_ARRAY_H
 
 // ============================================================================
-// DynamicArray.h — Manual Contiguous Resizable Array Template (Linear DS)
-// ----------------------------------------------------------------------------
-// Role in Project: Stores variable-length InvertedIndex posting lists,
-//   search hits, meeting turn pointers, and graph adjacency lists in
-//   contiguous memory using 2x capacity doubling with Rule-of-Three + Move.
-// Complexity: O(1) random access [], O(1) amortized pushBack, O(N) contains.
+// DynamicArray.h - Manual Contiguous Resizable Array Template (DS #1)
+// Simple student implementation of a dynamic array (2x capacity doubling,
+// Rule-of-Three + move). Used for posting lists, search hits, and adjacency lists.
+// Complexity: O(1) index access, O(1) amortized pushBack, O(N) contains.
 // ============================================================================
 
 template <typename T>

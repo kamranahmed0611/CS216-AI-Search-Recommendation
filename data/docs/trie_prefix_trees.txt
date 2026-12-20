@@ -1,0 +1,8 @@
+Title: Trie Memory (Prefix Trees)
+Author: Edward Fredkin
+Source: Communications of the ACM 1960
+Year: 1960
+Category: DSA
+URL: https://dl.acm.org/doi/10.1145/367390.367400
+
+A trie, also called a prefix tree or digital search tree, stores a dynamic set of strings by decomposing each word into character edges along a rooted tree. Unlike binary search trees or hash tables that compare whole keys at each step, a trie looks up any word of length L in O(L) time independent of the total number of words stored. Keys that share a common prefix also share the same path from the root, compressing common prefixes and enabling instant prefix-based retrieval. Search engines use tries to power real-time autocomplete suggestions by walking down the query prefix in O(L) time and collecting descendant terminal words sorted by frequency. Depth-first traversal of a trie yields all stored strings in lexicographical order, and simple edit-distance branches allow fuzzy typo-tolerant suggestions when an exact prefix misses. Compressed radix trees and Patricia tries merge chains of single-child nodes to reduce pointer memory overhead in large dictionaries and IP routing tables. Tries therefore complement hash-based inverted indexes by supporting prefix queries and interactive spelling assistance that hash tables cannot answer directly.

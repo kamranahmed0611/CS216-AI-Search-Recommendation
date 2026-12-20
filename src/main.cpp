@@ -1,55 +1,51 @@
+// main.cpp - Program entry point for our CS-216 Search & Recommendation Engine.
+// Initializes AppController from data/, then launches SFML GUI (or --screenshot mode).
+
 #include <iostream>
 #include "AppController.h"
 #include "GUIManager.h"
 
-// ============================================================================
-// main.cpp — CS-216 Project #2 Entry Point ("Clean Textbook Edition")
-// ----------------------------------------------------------------------------
-// 1. Initializes AppController: parses stopwords, roles, presets, and the
-//    denoised 27-transcript / 7-team AMI corpus into Zero-STL C++ structures.
-// 2. Launches the 2-Tab DPI-aware SFML 3.0.2 GUI (Search + Graph), or runs
-//    --screenshot to capture docs/gui_search.png and docs/gui_graph.png.
-// ============================================================================
-
 int main(int argc, char* argv[]) {
     bool screenshotMode = false;
     for (int i = 1; i < argc; ++i) {
-        if (myStrCmp(argv[i], "--screenshot") == 0) {
-            screenshotMode = true;
-        }
+        if (myStrCmp(argv[i], "--screenshot") == 0) screenshotMode = true;
     }
 
-    std::cout << "[CS-216 Project #2] Loading denoised AMI transcripts into Zero-STL C++ structures...\n";
+    std::cout << "[CS-216] Indexing knowledge base from data/docs/...\n";
     AppController controller;
     if (!controller.initialize(MyString("data"))) {
-        std::cerr << "[Error] Failed to ingest corpus from data/manifest.txt\n";
+        std::cerr << "[Error] Failed to ingest documents from data/docs/\n";
         return 1;
     }
 
     const CorpusStats& st = controller.getStats();
-    std::cout << "[Ready] Loaded " << st.totalMeetings << " meetings ("
-              << controller.getTeams().size() << " teams), "
-              << st.totalTurns << " turns, " << st.uniqueVocab << " unique terms in "
-              << st.parseTimeMs << " ms (+ Graph " << st.graphBuildMs << " ms)\n";
-    std::cout << "[RAG] Pure Local C++ Grounded Synthesizer (Offline, Zero LLM)\n";
+    std::cout << "[Ready] " << st.totalDocs << " docs ("
+              << controller.getCategories().size() << " categories), "
+              << st.totalSentences << " sentences, " << st.uniqueVocab
+              << " vocab, AVL height " << st.avlHeight << " ("
+              << st.avlRotations << " rotations), " << st.graphEdges
+              << " graph edges in " << st.parseTimeMs << " ms (+ Graph "
+              << st.graphBuildMs << " ms)\n";
 
     GUIManager gui(controller);
     if (!gui.initWindow(screenshotMode)) {
-        std::cerr << "[Error] Failed to initialize SFML 3.0.2 window or system fonts.\n";
+        std::cerr << "[Error] Failed to initialize SFML 3.0.2 window or fonts.\n";
         return 1;
     }
 
     if (screenshotMode) {
-        MyString rep;
-        controller.runAndSaveBenchmarks(MyString("data/benchmark_log.txt"), rep);
+        gui.setActiveTab(0);
+        if (!gui.captureScreenshot(MyString("docs/gui_hero.png"))) {
+            std::cerr << "[Error] Failed to save docs/gui_hero.png\n";
+            return 1;
+        }
 
-        // 1. Execute preset #0 and capture Tab 1 (Conversational Search + Trace + Grounded Answer)
         const DynamicArray<PresetQuery>& presets = controller.getPresets();
         MyString q = presets.size() > 0
             ? presets[0].query
-            : MyString("Team TS3006 planned both an LCD screen and speech recognition. When costs forced a cut, which did they drop, which did they keep, and why?");
-        MyString tf = presets.size() > 0 ? presets[0].teamFilter : MyString("AUTO");
-        controller.executeSearch(q, tf, true, true);
+            : MyString("How does Retrieval-Augmented Generation combine BM25 and neural models?");
+        MyString cat = presets.size() > 0 ? presets[0].categoryFilter : MyString("All");
+        controller.executeSearch(q, cat, true);
 
         gui.setActiveTab(0);
         if (!gui.captureScreenshot(MyString("docs/gui_search.png"))) {
@@ -57,15 +53,13 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        // 2. Capture Tab 2 (Graph Explorer with 2-ring BFS & Dijkstra shortest path)
         gui.setActiveTab(1);
         if (!gui.captureScreenshot(MyString("docs/gui_graph.png"))) {
             std::cerr << "[Error] Failed to save docs/gui_graph.png\n";
             return 1;
         }
 
-        std::cout << "[Screenshot] Saved docs/gui_search.png and docs/gui_graph.png ("
-                  << controller.getSummaryStatus().c_str() << ")\n";
+        std::cout << "[Screenshot] Saved docs/gui_hero.png, docs/gui_search.png, docs/gui_graph.png\n";
         return 0;
     }
 

@@ -1,0 +1,8 @@
+Title: Introduction to Information Retrieval: Inverted Indexes
+Author: Christopher D. Manning, Prabhakar Raghavan, and Hinrich Schutze
+Source: Cambridge University Press 2008
+Year: 2008
+Category: Databases & IR
+URL: https://nlp.stanford.edu/IR-book/
+
+An inverted index is the core data structure powering full-text search engines, mapping every normalized vocabulary term to a sorted posting list of document identifiers where that term appears. Before indexing, raw text passes through tokenization, lowercasing, stopword pruning, and morphological stemming so variants like running and runs resolve to the same dictionary key. Storing the term dictionary inside a hash table provides O(1) lookup of each query token's posting list without scanning the underlying document collection linearly. Each posting entry records the document or sentence identifier alongside its local term frequency, giving ranking functions such as Okapi BM25 all statistics needed at query time. Multi-term Boolean AND queries intersect sorted posting lists using a linear two-pointer merge in time proportional to the sum of list lengths, with OR union fallback when strict intersection is too narrow. Gap encoding and variable-byte compression shrink sorted posting lists dramatically in production engines like Lucene and Elasticsearch so hot indexes fit in RAM. Combined with a prefix trie for autocomplete and a max-heap for top-K scoring, an inverted index turns millions of text passages into an instant search engine.

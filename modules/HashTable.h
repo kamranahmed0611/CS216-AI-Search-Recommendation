@@ -11,10 +11,10 @@
 // Role in Project:
 //   1. StopwordSet: O(1) avg filler-word filter during indexing and querying.
 //   2. InvertedIndex: Global djb2 separate-chaining table mapping each token
-//      and stem -> sorted Posting list (TurnNode* pointers) in O(1) avg time.
-//   3. TeamIndexTable: Second-level hash partition mapping TeamID (e.g.
-//      TS3006) -> dedicated InvertedIndex + turns list
-//      for ~7x-35x smaller scan volume on team-scoped searches.
+//      and stem -> sorted Posting list (SentenceNode* pointers) in O(1) avg.
+//   3. CategoryIndexTable: Second-level hash partition mapping Category (e.g.
+//      "AI & ML", "Systems") -> dedicated InvertedIndex + sentence list for
+//      partitioned category-scoped searches.
 // Complexity: O(1) avg insert/lookup; prime bucket counts keep chains short.
 // ============================================================================
 
@@ -96,18 +96,18 @@ public:
 };
 
 struct Posting {
-    TurnNode* turn;
+    SentenceNode* sentence;
     int termFreq;
 
-    Posting() : turn(nullptr), termFreq(0) {}
-    Posting(TurnNode* t, int tf) : turn(t), termFreq(tf) {}
+    Posting() : sentence(nullptr), termFreq(0) {}
+    Posting(SentenceNode* s, int tf) : sentence(s), termFreq(tf) {}
 };
 
 class InvertedIndex {
 public:
     struct Entry {
         MyString term;
-        DynamicArray<Posting> postings; // Maintained sorted by turn->turnId ascending
+        DynamicArray<Posting> postings; // Maintained sorted by sentence->sentenceId ascending
         int totalOccurrences;
         Entry* next;
 
@@ -167,17 +167,17 @@ public:
         collisionCount = 0;
     }
 
-    void addOccurrence(const MyString& rawTerm, TurnNode* turn) {
-        if (!turn || rawTerm.isEmpty()) return;
+    void addOccurrence(const MyString& rawTerm, SentenceNode* s) {
+        if (!s || rawTerm.isEmpty()) return;
         MyString term = rawTerm.toLower();
         Entry* entry = findOrCreate(term);
         entry->totalOccurrences += 1;
 
         int n = entry->postings.size();
-        if (n > 0 && entry->postings[n - 1].turn == turn) {
+        if (n > 0 && entry->postings[n - 1].sentence == s) {
             entry->postings[n - 1].termFreq += 1;
         } else {
-            entry->postings.pushBack(Posting(turn, 1));
+            entry->postings.pushBack(Posting(s, 1));
         }
     }
 
@@ -193,7 +193,6 @@ public:
         return nullptr;
     }
 
-    // Collects all entries for graph/vocabulary processing
     void getAllEntries(DynamicArray<const Entry*>& outEntries) const {
         outEntries.clear();
         outEntries.reserve(termCount + 8);
@@ -206,66 +205,66 @@ public:
         }
     }
 
-    int getTermCount() const { return termCount; }
+    int getUniqueTermCount() const { return termCount; }
     int getBucketCount() const { return bucketCount; }
     int getCollisionCount() const { return collisionCount; }
 };
 
 // ============================================================================
-// TeamIndexTable — O(1) Team-Partitioned Inverted Index HashTable
-// Maps TeamID (e.g. "TS3006") -> dedicated InvertedIndex + chronological turns,
-// making team-filtered search faster than scanning the global index.
+// CategoryIndexTable — O(1) Category-Partitioned Inverted Index HashTable
+// Maps Category -> dedicated InvertedIndex + chronological sentences list,
+// accelerating category-scoped queries without scanning unrelated documents.
 // ============================================================================
-class TeamIndexTable {
+class CategoryIndexTable {
 public:
-    struct TeamBucket {
-        MyString teamId;
-        DynamicArray<TurnNode*> turns;
+    struct CategoryBucket {
+        MyString category;
+        DynamicArray<SentenceNode*> sentences;
         InvertedIndex* index;
-        TeamBucket* next;
+        CategoryBucket* next;
 
-        TeamBucket(const MyString& tid, TeamBucket* nxt = nullptr)
-            : teamId(tid),
-              turns(64),
+        CategoryBucket(const MyString& cat, CategoryBucket* nxt = nullptr)
+            : category(cat),
+              sentences(64),
               index(new InvertedIndex(1031)),
               next(nxt) {}
 
-        ~TeamBucket() {
+        ~CategoryBucket() {
             delete index;
             index = nullptr;
         }
     };
 
 private:
-    TeamBucket** buckets;
+    CategoryBucket** buckets;
     int bucketCount;
-    int teamCount;
+    int categoryCount;
 
-    TeamBucket* findOrCreate(const MyString& teamId) {
-        MyString key = teamId.toLower();
+    CategoryBucket* findOrCreate(const MyString& cat) {
+        MyString key = cat.toLower().trim();
         int idx = static_cast<int>(myHashString(key) % static_cast<unsigned long long>(bucketCount));
-        TeamBucket* curr = buckets[idx];
+        CategoryBucket* curr = buckets[idx];
         while (curr != nullptr) {
-            if (curr->teamId.equalsIgnoreCase(teamId)) return curr;
+            if (curr->category.equalsIgnoreCase(cat)) return curr;
             curr = curr->next;
         }
-        TeamBucket* created = new TeamBucket(teamId, buckets[idx]);
+        CategoryBucket* created = new CategoryBucket(cat, buckets[idx]);
         buckets[idx] = created;
-        ++teamCount;
+        ++categoryCount;
         return created;
     }
 
 public:
-    explicit TeamIndexTable(int numBuckets = 97)
-        : bucketCount(numBuckets > 8 ? numBuckets : 97), teamCount(0) {
-        buckets = new TeamBucket*[bucketCount];
+    explicit CategoryIndexTable(int numBuckets = 97)
+        : bucketCount(numBuckets > 8 ? numBuckets : 97), categoryCount(0) {
+        buckets = new CategoryBucket*[bucketCount];
         for (int i = 0; i < bucketCount; ++i) buckets[i] = nullptr;
     }
 
-    TeamIndexTable(const TeamIndexTable&) = delete;
-    TeamIndexTable& operator=(const TeamIndexTable&) = delete;
+    CategoryIndexTable(const CategoryIndexTable&) = delete;
+    CategoryIndexTable& operator=(const CategoryIndexTable&) = delete;
 
-    ~TeamIndexTable() {
+    ~CategoryIndexTable() {
         clear();
         delete[] buckets;
         buckets = nullptr;
@@ -273,42 +272,42 @@ public:
 
     void clear() {
         for (int i = 0; i < bucketCount; ++i) {
-            TeamBucket* curr = buckets[i];
+            CategoryBucket* curr = buckets[i];
             while (curr != nullptr) {
-                TeamBucket* nxt = curr->next;
+                CategoryBucket* nxt = curr->next;
                 delete curr;
                 curr = nxt;
             }
             buckets[i] = nullptr;
         }
-        teamCount = 0;
+        categoryCount = 0;
     }
 
-    void addTurn(TurnNode* turn) {
-        if (!turn) return;
-        TeamBucket* b = findOrCreate(turn->teamId);
-        b->turns.pushBack(turn);
+    void addSentence(SentenceNode* s) {
+        if (!s || s->category.isEmpty()) return;
+        CategoryBucket* b = findOrCreate(s->category);
+        b->sentences.pushBack(s);
     }
 
-    void addTermOccurrence(const MyString& teamId, const MyString& term, TurnNode* turn) {
-        if (!turn || term.isEmpty()) return;
-        TeamBucket* b = findOrCreate(teamId);
-        b->index->addOccurrence(term, turn);
+    void addTermOccurrence(const MyString& cat, const MyString& term, SentenceNode* s) {
+        if (!s || cat.isEmpty() || term.isEmpty()) return;
+        CategoryBucket* b = findOrCreate(cat);
+        b->index->addOccurrence(term, s);
     }
 
-    const TeamBucket* lookupTeam(const MyString& teamId) const {
-        if (teamId.isEmpty()) return nullptr;
-        MyString key = teamId.toLower();
+    const CategoryBucket* lookupCategory(const MyString& cat) const {
+        if (cat.isEmpty()) return nullptr;
+        MyString key = cat.toLower().trim();
         int idx = static_cast<int>(myHashString(key) % static_cast<unsigned long long>(bucketCount));
-        TeamBucket* curr = buckets[idx];
+        CategoryBucket* curr = buckets[idx];
         while (curr != nullptr) {
-            if (curr->teamId.equalsIgnoreCase(teamId)) return curr;
+            if (curr->category.equalsIgnoreCase(cat)) return curr;
             curr = curr->next;
         }
         return nullptr;
     }
 
-    int getTeamCount() const { return teamCount; }
+    int getCategoryCount() const { return categoryCount; }
 };
 
 #endif // HASH_TABLE_H

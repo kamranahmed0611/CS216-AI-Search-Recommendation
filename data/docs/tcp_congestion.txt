@@ -1,0 +1,8 @@
+Title: Congestion Avoidance and Control in TCP
+Author: Van Jacobson
+Source: ACM SIGCOMM 1988
+Year: 1988
+Category: Systems
+URL: https://dl.acm.org/doi/10.1145/52324.52356
+
+TCP congestion control prevents internet routers from suffering congestion collapse when competing senders transmit packets faster than bottleneck links can drain them. Each TCP sender maintains a congestion window limiting how many unacknowledged bytes may be in flight simultaneously, dynamically adapting its sending rate to observed network capacity. During slow start, the sender doubles the congestion window every round-trip time until reaching a slow-start threshold, rapidly probing available link bandwidth on fresh connections. Beyond that threshold, congestion avoidance switches to additive increase, growing the window by roughly one maximum segment size per round-trip time to probe cautiously. When packet loss occurs via timeout or triple duplicate acknowledgments, multiplicative decrease cuts the congestion window in half or resets to slow start, relieving router queue buildup immediately. Additive-Increase Multiplicative-Decrease dynamics allow independent flows sharing a bottleneck link to converge automatically toward fair bandwidth allocation without centralized coordination. Modern variants such as TCP CUBIC and Google BBR refine loss and bottleneck-bandwidth probing while preserving Jacobson core stability principles across the global internet.
